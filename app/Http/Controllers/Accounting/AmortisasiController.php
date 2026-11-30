@@ -25,17 +25,22 @@ use Illuminate\Support\Facades\DB;
  * tidak disimpan, hanya ditampilkan lewat left join DBPERKIRAAN.
  *
  * Master Amortisasi = default bulanan yang berulang tanpa batas akhir, terdiri dari:
- * - DBMASTERAMORTISASI        : satu baris per master (Kode MA+yymm+4 digit, TanggalAwal,
- *                               coadebet + NilaiDebet, coakredit + NilaiKredit). Semua opsional
- *                               kecuali Keterangan dan TanggalAwal; tidak ada cek debet = kredit.
- * - DBMASTERAMORTISASINONAKTIF: riwayat nonaktif (TglNonaktif, TglAktif). TglAktif NULL = masih
- *                               nonaktif. Status Aktif diturunkan dari ada / tidaknya periode
- *                               terbuka, bukan disimpan sebagai flag.
- * - DBMASTERAMORTISASIDET     : hanya bulan yang sudah tereksekusi (Status 1) atau batal (Status 2),
- *                               beserta COA + nominal yang dipakai bulan itu. PK (Kode, Tanggal).
+ * - DBMASTERAMORTISASI           : satu baris per master (Kode MA+yymm+4 digit, Keterangan,
+ *                                  TanggalAwal). Tidak ada COA / nominal di header.
+ * - DBMASTERAMORTISASIDET        : rincian template, 1 s/d 100 baris per master, PK (Kode, Urut):
+ *                                  coadebet + NilaiDebet + coakredit + NilaiKredit + Keterangan.
+ *                                  Kedua COA wajib; tidak ada cek debet = kredit.
+ * - DBMASTERAMORTISASINONAKTIF   : riwayat nonaktif (TglNonaktif, TglAktif). TglAktif NULL = masih
+ *                                  nonaktif. Status Aktif diturunkan dari ada / tidaknya periode
+ *                                  terbuka, bukan disimpan sebagai flag.
+ * - DBMASTERAMORTISASIEKS        : hanya bulan yang sudah tereksekusi (Status 1) atau batal (Status 2).
+ *                                  PK (Kode, Tanggal).
+ * - DBMASTERAMORTISASIEKSDET     : snapshot rincian yang dipakai bulan itu (nominal Eksekusi, atau
+ *                                  nominal default untuk Batal). PK (Kode, Tanggal, Urut).
  * Bulan yang belum diproses TIDAK disimpan: jadwalMaster() menghitungnya saat Jadwal dibuka
  * (TanggalAwal + i bulan, addMonthsNoOverflow dari TanggalAwal) dan menyembunyikan tanggal
- * yang jatuh di periode nonaktif. Baris DET selalu tampil walau berada di periode nonaktif.
+ * yang jatuh di periode nonaktif. Baris EKS selalu tampil walau berada di periode nonaktif.
+ * Satu eksekusi / batal memproses SEMUA baris rincian bulan itu.
  *
  * Semua tanggal dikirim ke SQL Server dalam format 'Ymd' (mis. 20261105) karena hanya
  * format itu yang dibaca sama oleh tipe datetime di setting bahasa server mana pun.
@@ -49,6 +54,9 @@ class AmortisasiController extends Controller
     const KODEMENU = '0209';
 
     const MAX_LAMA = 600;
+
+    // Maksimal baris rincian COA per master.
+    const MAX_BARIS_MASTER = 100;
 
     private function akses()
     {
@@ -355,6 +363,10 @@ class AmortisasiController extends Controller
     }
 
     // Validasi isian form Master Amortisasi. Hasil: [data, pesan error].
+    // Header: keterangan + tanggalawal. detail[] = {coadebet, nilaidebet, coakredit, nilaikredit,
+    // keterangan}: 1 s/d MAX_BARIS_MASTER baris; COA Debet + Kredit wajib (DBPERKIRAAN Tipe = 1);
+    // nominal kosong = 0, tidak boleh negatif; tidak ada cek debet = kredit. Pesan error baris
+    // diawali "Baris N: ".
     private function validasiMaster(Request $req)
     {
         $keterangan = trim((string) $req->input('keterangan'));
@@ -370,31 +382,167 @@ class AmortisasiController extends Controller
             return [null, 'Tanggal Awal tidak valid'];
         }
 
-        [$coaDebet, $pesan] = $this->cekCoa($req->input('coadebet'), 'Debet');
-        if ($pesan) {
-            return [null, $pesan];
+        $detail = $req->input('detail');
+        if (! is_array($detail) || count($detail) < 1) {
+            return [null, 'Rincian COA minimal 1 baris'];
         }
-        [$coaKredit, $pesan] = $this->cekCoa($req->input('coakredit'), 'Kredit');
-        if ($pesan) {
-            return [null, $pesan];
+        if (count($detail) > self::MAX_BARIS_MASTER) {
+            return [null, 'Rincian COA maksimal '.self::MAX_BARIS_MASTER.' baris'];
         }
-        [$nilaiDebet, $pesan] = $this->nominalMaster($req->input('nilaidebet'), 'Nominal Debet');
-        if ($pesan) {
-            return [null, $pesan];
-        }
-        [$nilaiKredit, $pesan] = $this->nominalMaster($req->input('nilaikredit'), 'Nominal Kredit');
-        if ($pesan) {
-            return [null, $pesan];
+
+        $baris = [];
+        $cacheCoa = [];
+        $no = 0;
+        foreach (array_values($detail) as $d) {
+            $no++;
+            $awalan = 'Baris '.$no.': ';
+            if (! is_array($d)) {
+                return [null, $awalan.'data tidak valid'];
+            }
+            $ambil = fn ($kunci) => isset($d[$kunci]) && is_scalar($d[$kunci]) ? (string) $d[$kunci] : '';
+
+            $hasilCoa = [];
+            foreach (['coadebet' => 'Debet', 'coakredit' => 'Kredit'] as $kunci => $label) {
+                $mentah = trim($ambil($kunci));
+                if ($mentah === '') {
+                    return [null, $awalan.'COA '.$label.' wajib diisi'];
+                }
+                if (! array_key_exists($mentah, $cacheCoa)) {
+                    $cacheCoa[$mentah] = $this->cekCoa($mentah, $label);
+                }
+                [$coa, $pesan] = $cacheCoa[$mentah];
+                if ($pesan) {
+                    return [null, $awalan.'COA '.$label.' tidak valid'];
+                }
+                $hasilCoa[$kunci] = $coa;
+            }
+
+            [$nilaiDebet, $pesan] = $this->nominalMaster($ambil('nilaidebet'), 'Nominal Debet');
+            if ($pesan) {
+                return [null, $awalan.$pesan];
+            }
+            [$nilaiKredit, $pesan] = $this->nominalMaster($ambil('nilaikredit'), 'Nominal Kredit');
+            if ($pesan) {
+                return [null, $awalan.$pesan];
+            }
+
+            $ket = trim($ambil('keterangan'));
+            if (mb_strlen($ket) > 50) {
+                return [null, $awalan.'Keterangan maksimal 50 karakter'];
+            }
+
+            $baris[] = [
+                'coadebet' => $hasilCoa['coadebet'],
+                'nilaidebet' => $nilaiDebet,
+                'coakredit' => $hasilCoa['coakredit'],
+                'nilaikredit' => $nilaiKredit,
+                'keterangan' => $ket === '' ? null : $ket,
+            ];
         }
 
         return [[
             'keterangan' => $keterangan,
             'tanggalawal' => $tanggalAwal,
-            'coadebet' => $coaDebet,
-            'nilaidebet' => $nilaiDebet,
-            'coakredit' => $coaKredit,
-            'nilaikredit' => $nilaiKredit,
+            'detail' => $baris,
         ], null];
+    }
+
+    // Nominal numeric(18,2) (string dari SQL Server) -> jumlah sen (int), tanpa float.
+    private function keSen($nilai)
+    {
+        $teks = trim((string) $nilai);
+        if (preg_match('/^(-?)(\d+)(?:\.(\d*))?$/', $teks, $m)) {
+            $sen = ((int) $m[2]) * 100 + (int) str_pad(substr($m[3] ?? '', 0, 2), 2, '0');
+
+            return $m[1] === '-' ? -$sen : $sen;
+        }
+
+        return (int) round((float) $teks * 100);
+    }
+
+    private function dariSen($sen)
+    {
+        $tanda = $sen < 0 ? '-' : '';
+        $sen = abs($sen);
+
+        return $tanda.intdiv($sen, 100).'.'.str_pad((string) ($sen % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    // Jumlah daftar nominal secara eksak, hasil string 2 desimal. bcadd bila ekstensi bcmath
+    // aktif (tanpa batas ukuran), selain itu hitung dalam sen (int).
+    private function jumlahNominal(array $nilai)
+    {
+        if (extension_loaded('bcmath')) {
+            $total = '0.00';
+            foreach ($nilai as $n) {
+                $teks = trim((string) $n);
+                if (! preg_match('/^-?\d+(\.\d+)?$/', $teks)) {
+                    $teks = $this->dariSen($this->keSen($teks));
+                }
+                $total = bcadd($total, $teks, 2);
+            }
+
+            return $total;
+        }
+
+        $sen = 0;
+        foreach ($nilai as $n) {
+            $sen += $this->keSen($n);
+        }
+
+        return $this->dariSen($sen);
+    }
+
+    // Ringkasan satu kumpulan baris rincian (objek ber-field NilaiDebet / NilaiKredit):
+    // [jumlah baris, total debet, total kredit].
+    private function ringkasRincian(array $baris)
+    {
+        return [
+            count($baris),
+            $this->jumlahNominal(array_map(fn ($b) => $b->NilaiDebet, $baris)),
+            $this->jumlahNominal(array_map(fn ($b) => $b->NilaiKredit, $baris)),
+        ];
+    }
+
+    // Rincian COA + nama akun. $tabel selalu konstanta dari kode ini (bukan input user):
+    // DBMASTERAMORTISASIDET (template) atau DBMASTERAMORTISASIEKSDET (snapshot bulan; $ymd diisi).
+    // Tidak memakai select * pada DBPERKIRAAN (kolom MyID biner membuat JSON gagal).
+    private function rincianMaster($tabel, $kode, $ymd = null)
+    {
+        $sql = 'select D.Urut, D.coadebet, PD.Keterangan as NamaDebet, D.NilaiDebet,
+                       D.coakredit, PK.Keterangan as NamaKredit, D.NilaiKredit, D.Keterangan
+                from '.$tabel.' D
+                left join DBPERKIRAAN PD on PD.Perkiraan = D.coadebet
+                left join DBPERKIRAAN PK on PK.Perkiraan = D.coakredit
+                where D.Kode = :kode';
+        $param = ['kode' => $kode];
+        if ($ymd !== null) {
+            $sql .= ' and D.Tanggal = :tanggal';
+            $param['tanggal'] = $ymd;
+        }
+
+        return DB::connection('SML')->select($sql.' order by D.Urut', $param);
+    }
+
+    // Ganti seluruh rincian template master: hapus lalu isi ulang Urut 1..n.
+    // Dipanggil di dalam transaksi.
+    private function simpanRincianMaster($kode, array $baris)
+    {
+        DB::connection('SML')->delete('delete from DBMASTERAMORTISASIDET where Kode = :kode', ['kode' => $kode]);
+
+        foreach ($baris as $i => $b) {
+            DB::connection('SML')->insert(
+                'insert into DBMASTERAMORTISASIDET (Kode, Urut, coadebet, NilaiDebet, coakredit, NilaiKredit, Keterangan)
+                 values (:kode, :urut, :coadebet, :nilaidebet, :coakredit, :nilaikredit, :keterangan)', [
+                    'kode' => $kode,
+                    'urut' => $i + 1,
+                    'coadebet' => $b['coadebet'],
+                    'nilaidebet' => $b['nilaidebet'],
+                    'coakredit' => $b['coakredit'],
+                    'nilaikredit' => $b['nilaikredit'],
+                    'keterangan' => $b['keterangan'],
+                ]);
+        }
     }
 
     private function simpanJadwal($kode, array $data)
@@ -515,7 +663,19 @@ class AmortisasiController extends Controller
     {
         [$awal, $akhir] = $this->rentangTanggal($req);
 
-        $daftar = DB::connection('SML')->select('
+        $baris = array_merge($this->jadwalDaftar($awal, $akhir), $this->jadwalMaster($awal, $akhir));
+        usort($baris, function ($a, $b) {
+            return strcmp($a->Tanggal, $b->Tanggal) ?: strcmp((string) $a->Kode, (string) $b->Kode);
+        });
+
+        return $baris;
+    }
+
+    // Baris Daftar (Jenis 'A') pada rentang [awal, akhir]. $hanyaBelum = true membatasi ke
+    // Status 0 (dipakai preview Eksekusi Bulan Ini); selain itu semua status (Jadwal).
+    private function jadwalDaftar(Carbon $awal, Carbon $akhir, $hanyaBelum = false)
+    {
+        return DB::connection('SML')->select('
             select D.kode as Kode, A.keterangan as Keterangan,
                    convert(varchar(10), D.Tanggal, 23) as Tanggal, D.Nilai,
                    D.Nilai as NilaiDebet, D.Nilai as NilaiKredit,
@@ -529,17 +689,11 @@ class AmortisasiController extends Controller
             left join DBAMORTISASI A on A.Kode = D.kode
             left join DBPERKIRAAN PD on PD.Perkiraan = A.coadebet
             left join DBPERKIRAAN PK on PK.Perkiraan = A.coakredit
-            where D.Tanggal >= :awal and D.Tanggal < dateadd(day, 1, cast(:akhir as datetime))', [
-            'awal' => $awal->format('Ymd'),
-            'akhir' => $akhir->format('Ymd'),
-        ]);
-
-        $baris = array_merge($daftar, $this->jadwalMaster($awal, $akhir));
-        usort($baris, function ($a, $b) {
-            return strcmp($a->Tanggal, $b->Tanggal) ?: strcmp((string) $a->Kode, (string) $b->Kode);
-        });
-
-        return $baris;
+            where D.Tanggal >= :awal and D.Tanggal < dateadd(day, 1, cast(:akhir as datetime))'
+            .($hanyaBelum ? ' and isnull(D.Status, 0) = 0' : ''), [
+                'awal' => $awal->format('Ymd'),
+                'akhir' => $akhir->format('Ymd'),
+            ]);
     }
 
     /**
@@ -548,11 +702,13 @@ class AmortisasiController extends Controller
      * Per master: tanggal ke-i = TanggalAwal + i bulan (addMonthsNoOverflow, selalu dari
      * TanggalAwal), mulai dari bulan sebelum $awal supaya tidak berputar dari i = 0 untuk
      * master lama, berhenti setelah $akhir. Untuk tiap tanggal:
-     * - ada baris DBMASTERAMORTISASIDET -> pakai COA / nominal / Status tersimpan (tetap
-     *   tampil walau berada di periode nonaktif);
+     * - ada baris DBMASTERAMORTISASIEKS -> pakai Status + snapshot DBMASTERAMORTISASIEKSDET
+     *   (tetap tampil walau berada di periode nonaktif);
      * - selain itu, di dalam periode nonaktif mana pun -> dilewati;
-     * - selain itu -> COA + nominal master saat ini, Status 0 (Belum).
-     * Key baris sama dengan baris Daftar di loadDetail(); Sisa selalu null.
+     * - selain itu -> rincian DBMASTERAMORTISASIDET saat ini, Status 0 (Belum).
+     * Satu baris per master per bulan: JmlCoa = jumlah baris rincian, NilaiDebet / NilaiKredit =
+     * total rincian, COA + nama hanya diisi bila JmlCoa = 1. Key baris sama dengan baris Daftar
+     * di loadDetail(); Sisa selalu null.
      */
     private function jadwalMaster(Carbon $awal, Carbon $akhir)
     {
@@ -560,9 +716,7 @@ class AmortisasiController extends Controller
 
         $master = $db->select('
             select Kode, keterangan as Keterangan,
-                   convert(varchar(10), TanggalAwal, 23) as TanggalAwal,
-                   coadebet, isnull(NilaiDebet, 0) as NilaiDebet,
-                   coakredit, isnull(NilaiKredit, 0) as NilaiKredit
+                   convert(varchar(10), TanggalAwal, 23) as TanggalAwal
             from DBMASTERAMORTISASI
             where TanggalAwal < dateadd(day, 1, cast(:akhir as datetime))
             order by Kode', ['akhir' => $akhir->format('Ymd')]);
@@ -580,18 +734,43 @@ class AmortisasiController extends Controller
             $nonaktif[$r->Kode][] = $r;
         }
 
-        $det = [];
+        // Rincian template saat ini, per Kode.
+        $rincian = [];
         $rows = $db->select('
-            select Kode, convert(varchar(10), Tanggal, 23) as Tanggal,
-                   coadebet, isnull(NilaiDebet, 0) as NilaiDebet,
-                   coakredit, isnull(NilaiKredit, 0) as NilaiKredit, Status
+            select Kode, Urut, coadebet, isnull(NilaiDebet, 0) as NilaiDebet,
+                   coakredit, isnull(NilaiKredit, 0) as NilaiKredit
             from DBMASTERAMORTISASIDET
-            where Tanggal >= :awal and Tanggal < dateadd(day, 1, cast(:akhir as datetime))', [
+            order by Kode, Urut');
+        foreach ($rows as $r) {
+            $rincian[$r->Kode][] = $r;
+        }
+
+        $paramRentang = [
             'awal' => $awal->format('Ymd'),
             'akhir' => $akhir->format('Ymd'),
-        ]);
+        ];
+
+        // Bulan yang sudah diproses: key Kode|Y-m-d.
+        $eks = [];
+        $rows = $db->select('
+            select Kode, convert(varchar(10), Tanggal, 23) as Tanggal, Status
+            from DBMASTERAMORTISASIEKS
+            where Tanggal >= :awal and Tanggal < dateadd(day, 1, cast(:akhir as datetime))', $paramRentang);
         foreach ($rows as $r) {
-            $det[$r->Kode.'|'.$r->Tanggal] = $r;
+            $eks[$r->Kode.'|'.$r->Tanggal] = $r;
+        }
+
+        // Snapshot rincian bulan yang sudah diproses: key Kode|Y-m-d.
+        $eksDet = [];
+        $rows = $db->select('
+            select Kode, convert(varchar(10), Tanggal, 23) as Tanggal, Urut,
+                   coadebet, isnull(NilaiDebet, 0) as NilaiDebet,
+                   coakredit, isnull(NilaiKredit, 0) as NilaiKredit
+            from DBMASTERAMORTISASIEKSDET
+            where Tanggal >= :awal and Tanggal < dateadd(day, 1, cast(:akhir as datetime))
+            order by Kode, Tanggal, Urut', $paramRentang);
+        foreach ($rows as $r) {
+            $eksDet[$r->Kode.'|'.$r->Tanggal][] = $r;
         }
 
         $awalYmd = $awal->format('Y-m-d');
@@ -604,6 +783,8 @@ class AmortisasiController extends Controller
                 continue;
             }
             $periode = $nonaktif[$m->Kode] ?? [];
+            $rincianSaatIni = $rincian[$m->Kode] ?? [];
+            $ringkasSaatIni = null;
 
             for ($i = max(0, $this->selisihBulan($tanggalAwal, $awal) - 1); ; $i++) {
                 $ymd = $tanggalAwal->copy()->addMonthsNoOverflow($i)->format('Y-m-d');
@@ -614,36 +795,43 @@ class AmortisasiController extends Controller
                     continue;
                 }
 
-                $d = $det[$m->Kode.'|'.$ymd] ?? null;
-                if ($d) {
-                    $sumber = $d;
-                    $status = (int) $d->Status;
+                $e = $eks[$m->Kode.'|'.$ymd] ?? null;
+                if ($e) {
+                    $status = (int) $e->Status;
+                    $baris = $eksDet[$m->Kode.'|'.$ymd] ?? [];
+                    $ringkas = $this->ringkasRincian($baris);
                 } elseif ($this->dalamPeriodeNonaktif($periode, $ymd)) {
                     continue;
                 } else {
-                    $sumber = $m;
                     $status = 0;
+                    $baris = $rincianSaatIni;
+                    $ringkasSaatIni ??= $this->ringkasRincian($rincianSaatIni);
+                    $ringkas = $ringkasSaatIni;
                 }
+
+                [$jmlCoa, $totalDebet, $totalKredit] = $ringkas;
+                $satu = $jmlCoa === 1 ? $baris[0] : null;
 
                 $hasil[] = (object) [
                     'Jenis' => 'M',
                     'Kode' => $m->Kode,
                     'Keterangan' => $m->Keterangan,
                     'Tanggal' => $ymd,
-                    'coadebet' => $sumber->coadebet,
+                    'JmlCoa' => $jmlCoa,
+                    'coadebet' => $satu ? $satu->coadebet : null,
                     'NamaDebet' => null,
-                    'NilaiDebet' => $sumber->NilaiDebet,
-                    'coakredit' => $sumber->coakredit,
+                    'NilaiDebet' => $totalDebet,
+                    'coakredit' => $satu ? $satu->coakredit : null,
                     'NamaKredit' => null,
-                    'NilaiKredit' => $sumber->NilaiKredit,
-                    'Nilai' => $sumber->NilaiDebet,
+                    'NilaiKredit' => $totalKredit,
+                    'Nilai' => $totalDebet,
                     'Sisa' => null,
                     'Status' => $status,
                 ];
             }
         }
 
-        // Nama COA: satu query untuk semua kode yang dipakai.
+        // Nama COA: satu query untuk semua kode yang dipakai (hanya baris dengan 1 COA).
         $kodeCoa = [];
         foreach ($hasil as $h) {
             $kodeCoa[] = $h->coadebet;
@@ -651,8 +839,8 @@ class AmortisasiController extends Controller
         }
         $nama = $this->namaPerkiraan($kodeCoa);
         foreach ($hasil as $h) {
-            $h->NamaDebet = $nama[rtrim((string) $h->coadebet)] ?? null;
-            $h->NamaKredit = $nama[rtrim((string) $h->coakredit)] ?? null;
+            $h->NamaDebet = $h->coadebet === null ? null : ($nama[rtrim((string) $h->coadebet)] ?? null);
+            $h->NamaKredit = $h->coakredit === null ? null : ($nama[rtrim((string) $h->coakredit)] ?? null);
         }
 
         return $hasil;
@@ -821,18 +1009,26 @@ class AmortisasiController extends Controller
             return $this->gagal('Tanggal tidak valid');
         }
 
-        $n = DB::connection('SML')->update(
-            'update DBAMORTISASIDET set Status = 1
-             where kode = :kode and Tanggal = :tanggal and isnull(Status, 0) = 0', [
-                'kode' => (string) $req->input('kode'),
-                'tanggal' => $tanggal->format('Ymd'),
-            ]);
+        $n = $this->eksekusiDaftar((string) $req->input('kode'), $tanggal);
 
         if ($n === 0) {
             return $this->gagal('Jadwal sudah tidak berstatus Belum. Data dimuat ulang.');
         }
 
         return ['ok' => 1, 'jumlah' => $n];
+    }
+
+    // Satu baris jadwal Daftar Belum -> Tereksekusi. Satu UPDATE bersyarat (Status Belum),
+    // jadi sekaligus pengecekan dan penguncian baris. Hasil: jumlah baris berubah (0 = sudah
+    // bukan Belum / tidak ada). Dipakai spEksekusi dan spEksekusiBulan.
+    private function eksekusiDaftar($kode, Carbon $tanggal)
+    {
+        return DB::connection('SML')->update(
+            'update DBAMORTISASIDET set Status = 1
+             where kode = :kode and Tanggal = :tanggal and isnull(Status, 0) = 0', [
+                'kode' => $kode,
+                'tanggal' => $tanggal->format('Ymd'),
+            ]);
     }
 
     // Tombol silang: baris Belum -> Batal. mode 'satu' = baris ini saja,
@@ -870,11 +1066,11 @@ class AmortisasiController extends Controller
      * Master Amortisasi
      * ====================================================================== */
 
-    // Jumlah bulan master yang sudah diproses (baris DBMASTERAMORTISASIDET, Status 1 atau 2).
+    // Jumlah bulan master yang sudah diproses (baris DBMASTERAMORTISASIEKS, Status 1 atau 2).
     private function jumlahDiprosesMaster($kode)
     {
         $row = DB::connection('SML')->select(
-            'select count(*) as n from DBMASTERAMORTISASIDET where Kode = :kode', ['kode' => $kode]
+            'select count(*) as n from DBMASTERAMORTISASIEKS where Kode = :kode', ['kode' => $kode]
         );
 
         return (int) $row[0]->n;
@@ -882,20 +1078,27 @@ class AmortisasiController extends Controller
 
     // Tab "Master Amortisasi": semua master. Aktif = tidak ada periode nonaktif yang terbuka
     // (TglAktif NULL); TglNonaktif = tanggal mulai periode terbuka itu (null bila aktif).
+    // JmlCoa / TotalDebet / TotalKredit = ringkasan rincian template (DBMASTERAMORTISASIDET).
     public function loadMaster(Request $req)
     {
         return DB::connection('SML')->select('
             select M.Kode, M.keterangan as Keterangan,
                    convert(varchar(10), M.TanggalAwal, 23) as TanggalAwal,
-                   M.coadebet, PD.Keterangan as NamaDebet, isnull(M.NilaiDebet, 0) as NilaiDebet,
-                   M.coakredit, PK.Keterangan as NamaKredit, isnull(M.NilaiKredit, 0) as NilaiKredit,
+                   isnull(L.JmlCoa, 0) as JmlCoa,
+                   isnull(L.TotalDebet, 0) as TotalDebet,
+                   isnull(L.TotalKredit, 0) as TotalKredit,
                    case when N.Kode is null then 1 else 0 end as Aktif,
                    N.TglNonaktif,
                    isnull(D.JmlEksekusi, 0) as JmlEksekusi,
                    isnull(D.JmlBatal, 0) as JmlBatal
             from DBMASTERAMORTISASI M
-            left join DBPERKIRAAN PD on PD.Perkiraan = M.coadebet
-            left join DBPERKIRAAN PK on PK.Perkiraan = M.coakredit
+            left join (
+                select Kode, count(*) as JmlCoa,
+                       sum(isnull(NilaiDebet, 0)) as TotalDebet,
+                       sum(isnull(NilaiKredit, 0)) as TotalKredit
+                from DBMASTERAMORTISASIDET
+                group by Kode
+            ) L on L.Kode = M.Kode
             left join (
                 select Kode, convert(varchar(10), max(TglNonaktif), 23) as TglNonaktif
                 from DBMASTERAMORTISASINONAKTIF
@@ -906,32 +1109,88 @@ class AmortisasiController extends Controller
                 select Kode,
                        sum(case when Status = 1 then 1 else 0 end) as JmlEksekusi,
                        sum(case when Status = 2 then 1 else 0 end) as JmlBatal
-                from DBMASTERAMORTISASIDET
+                from DBMASTERAMORTISASIEKS
                 group by Kode
             ) D on D.Kode = M.Kode
             order by M.Kode desc');
     }
 
-    // Satu master (untuk form Koreksi). JmlDiproses > 0 = Tanggal Awal terkunci.
+    // Satu master + rincian COA-nya (untuk form Koreksi). JmlDiproses > 0 = Tanggal Awal terkunci.
     public function spDetailMaster(Request $req)
     {
         $kode = (string) $req->input('kode');
 
         $header = DB::connection('SML')->select('
-            select M.Kode, M.keterangan as Keterangan,
-                   convert(varchar(10), M.TanggalAwal, 23) as TanggalAwal,
-                   M.coadebet, PD.Keterangan as NamaDebet, isnull(M.NilaiDebet, 0) as NilaiDebet,
-                   M.coakredit, PK.Keterangan as NamaKredit, isnull(M.NilaiKredit, 0) as NilaiKredit
-            from DBMASTERAMORTISASI M
-            left join DBPERKIRAAN PD on PD.Perkiraan = M.coadebet
-            left join DBPERKIRAAN PK on PK.Perkiraan = M.coakredit
-            where M.Kode = :kode', ['kode' => $kode]);
+            select Kode, keterangan as Keterangan,
+                   convert(varchar(10), TanggalAwal, 23) as TanggalAwal
+            from DBMASTERAMORTISASI
+            where Kode = :kode', ['kode' => $kode]);
 
         if (! $header) {
             return $this->gagal('Data master amortisasi tidak ditemukan', 404);
         }
 
-        return ['header' => $header[0], 'JmlDiproses' => $this->jumlahDiprosesMaster($kode)];
+        return [
+            'header' => $header[0],
+            'detail' => $this->rincianMaster('DBMASTERAMORTISASIDET', $kode),
+            'JmlDiproses' => $this->jumlahDiprosesMaster($kode),
+        ];
+    }
+
+    // Rincian satu bulan master (untuk modal Eksekusi / Rincian). Bulan yang sudah diproses
+    // -> snapshot DBMASTERAMORTISASIEKSDET + Status-nya. Bulan Belum -> rincian template saat
+    // ini (Status 0), setelah tanggalnya dicek sebagai tanggal jadwal yang tidak nonaktif.
+    public function spDetailBulanMaster(Request $req)
+    {
+        $kode = (string) $req->input('kode');
+        $mentah = (string) $req->input('tanggal');
+        if (preg_match('/^\d{8}$/', $mentah)) {
+            $mentah = substr($mentah, 0, 4).'-'.substr($mentah, 4, 2).'-'.substr($mentah, 6, 2);
+        }
+        $tanggal = $this->tanggalDariInput($mentah);
+        if (! $tanggal) {
+            return $this->gagal('Tanggal tidak valid');
+        }
+        $ymd = $tanggal->format('Ymd');
+
+        $master = DB::connection('SML')->select(
+            'select keterangan as Keterangan, convert(varchar(10), TanggalAwal, 23) as TanggalAwal
+             from DBMASTERAMORTISASI where Kode = :kode', ['kode' => $kode]
+        );
+        if (! $master) {
+            return $this->gagal('Data master amortisasi tidak ditemukan', 404);
+        }
+        $master = $master[0];
+
+        $eks = DB::connection('SML')->select(
+            'select Status from DBMASTERAMORTISASIEKS where Kode = :kode and Tanggal = :tanggal',
+            ['kode' => $kode, 'tanggal' => $ymd]
+        );
+        if ($eks) {
+            return [
+                'Kode' => $kode,
+                'Keterangan' => $master->Keterangan,
+                'Tanggal' => $tanggal->format('Y-m-d'),
+                'Status' => (int) $eks[0]->Status,
+                'detail' => $this->rincianMaster('DBMASTERAMORTISASIEKSDET', $kode, $ymd),
+            ];
+        }
+
+        $tanggalAwal = $this->tanggalDariInput($master->TanggalAwal);
+        if (! $tanggalAwal || ! $this->tanggalJadwalMaster($tanggalAwal, $tanggal)) {
+            return $this->gagal('Tanggal bukan jadwal master ini');
+        }
+        if ($this->dalamPeriodeNonaktif($this->periodeNonaktif($kode), $tanggal->format('Y-m-d'))) {
+            return $this->gagal('Master nonaktif pada tanggal ini. Data dimuat ulang.');
+        }
+
+        return [
+            'Kode' => $kode,
+            'Keterangan' => $master->Keterangan,
+            'Tanggal' => $tanggal->format('Y-m-d'),
+            'Status' => 0,
+            'detail' => $this->rincianMaster('DBMASTERAMORTISASIDET', $kode),
+        ];
     }
 
     public function spAddMaster(Request $req)
@@ -950,16 +1209,14 @@ class AmortisasiController extends Controller
                 $kode = $this->kodeBaruMaster($data['tanggalawal']);
 
                 DB::connection('SML')->insert(
-                    'insert into DBMASTERAMORTISASI (Kode, Keterangan, TanggalAwal, coadebet, NilaiDebet, coakredit, NilaiKredit)
-                     values (:kode, :keterangan, :tanggalawal, :coadebet, :nilaidebet, :coakredit, :nilaikredit)', [
+                    'insert into DBMASTERAMORTISASI (Kode, Keterangan, TanggalAwal)
+                     values (:kode, :keterangan, :tanggalawal)', [
                         'kode' => $kode,
                         'keterangan' => $data['keterangan'],
                         'tanggalawal' => $data['tanggalawal']->format('Ymd'),
-                        'coadebet' => $data['coadebet'],
-                        'nilaidebet' => $data['nilaidebet'],
-                        'coakredit' => $data['coakredit'],
-                        'nilaikredit' => $data['nilaikredit'],
                     ]);
+
+                $this->simpanRincianMaster($kode, $data['detail']);
 
                 return $kode;
             });
@@ -971,7 +1228,8 @@ class AmortisasiController extends Controller
     }
 
     // Koreksi master: boleh kapan saja, tetapi Tanggal Awal terkunci setelah ada bulan yang
-    // tereksekusi / batal. Nilai baru hanya berlaku untuk bulan yang belum diproses.
+    // tereksekusi / batal. Rincian baru hanya berlaku untuk bulan yang belum diproses (bulan
+    // yang sudah diproses membaca snapshot DBMASTERAMORTISASIEKSDET).
     public function spEditMaster(Request $req)
     {
         if (! $this->punyaHak('ISKOREKSI')) {
@@ -998,18 +1256,14 @@ class AmortisasiController extends Controller
             }
 
             DB::connection('SML')->update(
-                'update DBMASTERAMORTISASI set Keterangan = :keterangan, TanggalAwal = :tanggalawal,
-                 coadebet = :coadebet, NilaiDebet = :nilaidebet,
-                 coakredit = :coakredit, NilaiKredit = :nilaikredit
+                'update DBMASTERAMORTISASI set Keterangan = :keterangan, TanggalAwal = :tanggalawal
                  where Kode = :kode', [
                     'keterangan' => $data['keterangan'],
                     'tanggalawal' => $data['tanggalawal']->format('Ymd'),
-                    'coadebet' => $data['coadebet'],
-                    'nilaidebet' => $data['nilaidebet'],
-                    'coakredit' => $data['coakredit'],
-                    'nilaikredit' => $data['nilaikredit'],
                     'kode' => $kode,
                 ]);
+
+            $this->simpanRincianMaster($kode, $data['detail']);
 
             return ['ok' => 1, 'kode' => $kode];
         });
@@ -1034,6 +1288,7 @@ class AmortisasiController extends Controller
                 return $this->gagal('Sudah ada bulan yang tereksekusi / batal, tidak bisa dihapus');
             }
 
+            DB::connection('SML')->delete('delete from DBMASTERAMORTISASIDET where Kode = :kode', ['kode' => $kode]);
             DB::connection('SML')->delete('delete from DBMASTERAMORTISASINONAKTIF where Kode = :kode', ['kode' => $kode]);
             DB::connection('SML')->delete('delete from DBMASTERAMORTISASI where Kode = :kode', ['kode' => $kode]);
 
@@ -1094,39 +1349,156 @@ class AmortisasiController extends Controller
         });
     }
 
-    // Tombol centang pada baris master: bulan Belum -> Tereksekusi (Status 1) dengan
-    // nominal yang dikirim (boleh diedit user). COA = COA master saat ini.
+    // Tombol centang pada baris master: bulan Belum -> Tereksekusi (Status 1) untuk SEMUA baris
+    // rincian bulan itu. detail[] = {urut, nilaidebet, nilaikredit}: nominal boleh diedit user
+    // (hanya untuk bulan ini); COA dan himpunan baris tidak bisa diubah (urut harus persis
+    // sama dengan rincian master saat ini).
     public function spEksekusiMaster(Request $req)
     {
         if (! $this->punyaHak('IsOtorisasi1')) {
             return $this->gagal('Anda tidak punya hak eksekusi', 403);
         }
 
-        [$nilaiDebet, $pesan] = $this->nominalMaster($req->input('nilaidebet'), 'Nominal Debet');
-        if ($pesan) {
-            return $this->gagal($pesan);
+        $detail = $req->input('detail');
+        if (! is_array($detail) || count($detail) < 1) {
+            return $this->gagal('Rincian amortisasi tidak valid. Data dimuat ulang.');
         }
-        [$nilaiKredit, $pesan] = $this->nominalMaster($req->input('nilaikredit'), 'Nominal Kredit');
-        if ($pesan) {
-            return $this->gagal($pesan);
+        if (count($detail) > self::MAX_BARIS_MASTER) {
+            return $this->gagal('Rincian COA maksimal '.self::MAX_BARIS_MASTER.' baris');
         }
 
-        return $this->prosesBulanMaster($req, 1, $nilaiDebet, $nilaiKredit);
+        $nominal = [];
+        $no = 0;
+        foreach (array_values($detail) as $d) {
+            $no++;
+            $awalan = 'Baris '.$no.': ';
+            if (! is_array($d)) {
+                return $this->gagal($awalan.'data tidak valid');
+            }
+            $ambil = fn ($kunci) => isset($d[$kunci]) && is_scalar($d[$kunci]) ? (string) $d[$kunci] : '';
+
+            $urut = filter_var($ambil('urut'), FILTER_VALIDATE_INT);
+            if ($urut === false || $urut < 1 || isset($nominal[$urut])) {
+                return $this->gagal($awalan.'urut tidak valid');
+            }
+            [$nilaiDebet, $pesan] = $this->nominalMaster($ambil('nilaidebet'), 'Nominal Debet');
+            if ($pesan) {
+                return $this->gagal($awalan.$pesan);
+            }
+            [$nilaiKredit, $pesan] = $this->nominalMaster($ambil('nilaikredit'), 'Nominal Kredit');
+            if ($pesan) {
+                return $this->gagal($awalan.$pesan);
+            }
+
+            $nominal[$urut] = [$nilaiDebet, $nilaiKredit];
+        }
+
+        return $this->prosesBulanMaster($req, 1, $nominal);
     }
 
     // Tombol silang pada baris master: bulan Belum -> Batal (Status 2), hanya bulan itu.
-    // Nominal yang disimpan = nominal default master.
+    // Rincian yang disimpan = rincian master saat ini dengan nominal default.
     public function spBatalMaster(Request $req)
     {
         if (! $this->punyaHak('IsBatal')) {
             return $this->gagal('Anda tidak punya hak batal', 403);
         }
 
-        return $this->prosesBulanMaster($req, 2, null, null);
+        return $this->prosesBulanMaster($req, 2, null);
     }
 
-    // Bagian bersama Eksekusi / Batal master. $nilaiDebet / $nilaiKredit null = pakai default master.
-    private function prosesBulanMaster(Request $req, $status, $nilaiDebet, $nilaiKredit)
+    // Pengecekan bersama satu bulan master (Eksekusi / Batal / Eksekusi Bulan Ini); harus di dalam
+    // transaksi. Urutan cek: master ada (updlock) -> tanggal jadwal -> tidak nonaktif -> belum ada
+    // baris EKS (updlock, holdlock) -> punya rincian (updlock). Hasil: [alasan, rincian]; alasan
+    // null = lolos, selain itu salah satu 'master' / 'tanggal' / 'nonaktif' / 'sudah' / 'kosong'.
+    private function cekBulanMaster($kode, Carbon $tanggal)
+    {
+        $master = DB::connection('SML')->select(
+            'select convert(varchar(10), TanggalAwal, 23) as TanggalAwal
+             from DBMASTERAMORTISASI with (updlock) where Kode = :kode', ['kode' => $kode]
+        );
+        if (! $master) {
+            return ['master', []];
+        }
+
+        $tanggalAwal = $this->tanggalDariInput($master[0]->TanggalAwal);
+        if (! $tanggalAwal || ! $this->tanggalJadwalMaster($tanggalAwal, $tanggal)) {
+            return ['tanggal', []];
+        }
+        if ($this->dalamPeriodeNonaktif($this->periodeNonaktif($kode), $tanggal->format('Y-m-d'))) {
+            return ['nonaktif', []];
+        }
+
+        $sudah = DB::connection('SML')->select(
+            'select count(*) as n from DBMASTERAMORTISASIEKS with (updlock, holdlock)
+             where Kode = :kode and Tanggal = :tanggal', [
+                'kode' => $kode,
+                'tanggal' => $tanggal->format('Ymd'),
+            ]
+        );
+        if ((int) $sudah[0]->n > 0) {
+            return ['sudah', []];
+        }
+
+        $rincian = DB::connection('SML')->select(
+            'select Urut, coadebet, isnull(NilaiDebet, 0) as NilaiDebet,
+                    coakredit, isnull(NilaiKredit, 0) as NilaiKredit, Keterangan
+             from DBMASTERAMORTISASIDET with (updlock) where Kode = :kode order by Urut', ['kode' => $kode]
+        );
+        if (! $rincian) {
+            return ['kosong', []];
+        }
+
+        return [null, $rincian];
+    }
+
+    // Alasan cekBulanMaster -> respons error untuk jalur satu bulan (Eksekusi / Batal).
+    private function gagalBulanMaster($alasan)
+    {
+        switch ($alasan) {
+            case 'master':
+                return $this->gagal('Data master amortisasi tidak ditemukan', 404);
+            case 'tanggal':
+                return $this->gagal('Tanggal bukan jadwal master ini');
+            case 'nonaktif':
+                return $this->gagal('Master nonaktif pada tanggal ini. Data dimuat ulang.');
+            case 'sudah':
+                return $this->gagal('Jadwal sudah tidak berstatus Belum. Data dimuat ulang.');
+            default:
+                return $this->gagal('Master belum memiliki rincian COA.');
+        }
+    }
+
+    // Tulis satu baris DBMASTERAMORTISASIEKS + satu baris DBMASTERAMORTISASIEKSDET per rincian.
+    // $nominal = [urut => [nilaiDebet, nilaiKredit]]; null = nominal default rincian master.
+    private function tulisBulanMaster($kode, Carbon $tanggal, $status, array $rincian, $nominal)
+    {
+        DB::connection('SML')->insert(
+            'insert into DBMASTERAMORTISASIEKS (Kode, Tanggal, Status) values (:kode, :tanggal, :status)', [
+                'kode' => $kode,
+                'tanggal' => $tanggal->format('Ymd'),
+                'status' => $status,
+            ]);
+
+        foreach ($rincian as $l) {
+            DB::connection('SML')->insert(
+                'insert into DBMASTERAMORTISASIEKSDET (Kode, Tanggal, Urut, coadebet, NilaiDebet, coakredit, NilaiKredit, Keterangan)
+                 values (:kode, :tanggal, :urut, :coadebet, :nilaidebet, :coakredit, :nilaikredit, :keterangan)', [
+                    'kode' => $kode,
+                    'tanggal' => $tanggal->format('Ymd'),
+                    'urut' => (int) $l->Urut,
+                    'coadebet' => $l->coadebet,
+                    'nilaidebet' => $nominal !== null ? $nominal[(int) $l->Urut][0] : $l->NilaiDebet,
+                    'coakredit' => $l->coakredit,
+                    'nilaikredit' => $nominal !== null ? $nominal[(int) $l->Urut][1] : $l->NilaiKredit,
+                    'keterangan' => $l->Keterangan,
+                ]);
+        }
+    }
+
+    // Bagian bersama Eksekusi / Batal master. $nominal = [urut => [nilaiDebet, nilaiKredit]]
+    // untuk Eksekusi; null (Batal) = pakai nominal default rincian master.
+    private function prosesBulanMaster(Request $req, $status, $nominal)
     {
         $kode = (string) $req->input('kode');
         $tanggal = $this->tanggalDariInput($req->input('tanggal'));
@@ -1134,50 +1506,132 @@ class AmortisasiController extends Controller
             return $this->gagal('Tanggal tidak valid');
         }
 
-        return DB::connection('SML')->transaction(function () use ($kode, $tanggal, $status, $nilaiDebet, $nilaiKredit) {
-            $master = DB::connection('SML')->select(
-                'select convert(varchar(10), TanggalAwal, 23) as TanggalAwal,
-                        coadebet, isnull(NilaiDebet, 0) as NilaiDebet,
-                        coakredit, isnull(NilaiKredit, 0) as NilaiKredit
-                 from DBMASTERAMORTISASI with (updlock) where Kode = :kode', ['kode' => $kode]
-            );
-            if (! $master) {
-                return $this->gagal('Data master amortisasi tidak ditemukan', 404);
-            }
-            $master = $master[0];
-
-            $tanggalAwal = $this->tanggalDariInput($master->TanggalAwal);
-            if (! $tanggalAwal || ! $this->tanggalJadwalMaster($tanggalAwal, $tanggal)) {
-                return $this->gagal('Tanggal bukan jadwal master ini');
-            }
-            if ($this->dalamPeriodeNonaktif($this->periodeNonaktif($kode), $tanggal->format('Y-m-d'))) {
-                return $this->gagal('Master nonaktif pada tanggal ini. Data dimuat ulang.');
+        return DB::connection('SML')->transaction(function () use ($kode, $tanggal, $status, $nominal) {
+            [$alasan, $rincian] = $this->cekBulanMaster($kode, $tanggal);
+            if ($alasan) {
+                return $this->gagalBulanMaster($alasan);
             }
 
-            $sudah = DB::connection('SML')->select(
-                'select count(*) as n from DBMASTERAMORTISASIDET with (updlock, holdlock)
-                 where Kode = :kode and Tanggal = :tanggal', [
-                    'kode' => $kode,
-                    'tanggal' => $tanggal->format('Ymd'),
-                ]
-            );
-            if ((int) $sudah[0]->n > 0) {
-                return $this->gagal('Jadwal sudah tidak berstatus Belum. Data dimuat ulang.');
+            if ($nominal !== null) {
+                $urutDet = array_map(fn ($l) => (int) $l->Urut, $rincian);
+                $urutKirim = array_keys($nominal);
+                sort($urutDet);
+                sort($urutKirim);
+                if ($urutDet !== $urutKirim) {
+                    return $this->gagal('Rincian master sudah berubah. Data dimuat ulang.');
+                }
             }
 
-            DB::connection('SML')->insert(
-                'insert into DBMASTERAMORTISASIDET (Kode, Tanggal, coadebet, NilaiDebet, coakredit, NilaiKredit, Status)
-                 values (:kode, :tanggal, :coadebet, :nilaidebet, :coakredit, :nilaikredit, :status)', [
-                    'kode' => $kode,
-                    'tanggal' => $tanggal->format('Ymd'),
-                    'coadebet' => $master->coadebet,
-                    'nilaidebet' => $nilaiDebet ?? $master->NilaiDebet,
-                    'coakredit' => $master->coakredit,
-                    'nilaikredit' => $nilaiKredit ?? $master->NilaiKredit,
-                    'status' => $status,
-                ]);
+            $this->tulisBulanMaster($kode, $tanggal, $status, $rincian, $nominal);
 
             return ['ok' => 1];
         });
+    }
+
+    /* ======================================================================
+     * Eksekusi Bulan Ini (Jadwal): semua jadwal Belum pada bulan kalender berjalan
+     * ====================================================================== */
+
+    private const NAMA_BULAN = [
+        1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni',
+        7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+    ];
+
+    // Batas jumlah item satu permintaan Eksekusi Bulan Ini.
+    private const MAX_ITEM_BULAN = 2000;
+
+    // Preview Eksekusi Bulan Ini: baris Belum pada bulan kalender berjalan (Carbon::now(), apa pun
+    // filter Jadwal): Daftar (Status 0) + bulan master (Status 0, JmlCoa > 0, tidak nonaktif),
+    // diurutkan Tanggal, Kode. Tidak menulis apa pun.
+    public function previewEksekusiBulan(Request $req)
+    {
+        if (! $this->punyaHak('IsOtorisasi1')) {
+            return $this->gagal('Anda tidak punya hak eksekusi', 403);
+        }
+
+        $sekarang = Carbon::now();
+        $awal = $sekarang->copy()->startOfMonth()->startOfDay();
+        $akhir = $sekarang->copy()->endOfMonth()->startOfDay();
+
+        $master = array_filter(
+            $this->jadwalMaster($awal, $akhir),
+            fn ($r) => (int) $r->Status === 0 && (int) $r->JmlCoa > 0
+        );
+        $baris = array_merge($this->jadwalDaftar($awal, $akhir, true), array_values($master));
+        usort($baris, function ($a, $b) {
+            return strcmp($a->Tanggal, $b->Tanggal) ?: strcmp((string) $a->Kode, (string) $b->Kode);
+        });
+
+        return [
+            'Bulan' => self::NAMA_BULAN[(int) $awal->format('n')].' '.$awal->format('Y'),
+            'Awal' => $awal->format('Y-m-d'),
+            'Akhir' => $akhir->format('Y-m-d'),
+            'rows' => $baris,
+        ];
+    }
+
+    // Eksekusi Bulan Ini: items[] = {jenis 'A'|'M', kode, tanggal 'Y-m-d'}. Satu transaksi; item yang
+    // sudah bukan Belum / tidak valid / di luar bulan berjalan DILEWATI (tidak melempar). Master
+    // memakai nominal default rincian saat ini.
+    public function spEksekusiBulan(Request $req)
+    {
+        if (! $this->punyaHak('IsOtorisasi1')) {
+            return $this->gagal('Anda tidak punya hak eksekusi', 403);
+        }
+
+        $item = $req->input('items');
+        if (! is_array($item) || count($item) < 1) {
+            return $this->gagal('Tidak ada jadwal yang dipilih');
+        }
+        if (count($item) > self::MAX_ITEM_BULAN) {
+            return $this->gagal('Jumlah jadwal maksimal '.self::MAX_ITEM_BULAN);
+        }
+
+        $daftar = [];
+        foreach ($item as $i) {
+            $jenis = is_array($i) && isset($i['jenis']) && is_scalar($i['jenis']) ? (string) $i['jenis'] : '';
+            $kode = is_array($i) && isset($i['kode']) && is_scalar($i['kode']) ? (string) $i['kode'] : '';
+            $tanggal = is_array($i) && isset($i['tanggal']) && is_scalar($i['tanggal'])
+                ? $this->tanggalDariInput($i['tanggal']) : null;
+            if (($jenis !== 'A' && $jenis !== 'M') || $kode === '' || mb_strlen($kode) > 10 || ! $tanggal) {
+                return $this->gagal('Data jadwal tidak valid');
+            }
+            $daftar[] = [$jenis, $kode, $tanggal];
+        }
+
+        $bulanIni = Carbon::now()->format('Y-m');
+
+        [$ok, $lewat] = DB::connection('SML')->transaction(function () use ($daftar, $bulanIni) {
+            $ok = 0;
+            $lewat = 0;
+            foreach ($daftar as [$jenis, $kode, $tanggal]) {
+                if ($tanggal->format('Y-m') !== $bulanIni) {
+                    $lewat++;
+
+                    continue;
+                }
+
+                if ($jenis === 'A') {
+                    $berhasil = $this->eksekusiDaftar($kode, $tanggal) > 0;
+                } else {
+                    [$alasan, $rincian] = $this->cekBulanMaster($kode, $tanggal);
+                    $berhasil = $alasan === null;
+                    if ($berhasil) {
+                        $this->tulisBulanMaster($kode, $tanggal, 1, $rincian, null);
+                    }
+                }
+
+                $berhasil ? $ok++ : $lewat++;
+            }
+
+            return [$ok, $lewat];
+        });
+
+        return [
+            'ok' => 1,
+            'dieksekusi' => $ok,
+            'dilewati' => $lewat,
+            'message' => $ok.' jadwal dieksekusi, '.$lewat.' dilewati',
+        ];
     }
 }

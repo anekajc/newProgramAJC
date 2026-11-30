@@ -374,6 +374,9 @@ Route::controller(AmortisasiController::class)->group(function () {
     Route::post('/amortisasispaktifmaster', 'spAktifMaster');
     Route::post('/amortisasispeksekusimaster', 'spEksekusiMaster');
     Route::post('/amortisasispbatalmaster', 'spBatalMaster');
+    Route::post('/amortisasispdetailbulanmaster', 'spDetailBulanMaster');
+    Route::post('/amortisasipreviewbulan', 'previewEksekusiBulan');
+    Route::post('/amortisasispeksekusibulan', 'spEksekusiBulan');
 });
 
 

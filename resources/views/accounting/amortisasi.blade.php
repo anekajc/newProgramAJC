@@ -89,6 +89,8 @@
 /* Tombol Nonaktifkan (amber) / Aktifkan (biru) di tab Master. */
 #tabel3 td:first-child .btn-am-jeda  { color: #b45309; border-color: #fde3b3; background: #fff4e0; }
 #tabel3 td:first-child .btn-am-aktif { color: #2563eb; border-color: #cfdcff; background: #e8edff; }
+/* Tombol lihat rincian (baris master yang sudah diproses) di tab Jadwal. */
+#tabel2 td:first-child .btn-am-lihat { color: #2563eb; border-color: #cfdcff; background: #e8edff; }
 
 /* Baris tabel pemilih COA bisa diklik (sama seperti girodibuka). */
 .pick-row { cursor: pointer; }
@@ -148,34 +150,34 @@
 
 /* ---------- Form Tambah / Koreksi ---------- */
 /* Dipakai bersama oleh #form (Daftar), #formMaster dan #modalEksekusiMaster. */
-:is(#form, #formMaster, #modalEksekusiMaster) .modal-content { border: none; border-radius: var(--rt-radius, 12px); }
-:is(#form, #formMaster, #modalEksekusiMaster) .modal-header { padding: 16px 24px; border-bottom: 1px solid var(--rt-border-soft, #eef0f4); }
-:is(#form, #formMaster, #modalEksekusiMaster) .modal-body   { padding: 20px 24px; }
-:is(#form, #formMaster, #modalEksekusiMaster) .modal-footer { padding: 14px 24px 18px; border-top: 1px solid var(--rt-border-soft, #eef0f4); }
+:is(#form, #formMaster, #modalEksekusiMaster, #modalEksekusiBulan) .modal-content { border: none; border-radius: var(--rt-radius, 12px); }
+:is(#form, #formMaster, #modalEksekusiMaster, #modalEksekusiBulan) .modal-header { padding: 16px 24px; border-bottom: 1px solid var(--rt-border-soft, #eef0f4); }
+:is(#form, #formMaster, #modalEksekusiMaster, #modalEksekusiBulan) .modal-body   { padding: 20px 24px; }
+:is(#form, #formMaster, #modalEksekusiMaster, #modalEksekusiBulan) .modal-footer { padding: 14px 24px 18px; border-top: 1px solid var(--rt-border-soft, #eef0f4); }
 
-:is(#form, #formMaster, #modalEksekusiMaster) .am-form {
+:is(#form, #formMaster, #modalEksekusiMaster, #modalEksekusiBulan) .am-form {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr) 56px minmax(0, 1fr);
   gap: 14px 12px;
   align-items: center;
 }
 /* Input yang membentang dari kolom input pertama sampai tepi kanan. */
-:is(#form, #formMaster, #modalEksekusiMaster) .am-form .am-full { grid-column: 2 / -1; }
-:is(#form, #formMaster, #modalEksekusiMaster) .am-form label {
+:is(#form, #formMaster, #modalEksekusiMaster, #modalEksekusiBulan) .am-form .am-full { grid-column: 2 / -1; }
+:is(#form, #formMaster, #modalEksekusiMaster, #modalEksekusiBulan) .am-form label {
   margin-bottom: 0;
   font-size: 11.5px;
   letter-spacing: .04em;
   color: var(--rt-ink-soft, #6B7180);
   white-space: nowrap;
 }
-:is(#form, #formMaster, #modalEksekusiMaster) .form-control {
+:is(#form, #formMaster, #modalEksekusiMaster, #modalEksekusiBulan) .form-control {
   height: 38px;
   border-radius: 8px;
   border: 1px solid var(--rt-border, #E7E8F0);
   font-size: 13.5px;
   box-shadow: none;
 }
-:is(#form, #formMaster, #modalEksekusiMaster) .form-control:disabled {
+:is(#form, #formMaster, #modalEksekusiMaster, #modalEksekusiBulan) .form-control:disabled {
   background-color: #f1f3f5;
   border-color: #e3e6ea;
   color: #8A8F9C;
@@ -209,6 +211,56 @@
 }
 .am-coa .am-coa-hapus:hover { color: #dc2626; background: #fdeaea; }
 
+/* ---------- Tabel rincian COA: #ms_detail (form master) dan #ek_detail (modal eksekusi / rincian) ---------- */
+.am-lines-judul {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 18px 0 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--rt-ink-soft, #6B7180);
+  text-transform: uppercase;
+}
+.am-lines-scroll { overflow-x: auto; border: 1px solid #eef0f4; border-radius: 8px; }
+.am-lines { width: 100%; margin: 0; font-size: 12.5px; border-collapse: collapse; }
+.am-lines th, .am-lines td { padding: 6px 8px; border-bottom: 1px solid #f1f3f5; vertical-align: middle; white-space: nowrap; }
+.am-lines thead th { background: #f8f9fb; font-size: 11.5px; color: var(--rt-ink-soft, #6B7180); }
+.am-lines tfoot th, .am-lines tfoot td { background: #f8f9fb; font-weight: 700; border-bottom: none; }
+#ms_detail { min-width: 1040px; }
+#ek_detail { min-width: 600px; }
+#ek_detail td { white-space: normal; }
+#eb_detail { min-width: 700px; }
+#eb_detail td { white-space: normal; }
+#modalEksekusiBulan .am-lines-scroll { max-height: 50vh; overflow: auto; }
+#eb_detail thead th { position: sticky; top: 0; }
+:is(#formMaster, #modalEksekusiMaster) .am-lines .form-control {
+  width: 100%;
+  height: 34px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+#ms_detail .ln-nilaidebet, #ms_detail .ln-nilaikredit, #ek_detail .form-control { min-width: 130px; }
+#ms_detail .ln-ket { min-width: 160px; }
+#ms_detail .am-coa { min-width: 290px; }
+#formMaster .am-lines .am-coa .am-coa-kode { flex: 0 0 90px; width: 90px; }
+.am-lines .am-coa .btn { width: 32px; height: 34px; }
+.am-lines .am-coa .am-coa-hapus { width: 24px; }
+.am-lines .am-baris-hapus {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #9aa0ad;
+  font-size: 13px;
+  box-shadow: none;
+}
+.am-lines .am-baris-hapus:hover { color: #dc2626; background: #fdeaea; }
+
 .am-catatan { margin-top: -8px; font-size: 11.5px; color: #8A8F9C; }
 
 #amPreviewWrap { margin-top: 18px; }
@@ -231,9 +283,9 @@
 #amPreview thead th { position: sticky; top: 0; background: #f8f9fb; }
 
 @media (max-width: 575.98px) {
-  :is(#form, #formMaster, #modalEksekusiMaster) .am-form { grid-template-columns: 1fr; gap: 4px 0; }
-  :is(#form, #formMaster, #modalEksekusiMaster) .am-form label { margin-top: 8px; }
-  :is(#form, #formMaster, #modalEksekusiMaster) .am-form .am-full { grid-column: 1 / -1; }
+  :is(#form, #formMaster, #modalEksekusiMaster, #modalEksekusiBulan) .am-form { grid-template-columns: 1fr; gap: 4px 0; }
+  :is(#form, #formMaster, #modalEksekusiMaster, #modalEksekusiBulan) .am-form label { margin-top: 8px; }
+  :is(#form, #formMaster, #modalEksekusiMaster, #modalEksekusiBulan) .am-form .am-full { grid-column: 1 / -1; }
   .am-catatan { grid-column: 1 / -1; margin-top: 0; }
 }
 </style>
@@ -321,6 +373,11 @@
               <input type="date" class="po-filter-inp" id="jdTglAkhir" value="{{ $tglAkhir }}">
             </div>
             <input type="search" id="jdSearch" class="po-search-inp" placeholder="Cari data">
+            <div class="po-toolbar-act">
+              @if ((int) $akses->IsOtorisasi1 === 1)
+                <button type="button" class="btn btn-dpp-utama" id="buttonEksekusiBulan" onclick="buttonEksekusiBulan()">Eksekusi Bulan Ini</button>
+              @endif
+            </div>
           </div>
 
           <table id="tabel2" class="data-table">
@@ -360,10 +417,9 @@
                 <th style="padding: 4px 12px;">Kode</th>
                 <th style="padding: 4px 12px;">Keterangan</th>
                 <th style="padding: 4px 12px;">Tanggal Awal</th>
-                <th style="padding: 4px 12px;">COA Debet</th>
-                <th style="padding: 4px 12px;">Nominal Debet</th>
-                <th style="padding: 4px 12px;">COA Kredit</th>
-                <th style="padding: 4px 12px;">Nominal Kredit</th>
+                <th style="padding: 4px 12px;">Jumlah COA</th>
+                <th style="padding: 4px 12px;">Total Debet</th>
+                <th style="padding: 4px 12px;">Total Kredit</th>
                 <th style="padding: 4px 12px;">Status</th>
                 <th style="padding: 4px 12px;">Progres</th>
               </tr>
@@ -487,9 +543,9 @@
 </div>
 
 
-<!-- ===== Modal Tambah / Koreksi Master ===== -->
+<!-- ===== Modal Tambah / Koreksi Master (header + rincian COA) ===== -->
 <div class="modal fade" id="formMaster" tabindex="-1" role="dialog" aria-hidden="true">
-  <div class="modal-dialog modal-md modal-dialog-centered" role="document">
+  <div class="modal-dialog modal-xl modal-dialog-centered" role="document">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="formMasterJudul">Tambah Master Amortisasi</h5>
@@ -509,28 +565,37 @@
           <label for="ms_tanggalawal">Tanggal Awal</label>
           <input type="date" class="form-control am-full" id="ms_tanggalawal">
           <div class="am-full am-catatan" id="ms_catatan" style="display:none;">Terkunci: sudah ada bulan yang diproses</div>
+        </div>
 
-          <label>COA Debet</label>
-          <div class="am-full am-coa">
-            <input type="text" class="form-control am-coa-kode" id="ms_coadebet" disabled>
-            <button type="button" class="btn btn-chip-biru" title="Pilih COA Debet" onclick="amBukaPerkiraan('formMaster', 'debet')"><i class="bi bi-search"></i></button>
-            <button type="button" class="btn am-coa-hapus" title="Kosongkan COA Debet" onclick="amKosongkanCoa('formMaster', 'debet')"><i class="bi bi-x-lg"></i></button>
-            <input type="text" class="form-control am-coa-nama" id="ms_namadebet" disabled>
-          </div>
-
-          <label for="ms_nilaidebet">Nominal Debet</label>
-          <input type="text" inputmode="decimal" class="form-control am-full text-right" id="ms_nilaidebet" autocomplete="off">
-
-          <label>COA Kredit</label>
-          <div class="am-full am-coa">
-            <input type="text" class="form-control am-coa-kode" id="ms_coakredit" disabled>
-            <button type="button" class="btn btn-chip-biru" title="Pilih COA Kredit" onclick="amBukaPerkiraan('formMaster', 'kredit')"><i class="bi bi-search"></i></button>
-            <button type="button" class="btn am-coa-hapus" title="Kosongkan COA Kredit" onclick="amKosongkanCoa('formMaster', 'kredit')"><i class="bi bi-x-lg"></i></button>
-            <input type="text" class="form-control am-coa-nama" id="ms_namakredit" disabled>
-          </div>
-
-          <label for="ms_nilaikredit">Nominal Kredit</label>
-          <input type="text" inputmode="decimal" class="form-control am-full text-right" id="ms_nilaikredit" autocomplete="off">
+        <div class="am-lines-judul">
+          <span>Rincian COA</span>
+          <button type="button" class="btn btn-dpp-utama" style="height:30px; padding:0 12px;" onclick="amTambahBarisMaster(null)">+ Tambah baris</button>
+        </div>
+        <div class="am-lines-scroll">
+          <table id="ms_detail" class="am-lines">
+            <thead>
+              <tr>
+                <th style="width:36px;">#</th>
+                <th>COA Debet</th>
+                <th class="text-right">Nominal Debet</th>
+                <th>COA Kredit</th>
+                <th class="text-right">Nominal Kredit</th>
+                <th>Keterangan</th>
+                <th style="width:40px;"></th>
+              </tr>
+            </thead>
+            <tbody id="ms_detail_body"></tbody>
+            <tfoot>
+              <tr>
+                <td></td>
+                <td class="text-right">Total Debet</td>
+                <td class="text-right" id="ms_totaldebet">0.00</td>
+                <td class="text-right">Total Kredit</td>
+                <td class="text-right" id="ms_totalkredit">0.00</td>
+                <td colspan="2"></td>
+              </tr>
+            </tfoot>
+          </table>
         </div>
       </div>
 
@@ -543,12 +608,12 @@
 </div>
 
 
-<!-- ===== Modal Eksekusi bulan master (nominal boleh diedit) ===== -->
+<!-- ===== Modal Eksekusi bulan master (nominal boleh diedit) / Rincian (hanya lihat) ===== -->
 <div class="modal fade" id="modalEksekusiMaster" tabindex="-1" role="dialog" aria-hidden="true">
-  <div class="modal-dialog modal-md modal-dialog-centered" role="document">
+  <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">Eksekusi Master Amortisasi</h5>
+        <h5 class="modal-title" id="ekJudul">Eksekusi Master Amortisasi</h5>
         <button type="button" class="close" data-dismiss="modal" aria-label="Close">
           <span aria-hidden="true">&times;</span>
         </button>
@@ -565,23 +630,89 @@
           <label for="ek_tanggal">Tanggal</label>
           <input type="text" class="form-control am-full" id="ek_tanggal" disabled>
 
-          <label for="ek_coadebet">COA Debet</label>
-          <input type="text" class="form-control am-full" id="ek_coadebet" disabled>
+          <label class="ek-baris-status">Status</label>
+          <div class="am-full ek-baris-status" id="ek_status"></div>
+        </div>
 
-          <label for="ek_nilaidebet">Nominal Debet</label>
-          <input type="text" inputmode="decimal" class="form-control am-full text-right" id="ek_nilaidebet" autocomplete="off">
-
-          <label for="ek_coakredit">COA Kredit</label>
-          <input type="text" class="form-control am-full" id="ek_coakredit" disabled>
-
-          <label for="ek_nilaikredit">Nominal Kredit</label>
-          <input type="text" inputmode="decimal" class="form-control am-full text-right" id="ek_nilaikredit" autocomplete="off">
+        <div class="am-lines-judul"><span>Rincian COA</span></div>
+        <div class="am-lines-scroll">
+          <table id="ek_detail" class="am-lines">
+            <thead>
+              <tr>
+                <th style="width:36px;">#</th>
+                <th>COA Debet</th>
+                <th class="text-right">Nominal Debet</th>
+                <th>COA Kredit</th>
+                <th class="text-right">Nominal Kredit</th>
+                <th>Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="ek_detail_body"></tbody>
+            <tfoot>
+              <tr>
+                <td></td>
+                <td class="text-right">Total Debet</td>
+                <td class="text-right" id="ek_totaldebet">0.00</td>
+                <td class="text-right">Total Kredit</td>
+                <td class="text-right" id="ek_totalkredit">0.00</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
         </div>
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
         <button type="button" class="btn btn-primary" id="buttonEksekusiMaster" onclick="submitEksekusiMaster()">Eksekusi</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== Modal Eksekusi Bulan Ini: preview semua jadwal Belum pada bulan berjalan ===== -->
+<div class="modal fade" id="modalEksekusiBulan" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="ebJudul">Eksekusi Semua</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p id="ebInfo" style="margin-bottom: 10px;"></p>
+        <div class="am-lines-scroll">
+          <table id="eb_detail" class="am-lines">
+            <thead>
+              <tr>
+                <th>Kode</th>
+                <th>Keterangan</th>
+                <th>Tanggal</th>
+                <th>COA Debet</th>
+                <th class="text-right">Nilai Debet</th>
+                <th>COA Kredit</th>
+                <th class="text-right">Nilai Kredit</th>
+              </tr>
+            </thead>
+            <tbody id="eb_detail_body"></tbody>
+            <tfoot>
+              <tr>
+                <td colspan="4" class="text-right">Total</td>
+                <td class="text-right" id="eb_totaldebet">0.00</td>
+                <td></td>
+                <td class="text-right" id="eb_totalkredit">0.00</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
+        <button type="button" class="btn btn-primary" id="buttonEksekusiSemua" onclick="submitEksekusiBulan()">Eksekusi Semua</button>
       </div>
     </div>
   </div>
@@ -647,18 +778,28 @@ let batalTarget = null  // { kode, tanggal }
 let amJadwal = []             // baris Jadwal terakhir dimuat; tombol master memakai indeksnya
 let eksekusiMasterTarget = null // { kode, tanggal }
 let modeFormMaster = 'add'    // 'add' | 'edit'
+const AM_MAX_BARIS_MASTER = 100 // sama dengan AmortisasiController::MAX_BARIS_MASTER
 
-// Picker COA: id input kode + nama per form modal dan per sisi.
+// Picker COA: id input kode + nama per sisi untuk #form. #formMaster memakai baris rincian
+// (input .ln-coadebet / .ln-namadebet dst. di dalam <tr>), bukan id tetap.
 const AM_COA_ID = {
-  form:       { debet: ['input_coadebet', 'input_namadebet'], kredit: ['input_coakredit', 'input_namakredit'] },
-  formMaster: { debet: ['ms_coadebet', 'ms_namadebet'],       kredit: ['ms_coakredit', 'ms_namakredit'] },
+  form: { debet: ['input_coadebet', 'input_namadebet'], kredit: ['input_coakredit', 'input_namakredit'] },
 }
 let amPerkiraanCache = null   // daftar perkiraan (diambil sekali per load halaman)
-let amPerkiraanTarget = null  // { modal, sisi } - form yang sedang memilih COA
+let amPerkiraanTarget = null  // { modal, sisi, row } - form yang sedang memilih COA; row = <tr> rincian master (null untuk #form)
 
 $(document).ready(function () {
   amPasangSeparatorInput('input_nilai')
-  ;['ms_nilaidebet', 'ms_nilaikredit', 'ek_nilaidebet', 'ek_nilaikredit'].forEach(amPasangSeparatorInput)
+
+  // Nominal pada baris rincian dibuat dinamis, jadi memakai delegasi event.
+  $('#ms_detail_body').on('input', '.ln-nilaidebet, .ln-nilaikredit', function () {
+    amSeparatorEl(this)
+    amHitungTotal('ms')
+  })
+  $('#ek_detail_body').on('input', '.ek-nilaidebet, .ek-nilaikredit', function () {
+    amSeparatorEl(this)
+    amHitungTotal('ek')
+  })
 
   // Picker ditutup (pilih baris, x, Batal, backdrop, Esc): form asal ditampilkan lagi.
   // Form hanya dibuka ulang (show), tidak diisi ulang, jadi isiannya tetap.
@@ -741,14 +882,31 @@ function amAngkaMentah (val) {
 function amPasangSeparatorInput (id) {
   let el = document.getElementById(id)
   if (!el) { return }
-  el.addEventListener('input', function () {
-    let raw = el.value.replace(/,/g, '')
-    if (raw === '') { return }
-    let parts = raw.split('.')
-    let bulat = parts[0].replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-    let desimal = parts.length > 1 ? '.' + parts[1].replace(/\D/g, '').slice(0, 2) : ''
-    el.value = bulat + desimal
+  el.addEventListener('input', function () { amSeparatorEl(el) })
+}
+
+// Format ulang isi satu input nominal dengan separator ribuan (dipakai juga oleh baris rincian).
+function amSeparatorEl (el) {
+  let raw = el.value.replace(/,/g, '')
+  if (raw === '') { return }
+  let parts = raw.split('.')
+  let bulat = parts[0].replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  let desimal = parts.length > 1 ? '.' + parts[1].replace(/\D/g, '').slice(0, 2) : ''
+  el.value = bulat + desimal
+}
+
+// Total Debet / Kredit pada footer tabel rincian. $awalan 'ms' (form master) atau 'ek' (modal
+// eksekusi). Dijumlah dalam sen supaya tidak ada selisih pecahan floating point.
+function amHitungTotal (awalan) {
+  let sel = awalan === 'ms' ? { debet: '.ln-nilaidebet', kredit: '.ln-nilaikredit' } : { debet: '.ek-nilaidebet', kredit: '.ek-nilaikredit' }
+  let senDebet = 0
+  let senKredit = 0
+  $('#' + awalan + '_detail_body tr').each(function () {
+    senDebet += Math.round(amAngkaMentah($(this).find(sel.debet).val()) * 100)
+    senKredit += Math.round(amAngkaMentah($(this).find(sel.kredit).val()) * 100)
   })
+  $('#' + awalan + '_totaldebet').text(amFormatAngka(senDebet / 100))
+  $('#' + awalan + '_totalkredit').text(amFormatAngka(senKredit / 100))
 }
 
 // Persen: angka dengan titik desimal, maksimal 2 desimal (tanpa separator ribuan).
@@ -1001,15 +1159,26 @@ function renderJadwal (rows) {
       let klik = master ? `buttonBatalMaster(${idx})` : `buttonBatal('${kode}','${tgl}')`
       aksi += `<button class="btn btn-danger btn-sm" type="button" title="Batal" onclick="${klik}"><i class="bi bi-x-lg"></i></button>`
     }
+    // Baris master yang sudah diproses: tombol lihat rincian (snapshot), tanpa hak khusus.
+    if (master && status !== 0) {
+      aksi += `<button class="btn btn-am-lihat btn-sm" type="button" title="Lihat rincian" onclick="buttonLihatMaster(${idx})"><i class="bi bi-eye"></i></button>`
+    }
+
+    // Master dengan tepat 1 COA menampilkan COA-nya; selain itu "N COA".
+    let coaDebet = amCoaTeks(r.coadebet, r.NamaDebet)
+    let coaKredit = amCoaTeks(r.coakredit, r.NamaKredit)
+    if (master && Number(r.JmlCoa) !== 1) {
+      coaDebet = coaKredit = `${Number(r.JmlCoa)} COA`
+    }
 
     html += `<tr>
       <td class="text-center"><div class="po-aksi-wrap">${aksi}</div></td>
       <td>${kode}</td>
       <td>${amEsc(r.Keterangan)}</td>
       <td data-order="${tgl}">${amFormatTanggal(r.Tanggal)}</td>
-      <td>${amCoaTeks(r.coadebet, r.NamaDebet)}</td>
+      <td>${coaDebet}</td>
       <td class="text-right" data-order="${Number(r.NilaiDebet)}">${amFormatAngka(r.NilaiDebet)}</td>
-      <td>${amCoaTeks(r.coakredit, r.NamaKredit)}</td>
+      <td>${coaKredit}</td>
       <td class="text-right" data-order="${Number(r.NilaiKredit)}">${amFormatAngka(r.NilaiKredit)}</td>
       <td class="text-right" data-order="${master ? '' : Number(r.Sisa)}">${master ? '' : amFormatAngka(r.Sisa)}</td>
       <td><span class="am-badge am-badge-${status}">${AM_STATUS[status] || status}</span></td>
@@ -1057,10 +1226,9 @@ function renderMaster (rows) {
       <td>${kode}</td>
       <td>${amEsc(r.Keterangan)}</td>
       <td data-order="${amEsc(r.TanggalAwal)}">${amFormatTanggal(r.TanggalAwal)}</td>
-      <td>${amCoaTeks(r.coadebet, r.NamaDebet)}</td>
-      <td class="text-right" data-order="${Number(r.NilaiDebet)}">${amFormatAngka(r.NilaiDebet)}</td>
-      <td>${amCoaTeks(r.coakredit, r.NamaKredit)}</td>
-      <td class="text-right" data-order="${Number(r.NilaiKredit)}">${amFormatAngka(r.NilaiKredit)}</td>
+      <td class="text-right" data-order="${Number(r.JmlCoa)}">${Number(r.JmlCoa)}</td>
+      <td class="text-right" data-order="${Number(r.TotalDebet)}">${amFormatAngka(r.TotalDebet)}</td>
+      <td class="text-right" data-order="${Number(r.TotalKredit)}">${amFormatAngka(r.TotalKredit)}</td>
       <td>${status}</td>
       <td>${progres}</td>
     </tr>`
@@ -1250,15 +1418,18 @@ function submitBatal (mode) {
    di-show ulang, tidak di-reset (bukaForm / bukaFormMaster hanya dipanggil dari tombol
    Tambah / Koreksi).
    ========================================================================== */
-function amBukaPerkiraan (idModalForm, sisi) {
+// $el (opsional) = elemen di dalam baris rincian master (mis. tombol cari); dipakai untuk
+// mencari <tr>-nya. Tanpa $el, COA ditulis ke id tetap AM_COA_ID (form #form).
+function amBukaPerkiraan (idModalForm, sisi, $el) {
   if (amPerkiraanTarget) { return }
+  let row = $el ? $($el).closest('tr')[0] : null
 
   let tampilkan = function () {
     if (!amPerkiraanCache.length) {
       alertify.warning('Perkiraan tidak ditemukan')
       return
     }
-    amPerkiraanTarget = { modal: idModalForm, sisi }
+    amPerkiraanTarget = { modal: idModalForm, sisi, row }
     if ($.fn.DataTable.isDataTable('#tabel_perkiraan')) {
       $('#tabel_perkiraan').DataTable().search('').draw()
     }
@@ -1293,22 +1464,33 @@ function amBukaPerkiraan (idModalForm, sisi) {
 function amPilihPerkiraan (i) {
   let r = amPerkiraanCache && amPerkiraanCache[i]
   if (!r || !amPerkiraanTarget) { return }
-  let id = AM_COA_ID[amPerkiraanTarget.modal][amPerkiraanTarget.sisi]
-  $('#' + id[0]).val(String(r.Perkiraan).trim())
-  $('#' + id[1]).val(r.Keterangan || '')
+  amIsiCoa(amPerkiraanTarget.modal, amPerkiraanTarget.sisi, amPerkiraanTarget.row,
+    String(r.Perkiraan).trim(), r.Keterangan || '')
   $('#modalPerkiraan').modal('hide')
 }
 
-function amKosongkanCoa (idModalForm, sisi) {
+function amKosongkanCoa (idModalForm, sisi, $el) {
+  amIsiCoa(idModalForm, sisi, $el ? $($el).closest('tr')[0] : null, '', '')
+}
+
+// Tulis kode + nama COA ke baris rincian master ($row) atau, tanpa $row, ke id tetap #form.
+function amIsiCoa (idModalForm, sisi, $row, kode, nama) {
+  if ($row) {
+    $($row).find('.ln-coa' + sisi).val(kode)
+    $($row).find('.ln-nama' + sisi).val(nama)
+    return
+  }
   let id = AM_COA_ID[idModalForm][sisi]
-  $('#' + id[0]).val('')
-  $('#' + id[1]).val('')
+  $('#' + id[0]).val(kode)
+  $('#' + id[1]).val(nama)
 }
 
 /* ==========================================================================
    Master Amortisasi: Tambah / Koreksi / Hapus / Nonaktif - Aktif
    ========================================================================== */
-function bukaFormMaster (mode, data, jmlDiproses) {
+// Hanya dipanggil dari tombol Tambah / Koreksi (bukan saat form dibuka ulang dari picker COA),
+// supaya baris rincian yang sudah diketik tidak hilang.
+function bukaFormMaster (mode, data, jmlDiproses, detail) {
   modeFormMaster = mode
   $('#formMasterJudul').text(mode === 'edit' ? 'Koreksi Master Amortisasi' : 'Tambah Master Amortisasi')
   $('.ms-baris-kode').toggle(mode === 'edit')
@@ -1318,14 +1500,68 @@ function bukaFormMaster (mode, data, jmlDiproses) {
   $('#ms_keterangan').val(data ? data.Keterangan : '')
   $('#ms_tanggalawal').val(data ? data.TanggalAwal : amHariIni()).prop('disabled', terkunci)
   $('#ms_catatan').toggle(terkunci)
-  $('#ms_coadebet').val(data && data.coadebet ? String(data.coadebet).trim() : '')
-  $('#ms_namadebet').val(data && data.coadebet ? (data.NamaDebet || '') : '')
-  $('#ms_nilaidebet').val(data ? amFormatAngka(data.NilaiDebet) : '')
-  $('#ms_coakredit').val(data && data.coakredit ? String(data.coakredit).trim() : '')
-  $('#ms_namakredit').val(data && data.coakredit ? (data.NamaKredit || '') : '')
-  $('#ms_nilaikredit').val(data ? amFormatAngka(data.NilaiKredit) : '')
+
+  $('#ms_detail_body').empty()
+  if (detail && detail.length) {
+    detail.forEach((d) => amTambahBarisMaster(d))
+  } else {
+    amTambahBarisMaster(null)
+  }
 
   $('#formMaster').modal('show')
+}
+
+// Satu baris rincian master. $d null = baris kosong.
+function amBarisMasterHtml (d) {
+  let coaD = d && d.coadebet ? String(d.coadebet).trim() : ''
+  let coaK = d && d.coakredit ? String(d.coakredit).trim() : ''
+  return `<tr>
+    <td class="ln-no text-center"></td>
+    <td>
+      <div class="am-coa">
+        <input type="text" class="form-control am-coa-kode ln-coadebet" value="${amEsc(coaD)}" disabled>
+        <button type="button" class="btn btn-chip-biru" title="Pilih COA Debet" onclick="amBukaPerkiraan('formMaster', 'debet', this)"><i class="bi bi-search"></i></button>
+        <button type="button" class="btn am-coa-hapus" title="Kosongkan COA Debet" onclick="amKosongkanCoa('formMaster', 'debet', this)"><i class="bi bi-x-lg"></i></button>
+        <input type="text" class="form-control am-coa-nama ln-namadebet" value="${amEsc(coaD ? (d.NamaDebet || '') : '')}" disabled>
+      </div>
+    </td>
+    <td><input type="text" inputmode="decimal" class="form-control text-right ln-nilaidebet" value="${d ? amEsc(amFormatAngka(d.NilaiDebet)) : ''}" autocomplete="off"></td>
+    <td>
+      <div class="am-coa">
+        <input type="text" class="form-control am-coa-kode ln-coakredit" value="${amEsc(coaK)}" disabled>
+        <button type="button" class="btn btn-chip-biru" title="Pilih COA Kredit" onclick="amBukaPerkiraan('formMaster', 'kredit', this)"><i class="bi bi-search"></i></button>
+        <button type="button" class="btn am-coa-hapus" title="Kosongkan COA Kredit" onclick="amKosongkanCoa('formMaster', 'kredit', this)"><i class="bi bi-x-lg"></i></button>
+        <input type="text" class="form-control am-coa-nama ln-namakredit" value="${amEsc(coaK ? (d.NamaKredit || '') : '')}" disabled>
+      </div>
+    </td>
+    <td><input type="text" inputmode="decimal" class="form-control text-right ln-nilaikredit" value="${d ? amEsc(amFormatAngka(d.NilaiKredit)) : ''}" autocomplete="off"></td>
+    <td><input type="text" class="form-control ln-ket" maxlength="50" value="${d ? amEsc(d.Keterangan) : ''}"></td>
+    <td class="text-center"><button type="button" class="btn am-baris-hapus" title="Hapus baris" onclick="amHapusBarisMaster(this)"><i class="bi bi-trash"></i></button></td>
+  </tr>`
+}
+
+function amTambahBarisMaster (d) {
+  if ($('#ms_detail_body tr').length >= AM_MAX_BARIS_MASTER) {
+    alertify.warning('Rincian COA maksimal ' + AM_MAX_BARIS_MASTER + ' baris')
+    return
+  }
+  $('#ms_detail_body').append(amBarisMasterHtml(d))
+  amNomorBarisMaster()
+  amHitungTotal('ms')
+}
+
+function amHapusBarisMaster (el) {
+  if ($('#ms_detail_body tr').length <= 1) {
+    alertify.warning('Rincian COA minimal 1 baris')
+    return
+  }
+  $(el).closest('tr').remove()
+  amNomorBarisMaster()
+  amHitungTotal('ms')
+}
+
+function amNomorBarisMaster () {
+  $('#ms_detail_body tr').each(function (i) { $(this).find('.ln-no').text(i + 1) })
 }
 
 function buttonAddMaster () {
@@ -1338,7 +1574,7 @@ function buttonKoreksiMaster (kode) {
     type: 'post',
     data: { _token: $('#_token').val(), kode },
     success: function (res) {
-      bukaFormMaster('edit', res.header, res.JmlDiproses)
+      bukaFormMaster('edit', res.header, res.JmlDiproses, res.detail)
     },
     error: amError
   })
@@ -1350,15 +1586,30 @@ function submitFormMaster () {
     kode: $('#ms_kode').val(),
     keterangan: $('#ms_keterangan').val().trim(),
     tanggalawal: $('#ms_tanggalawal').val(),
-    coadebet: $('#ms_coadebet').val().trim(),
-    nilaidebet: amAngkaMentah($('#ms_nilaidebet').val()),
-    coakredit: $('#ms_coakredit').val().trim(),
-    nilaikredit: amAngkaMentah($('#ms_nilaikredit').val()),
+    detail: []
   }
 
   if (!data.keterangan) { alertify.warning('Keterangan harus diisi'); return }
   if (!data.tanggalawal) { alertify.warning('Tanggal Awal harus diisi'); return }
-  if (data.nilaidebet < 0 || data.nilaikredit < 0) { alertify.warning('Nominal tidak boleh negatif'); return }
+
+  // Nominal dikirim sebagai angka polos (separator ribuan dibuang).
+  let pesan = ''
+  $('#ms_detail_body tr').each(function (i) {
+    let $tr = $(this)
+    let baris = {
+      coadebet: $tr.find('.ln-coadebet').val().trim(),
+      nilaidebet: amAngkaMentah($tr.find('.ln-nilaidebet').val()),
+      coakredit: $tr.find('.ln-coakredit').val().trim(),
+      nilaikredit: amAngkaMentah($tr.find('.ln-nilaikredit').val()),
+      keterangan: $tr.find('.ln-ket').val().trim()
+    }
+    if (!baris.coadebet) { pesan = `Baris ${i + 1}: COA Debet wajib diisi`; return false }
+    if (!baris.coakredit) { pesan = `Baris ${i + 1}: COA Kredit wajib diisi`; return false }
+    if (baris.nilaidebet < 0 || baris.nilaikredit < 0) { pesan = `Baris ${i + 1}: Nominal tidak boleh negatif`; return false }
+    data.detail.push(baris)
+  })
+  if (pesan) { alertify.warning(pesan); return }
+  if (!data.detail.length) { alertify.warning('Rincian COA minimal 1 baris'); return }
 
   $('#buttonSimpanMaster').prop('disabled', true)
   $.ajax({
@@ -1427,34 +1678,119 @@ function buttonAktifMaster (kode, mode) {
 /* ==========================================================================
    Eksekusi / Batal bulan master (baris Jadwal Jenis 'M')
    ========================================================================== */
+// Error modal rincian / eksekusi: pesan server ditampilkan sebagai error, lalu Jadwal dimuat ulang.
+function amErrorRincian (err) {
+  console.log(err)
+  let pesan = err && err.responseJSON && err.responseJSON.message
+  if (err && err.status === 419) { pesan = 'Sesi habis, silahkan refresh browser' }
+  alertify.error(pesan || 'Terjadi kesalahan silahkan refresh browser')
+  muatSemua()
+}
+
+// Tombol centang: ambil rincian bulan itu (nominal default master), lalu buka modal eksekusi.
 function buttonEksekusiMaster (idx) {
+  amBukaRincianMaster(idx, 'eksekusi')
+}
+
+// Tombol mata: modal yang sama, hanya baca (snapshot bulan yang sudah tereksekusi / batal).
+function buttonLihatMaster (idx) {
+  amBukaRincianMaster(idx, 'lihat')
+}
+
+function amBukaRincianMaster (idx, mode) {
   let r = amJadwal[idx]
   if (!r) { return }
-  eksekusiMasterTarget = { kode: r.Kode, tanggal: r.Tanggal }
 
-  $('#ek_kode').val(r.Kode)
-  $('#ek_keterangan').val(r.Keterangan || '')
-  $('#ek_tanggal').val(amFormatTanggal(r.Tanggal))
-  $('#ek_coadebet').val(amCoaPolos(r.coadebet, r.NamaDebet))
-  $('#ek_nilaidebet').val(amFormatAngka(r.NilaiDebet))
-  $('#ek_coakredit').val(amCoaPolos(r.coakredit, r.NamaKredit))
-  $('#ek_nilaikredit').val(amFormatAngka(r.NilaiKredit))
+  $.ajax({
+    url: "{!! url('amortisasispdetailbulanmaster') !!}",
+    type: 'post',
+    data: { _token: $('#_token').val(), kode: r.Kode, tanggal: r.Tanggal },
+    success: function (res) {
+      let detail = (res && res.detail) || []
+      if (mode === 'eksekusi') {
+        if (Number(res.Status) !== 0) {
+          alertify.error('Jadwal sudah tidak berstatus Belum. Data dimuat ulang.')
+          muatSemua()
+          return
+        }
+        if (!detail.length) {
+          alertify.error('Master belum memiliki rincian COA.')
+          return
+        }
+      }
+      amRenderRincianBulan(res, detail, mode)
+    },
+    error: amErrorRincian
+  })
+}
+
+// Isi modal #modalEksekusiMaster. Mode selalu di-reset di sini setiap kali dibuka.
+// 'eksekusi': nominal berupa input (isi awal = default master), tombol Eksekusi tampil.
+// 'lihat': nominal teks, tombol Eksekusi disembunyikan, badge Status tampil.
+function amRenderRincianBulan (res, detail, mode) {
+  let lihat = mode === 'lihat'
+  eksekusiMasterTarget = lihat ? null : { kode: res.Kode, tanggal: res.Tanggal }
+
+  $('#ekJudul').text(lihat ? 'Rincian Amortisasi' : 'Eksekusi Master Amortisasi')
+  $('#ek_kode').val(res.Kode)
+  $('#ek_keterangan').val(res.Keterangan || '')
+  $('#ek_tanggal').val(amFormatTanggal(res.Tanggal))
+  $('.ek-baris-status').toggle(lihat)
+  $('#ek_status').html(lihat
+    ? `<span class="am-badge am-badge-${Number(res.Status)}">${AM_STATUS[Number(res.Status)] || ''}</span>`
+    : '')
+  $('#buttonEksekusiMaster').toggle(!lihat).prop('disabled', false)
+
+  let html = ''
+  detail.forEach((d, i) => {
+    let nilaiDebet = lihat
+      ? amFormatAngka(d.NilaiDebet)
+      : `<input type="text" inputmode="decimal" class="form-control text-right ek-nilaidebet" value="${amEsc(amFormatAngka(d.NilaiDebet))}" autocomplete="off">`
+    let nilaiKredit = lihat
+      ? amFormatAngka(d.NilaiKredit)
+      : `<input type="text" inputmode="decimal" class="form-control text-right ek-nilaikredit" value="${amEsc(amFormatAngka(d.NilaiKredit))}" autocomplete="off">`
+    html += `<tr data-urut="${Number(d.Urut)}">
+      <td class="text-center">${i + 1}</td>
+      <td>${amCoaTeks(d.coadebet, d.NamaDebet)}</td>
+      <td class="text-right">${nilaiDebet}</td>
+      <td>${amCoaTeks(d.coakredit, d.NamaKredit)}</td>
+      <td class="text-right">${nilaiKredit}</td>
+      <td>${amEsc(d.Keterangan)}</td>
+    </tr>`
+  })
+  document.getElementById('ek_detail_body').innerHTML = html
+
+  if (lihat) {
+    // Tanpa input: total dari data snapshot (dalam sen).
+    let senDebet = 0
+    let senKredit = 0
+    detail.forEach((d) => {
+      senDebet += Math.round(Number(d.NilaiDebet) * 100)
+      senKredit += Math.round(Number(d.NilaiKredit) * 100)
+    })
+    $('#ek_totaldebet').text(amFormatAngka(senDebet / 100))
+    $('#ek_totalkredit').text(amFormatAngka(senKredit / 100))
+  } else {
+    amHitungTotal('ek')
+  }
+
   $('#modalEksekusiMaster').modal('show')
 }
 
-// Seperti amCoaTeks tetapi untuk value input (tanpa escape HTML).
-function amCoaPolos (kode, nama) {
-  let k = String(kode === null || kode === undefined ? '' : kode).trim()
-  if (k === '') { return '' }
-  let n = String(nama === null || nama === undefined ? '' : nama).trim()
-  return k + (n === '' ? '' : ' ' + n)
-}
-
+// Kirim nominal tiap baris (kode + tanggal bulan itu). COA dan himpunan baris tidak bisa diubah.
 function submitEksekusiMaster () {
   if (!eksekusiMasterTarget) { return }
-  let nilaiDebet = amAngkaMentah($('#ek_nilaidebet').val())
-  let nilaiKredit = amAngkaMentah($('#ek_nilaikredit').val())
-  if (nilaiDebet < 0 || nilaiKredit < 0) { alertify.warning('Nominal tidak boleh negatif'); return }
+
+  let detail = []
+  let pesan = ''
+  $('#ek_detail_body tr').each(function (i) {
+    let nilaiDebet = amAngkaMentah($(this).find('.ek-nilaidebet').val())
+    let nilaiKredit = amAngkaMentah($(this).find('.ek-nilaikredit').val())
+    if (nilaiDebet < 0 || nilaiKredit < 0) { pesan = `Baris ${i + 1}: Nominal tidak boleh negatif`; return false }
+    detail.push({ urut: Number($(this).data('urut')), nilaidebet: nilaiDebet, nilaikredit: nilaiKredit })
+  })
+  if (pesan) { alertify.warning(pesan); return }
+  if (!detail.length) { alertify.warning('Master belum memiliki rincian COA.'); return }
 
   $('#buttonEksekusiMaster').prop('disabled', true)
   $.ajax({
@@ -1464,8 +1800,7 @@ function submitEksekusiMaster () {
       _token: $('#_token').val(),
       kode: eksekusiMasterTarget.kode,
       tanggal: eksekusiMasterTarget.tanggal,
-      nilaidebet: nilaiDebet,
-      nilaikredit: nilaiKredit
+      detail
     },
     success: function (res) {
       if (res && res.ok == 1) {
@@ -1476,20 +1811,107 @@ function submitEksekusiMaster () {
       }
     },
     error: function (err) {
-      let pesan = err && err.responseJSON && err.responseJSON.message
-      if (pesan && pesan.indexOf('dimuat ulang') !== -1) { $('#modalEksekusiMaster').modal('hide') }
-      amError(err)
+      let pesanServer = err && err.responseJSON && err.responseJSON.message
+      if (pesanServer && pesanServer.indexOf('dimuat ulang') !== -1) { $('#modalEksekusiMaster').modal('hide') }
+      amErrorRincian(err)
     },
     complete: function () { $('#buttonEksekusiMaster').prop('disabled', false) }
   })
 }
 
+/* ==========================================================================
+   Eksekusi Bulan Ini: semua jadwal Belum pada bulan kalender berjalan (menurut server,
+   bukan filter Jadwal). Preview dulu, baru konfirmasi. Nominal master = default.
+   ========================================================================== */
+let amBulanItems = []   // [{ jenis, kode, tanggal }] dari preview terakhir
+
+function buttonEksekusiBulan () {
+  $('#buttonEksekusiBulan').prop('disabled', true)
+  $.ajax({
+    url: "{!! url('amortisasipreviewbulan') !!}",
+    type: 'post',
+    data: { _token: $('#_token').val() },
+    success: function (res) {
+      let rows = (res && res.rows) || []
+      if (!rows.length) {
+        alertify.warning('Tidak ada jadwal Belum pada bulan ini')
+        return
+      }
+      amRenderEksekusiBulan(res, rows)
+    },
+    error: amError,
+    complete: function () { $('#buttonEksekusiBulan').prop('disabled', false) }
+  })
+}
+
+function amRenderEksekusiBulan (res, rows) {
+  amBulanItems = rows.map((r) => ({ jenis: r.Jenis, kode: r.Kode, tanggal: r.Tanggal }))
+
+  let html = ''
+  let senDebet = 0
+  let senKredit = 0
+  rows.forEach((r) => {
+    let coaDebet = amCoaTeks(r.coadebet, r.NamaDebet)
+    let coaKredit = amCoaTeks(r.coakredit, r.NamaKredit)
+    if (r.Jenis === 'M' && Number(r.JmlCoa) !== 1) {
+      coaDebet = coaKredit = `${Number(r.JmlCoa)} COA`
+    }
+    senDebet += Math.round(Number(r.NilaiDebet) * 100)
+    senKredit += Math.round(Number(r.NilaiKredit) * 100)
+    html += `<tr>
+      <td>${amEsc(r.Kode)}</td>
+      <td>${amEsc(r.Keterangan)}</td>
+      <td>${amFormatTanggal(r.Tanggal)}</td>
+      <td>${coaDebet}</td>
+      <td class="text-right">${amFormatAngka(r.NilaiDebet)}</td>
+      <td>${coaKredit}</td>
+      <td class="text-right">${amFormatAngka(r.NilaiKredit)}</td>
+    </tr>`
+  })
+  document.getElementById('eb_detail_body').innerHTML = html
+  $('#eb_totaldebet').text(amFormatAngka(senDebet / 100))
+  $('#eb_totalkredit').text(amFormatAngka(senKredit / 100))
+
+  $('#ebJudul').text('Eksekusi Semua — ' + (res.Bulan || ''))
+  $('#ebInfo').text(`${rows.length} jadwal akan dieksekusi`)
+  $('#buttonEksekusiSemua').prop('disabled', false)
+  $('#modalEksekusiBulan').modal('show')
+}
+
+function submitEksekusiBulan () {
+  if (!amBulanItems.length) { return }
+
+  $('#buttonEksekusiSemua').prop('disabled', true)
+  $.ajax({
+    url: "{!! url('amortisasispeksekusibulan') !!}",
+    type: 'post',
+    data: { _token: $('#_token').val(), items: amBulanItems },
+    success: function (res) {
+      if (res && res.ok == 1) {
+        alertify.success(res.message || `${res.dieksekusi} jadwal dieksekusi, ${res.dilewati} dilewati`)
+        $('#modalEksekusiBulan').modal('hide')
+        amBulanItems = []
+        muatSemua()
+      }
+    },
+    error: function (err) {
+      amError(err)
+      $('#modalEksekusiBulan').modal('hide')
+      muatSemua()
+    },
+    complete: function () { $('#buttonEksekusiSemua').prop('disabled', false) }
+  })
+}
+
+// Batal hanya bulan ini; rincian disimpan dengan nominal default master.
 function buttonBatalMaster (idx) {
   let r = amJadwal[idx]
   if (!r) { return }
   let kode = r.Kode
   let tanggal = r.Tanggal
-  alertify.confirm('Batal Jadwal', `Batalkan jadwal ${kode} tanggal ${amFormatTanggal(tanggal)}?`,
+  let teks = `Batalkan amortisasi master ${amEsc(kode)} bulan ${amFormatTanggal(tanggal)} ` +
+    `(${Number(r.JmlCoa)} COA, total debet ${amFormatAngka(r.NilaiDebet)} / kredit ${amFormatAngka(r.NilaiKredit)})?`
+  alertify.confirm('Batal Jadwal', teks,
     function () {
       $.ajax({
         url: "{!! url('amortisasispbatalmaster') !!}",
