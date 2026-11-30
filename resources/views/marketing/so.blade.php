@@ -11,7 +11,6 @@
   <link rel="stylesheet" href="{!! URL::asset('css/po-table-header.css') !!}?v={{ @filemtime(base_path('public/css/po-table-header.css')) ?: '1' }}">
   <link rel="stylesheet" href="{!! URL::asset('css/report-table.css') !!}?v={{ @filemtime(base_path('public/css/report-table.css')) ?: '1' }}">
 
-  {{-- Modal pemilih (Pelanggan/Supplier/dst.) disamakan persis dengan modal pemilih menu Kas - lihat public/css/picker-kas.css. --}}
   <link rel="stylesheet" href="{!! URL::asset('css/picker-kas.css') !!}?v={{ @filemtime(base_path('public/css/picker-kas.css')) ?: '1' }}">
 
   <style>
@@ -638,12 +637,12 @@
                 <div>
                   <label class="rt-field-label" for="input_filterso">Status</label>
                   <select class="rt-native" id="input_filterso">
-                    <option value=0 selected>Semua</option>
+                    <option value=0>Semua</option>
                     <option value=5>Sudah</option>
                     <option value=3>Belum</option>
                     <option value=4>Sebagian</option>
                     <option value=6>Batal</option>
-                    <option value=1>Belum Otorisasi</option>
+                    <option value=1 selected>Belum Otorisasi</option>
                     <option value=2>Sudah Otorisasi</option>
                   </select>
                 </div>
@@ -881,9 +880,18 @@
                 <div id="dropdown_pelanggan" class="dropdown-menu w-100"></div>
               </div>
             </div>
-            <div class="col-md-12" style="margin-top:-10px;">
-              <div class="form-group">
-                <textarea style="width: 100%; resize: none;" rows=3 placeholder="Alamat Pelanggan" class="form-control text-left" id="input_add_alamatpelanggan" disabled></textarea>
+
+            {{-- No PO di bawah Pelanggan (urutan sama dengan programajcSML): cukup diketik,
+                 rekomendasi muncul lewat searchNoPO() -- tanpa tombol browse. --}}
+            <div class="col-md-4" style="margin-top:-10px;">
+              <div class="form-group"><label>No PO</label></div>
+            </div>
+            <div class="col-md-8" style="margin-top:-10px;">
+              <div class="form-group position-relative">
+                <textarea class="form-control text-left" id="input_add_nopo" rows=3 style="width: 100%; resize: none;"
+                  placeholder="Ketik No PO" autocomplete="off" onkeyup="searchNoPO(this.value)"></textarea>
+                <input type="hidden" id="input_add_idpo">
+                <div id="dropdown_nopo" class="dropdown-menu w-100"></div>
               </div>
             </div>
 
@@ -899,22 +907,9 @@
               </div>
             </div>
 
-            <div class="col-md-4" style="margin-top:-10px;">
-              <div class="form-group"><label>DP</label></div>
-            </div>
-            <div class="col-md-8" style="margin-top:-10px;">
+            <div class="col-md-12" style="margin-top:-10px;">
               <div class="form-group">
-                <input type="text" data-a-sign="" data-a-dec="." data-a-sep="," class="form-control text-left input-partial-number" id="input_add_dp" value='0.00' onBlur="onChangeDP()">
-              </div>
-            </div>
-
-            <div class="col-md-4" style="margin-top:-10px;">
-              <div class="form-group"><label>Sales</label></div>
-            </div>
-            <div class="col-md-8" style="margin-top:-10px;">
-              <div class="form-group">
-                  <input type="hidden" class="form-control" id="input_add_kodesales">
-                <input type="text" class="form-control text-left" id="input_add_namasales">
+                <textarea style="width: 100%; resize: none;" rows=3 placeholder="Alamat Pelanggan" class="form-control text-left" id="input_add_alamatpelanggan" disabled></textarea>
               </div>
             </div>
 
@@ -1046,7 +1041,8 @@
               <div class="col-md-12"><label>Keterangan</label></div>
               <div class="col-md-12">
                 <div class="form-group" style="margin-top: 14px">
-                  <textarea type="text" style="width: 100%; resize: none" rows=7  class="form-control" id="input_add_catatan" onblur="onChangeCatatan()"></textarea>
+                  {{-- Tinggi disamakan supaya sisi bawahnya sejajar dengan textarea Alamat Kirim / Lokasi Penerima. --}}
+                  <textarea type="text" style="width: 100%; resize: none; height: 175px;" class="form-control" id="input_add_catatan" onblur="onChangeCatatan()"></textarea>
                 </div>
               </div>
             </div>
@@ -1055,44 +1051,24 @@
           <div class="col-md-3">
             <div class="row">
 
-              <div class="col-md-4"><div class="form-group"><label>Tgl PO</label></div></div>
+              <div class="col-md-4"><div class="form-group"><label>DP</label></div></div>
               <div class="col-md-8">
+                <div class="form-group">
+                  <input type="text" data-a-sign="" data-a-dec="." data-a-sep="," class="form-control text-left input-partial-number" id="input_add_dp" value='0.00' onBlur="onChangeDP()">
+                </div>
+              </div>
+
+              <div class="col-md-4" style="margin-top:-10px;"><div class="form-group"><label>Tgl PO</label></div></div>
+              <div class="col-md-8" style="margin-top:-10px;">
                 <div class="form-group">
                   <input type="date" class="form-control text-left" id="input_add_tanggalpo" value="{!! date('Y-m-d') !!}" onblur="onChangeTgglPO()">
                 </div>
               </div>
-            <div class="col-md-4" style="margin-top:-10px;">
-              <div class="form-group"><label>No PO</label></div>
-            </div>
-
-            <div class="col-md-8" style="margin-top: -10px;">
-              <div class="input-group flex-nowrap mb-3">
-                <input
-                  type="text"
-                  class="form-control text-left"
-                  id="input_add_nopo"
-                  placeholder="Ketik No PO"
-                  autocomplete="off"
-                  onkeyup="searchNoPO(this.value)"
-                  style="min-width: 0;"
-                >
-                <input type="hidden" id="input_add_idpo">
-                <button
-                  type="button"
-                  id="buttonAddListNoPo"
-                  class="btn btn-chip-biru flex-shrink-0"
-                  onclick="buttonAddListNoPo()"
-                >
-                  <i class="bi bi-search"></i>
-                </button>
-              </div>
-
-              <div id="dropdown_nopo" class="dropdown-menu w-100"></div>
-            </div>
 
               <div class="col-md-4" style="margin-top:-10px;"><div class="form-group"><label>Draft PO</label></div></div>
               <div class="col-md-8" style="margin-top:-10px;">
-                <select onchange="onChangeDraftPO()" id="input_add_draftpo" class="form-control form-select-lg mb-3" aria-label=".form-select-lg example">
+                {{-- Draft PO terkunci: otomatis dari PO Customer (DBPOCUSTSUPP.pPO) saat No PO dipilih. --}}
+                <select id="input_add_draftpo" class="form-control form-select-lg mb-3" aria-label=".form-select-lg example" disabled>
                   <option value=0 selected>Tidak</option>
                   <option value=1>Ya</option>
                 </select>
@@ -1125,6 +1101,19 @@
                   <input type="hidden" class="form-control" id="input_add_kodepic">
                   <input type="text" class="form-control" id="input_add_namapic" disabled>
                   <button onclick="buttonAddListPIC()" id="buttonAddListPIC" class="btn btn-chip-biru btn-sm"><i class="bi bi-search"></i></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {{-- Sales sejajar dengan Inside Sales & PIC, di bawah kolom Keterangan. Terisi otomatis, selalu dikunci. --}}
+          <div class="col-md-3">
+            <div class="row">
+              <div class="col-md-4"><div class="form-group"><label>Sales</label></div></div>
+              <div class="col-md-8">
+                <div class="input-group form-group">
+                  <input type="hidden" class="form-control" id="input_add_kodesales">
+                  <input type="text" class="form-control" id="input_add_namasales" disabled>
                 </div>
               </div>
             </div>
@@ -1305,63 +1294,35 @@
         </div>
       </div>
 
+      {{-- Diubah 2026-11-23: susunan disamakan dengan baris QTY / Harga di atasnya
+           (col-md-6 -> form-row -> label col-md-3 + input col-md-3) supaya label dan
+           input sejajar. Sebelumnya 4 kolom col-md-3 terpisah sehingga posisinya bergeser. --}}
       <div class="row">
-        <div class="col-md-3">
+        <div class="col-md-6">
           <div class="form-row align-items-center mb-2">
-            <label class="col-md-6 mb-0">Satuan Tax</label>
-            <div class="col-md-6">
+            <label class="col-md-3 mb-0">Satuan Tax</label>
+            <div class="col-md-3">
               <div class="input-group">
                 <input type="hidden" class="form-control" id="input_add_add_kodesattax" disabled>
                 <input type="text" class="form-control" id="input_add_add_sattax" disabled>
                 <button onclick="buttonAddAddListSattax()" id="buttonAddAddListSattax" class="btn btn-chip-biru btn-sm"><i class="bi bi-search"></i></button>
               </div>
             </div>
-          </div>
-        </div>
-        <div class="col-md-3">
-          <div class="form-row align-items-center mb-2">
-            <label class="col-md-4 mb-0">Sat Alias</label>
-            <div class="col-md-8">
+            <label class="col-md-3 mb-0">Sat Alias</label>
+            <div class="col-md-3">
               <input type="text" class="form-control" id="input_add_add_satuanproduk">
             </div>
           </div>
-        </div>
-        <div class="col-md-3">
           <div class="form-row align-items-center mb-2">
-            <label class="col-md-6 mb-0">Satuan</label>
-            <div class="col-md-6">
-              <select id="input_add_add_nosat" onchange="onChangeInputAddAddNosat()" class="form-control" tabindex="4">
-                <option value=0 selected>Pilih Satuan</option>
-              </select>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-3">
-          <div class="form-row align-items-center mb-2">
-            <label class="col-md-6 mb-0">Tgl Kirim</label>
-            <div class="col-md-6">
-              <input type="date" class="form-control text-right" id="input_add_add_tglkirim" tabindex="6">
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="row">
-        <div class="col-md-3">
-          <div class="form-row align-items-center mb-2">
-            <label class="col-md-6 mb-0">Booking</label>
-            <div class="col-md-6">
+            <label class="col-md-3 mb-0">Booking</label>
+            <div class="col-md-3">
               <select id="input_add_add_booking" class="form-control" tabindex="10">
                 <option value=0 selected>Tidak</option>
                 <option value=1>Ya</option>
               </select>
             </div>
-          </div>
-        </div>
-        <div class="col-md-3">
-          <div class="form-row align-items-center mb-2">
-            <label class="col-md-6 mb-0">Urgent</label>
-            <div class="col-md-6">
+            <label class="col-md-3 mb-0">Urgent</label>
+            <div class="col-md-3">
               <select id="input_add_add_urgent" class="form-control" tabindex="11">
                 <option value=0 selected>Tidak</option>
                 <option value=1>Ya</option>
@@ -1369,21 +1330,29 @@
             </div>
           </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-6">
           <div class="form-row align-items-center mb-2">
-            <label class="col-md-6 mb-0">Tambah ke PO</label>
-            <div class="col-md-6">
+            <label class="col-md-3 mb-0">Satuan</label>
+            <div class="col-md-3">
+              <select id="input_add_add_nosat" onchange="onChangeInputAddAddNosat()" class="form-control" tabindex="4">
+                <option value=0 selected>Pilih Satuan</option>
+              </select>
+            </div>
+            <label class="col-md-3 mb-0">Tgl Kirim</label>
+            <div class="col-md-3">
+              <input type="date" class="form-control text-right" id="input_add_add_tglkirim" tabindex="6">
+            </div>
+          </div>
+          <div class="form-row align-items-center mb-2">
+            <label class="col-md-3 mb-0">Tambah ke PO</label>
+            <div class="col-md-3">
               <select id="input_add_add_tambahkepo" class="form-control" tabindex="9">
                 <option value=0 selected>Tidak</option>
                 <option value=1>Ya</option>
               </select>
             </div>
-          </div>
-        </div>
-        <div class="col-md-3">
-          <div class="form-row align-items-center mb-2">
-            <label class="col-md-6 mb-0">Status</label>
-            <div class="col-md-6">
+            <label class="col-md-3 mb-0">Status</label>
+            <div class="col-md-3">
               <select id="input_add_add_status" class="form-control" tabindex="9">
                 <option value=0 selected>R</option>
                 <option value=1>P0</option>
@@ -1676,9 +1645,12 @@
                 <input type="text" class="form-control text-left" id="input_detail_kodepelanggan" disabled>
               </div>
             </div>
-            <div class="col-md-12" style="margin-top:-10px;">
+            <div class="col-md-4" style="margin-top:-10px;">
+              <div class="form-group"><label>No PO</label></div>
+            </div>
+            <div class="col-md-8" style="margin-top:-10px;">
               <div class="form-group">
-                <textarea style="width: 100%; resize: none;" rows=3 class="form-control text-left" id="input_detail_alamatpelanggan" disabled></textarea>
+                <textarea class="form-control text-left" id="input_detail_nopo" rows=3 style="width: 100%; resize: none;" disabled></textarea>
               </div>
             </div>
           </div>
@@ -1693,22 +1665,9 @@
               </div>
             </div>
 
-            <div class="col-md-4" style="margin-top:-10px;">
-              <div class="form-group"><label>DP</label></div>
-            </div>
-            <div class="col-md-8" style="margin-top:-10px;">
+            <div class="col-md-12" style="margin-top:-10px;">
               <div class="form-group">
-                <input type="text" class="form-control text-left" id="input_detail_dp" value='0.00' disabled>
-              </div>
-            </div>
-
-            <div class="col-md-4" style="margin-top:-10px;">
-              <div class="form-group"><label>Sales</label></div>
-            </div>
-            <div class="col-md-8" style="margin-top:-10px;">
-              <div class="form-group">
-                <input type="hidden" class="form-control" id="input_detail_kodesales">
-                <input type="text" class="form-control text-left" id="input_detail_namasales" disabled>
+                <textarea style="width: 100%; resize: none;" rows=3 class="form-control text-left" id="input_detail_alamatpelanggan" disabled></textarea>
               </div>
             </div>
 
@@ -1838,7 +1797,7 @@
               <div class="col-md-12"><label>Keterangan</label></div>
               <div class="col-md-12">
                 <div class="form-group" style="margin-top: 14px">
-                  <textarea type="text" style="width: 100%; resize: none" rows=4 class="form-control" id="input_detail_catatan" disabled></textarea>
+                  <textarea type="text" style="width: 100%; resize: none; height: 175px;" class="form-control" id="input_detail_catatan" disabled></textarea>
                 </div>
               </div>
             </div>
@@ -1846,18 +1805,16 @@
 
           <div class="col-md-3">
             <div class="row">
-              <div class="col-md-4"><div class="form-group"><label>Tgl PO</label></div></div>
+              <div class="col-md-4"><div class="form-group"><label>DP</label></div></div>
               <div class="col-md-8">
                 <div class="form-group">
-                  <input type="date" class="form-control text-left" id="input_detail_tanggalpo" value="{!! date('Y-m-d') !!}" disabled>
+                  <input type="text" class="form-control text-left" id="input_detail_dp" value='0.00' disabled>
                 </div>
               </div>
-              <div class="col-md-4" style="margin-top:-10px;">
-                <div class="form-group"><label>No PO</label></div>
-              </div>
+              <div class="col-md-4" style="margin-top:-10px;"><div class="form-group"><label>Tgl PO</label></div></div>
               <div class="col-md-8" style="margin-top:-10px;">
                 <div class="form-group">
-                  <input type="text" class="form-control text-left" id="input_detail_nopo" disabled>
+                  <input type="date" class="form-control text-left" id="input_detail_tanggalpo" value="{!! date('Y-m-d') !!}" disabled>
                 </div>
               </div>
               <div class="col-md-4" style="margin-top:-10px;"><div class="form-group"><label>Draft PO</label></div></div>
@@ -1899,6 +1856,13 @@
 
           <div class="col-md-3">
             <div class="row">
+              <div class="col-md-4"><div class="form-group"><label>Sales</label></div></div>
+              <div class="col-md-8">
+                <div class="input-group form-group">
+                  <input type="hidden" class="form-control" id="input_detail_kodesales">
+                  <input type="text" class="form-control" id="input_detail_namasales" disabled>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -3505,7 +3469,7 @@ $(document).ready(function(){
 // function buat input angka jadi rp
 
 function soResetFilterFields () {
-  $('#input_filterso').val('0');
+  $('#input_filterso').val('1'); // default: Belum Otorisasi
   $('#input_tipebayar').val('4');
 }
 
@@ -3643,8 +3607,24 @@ function formatRupiah(el) {
 }
 
 ///// search no po
+// Draft PO SO ikut PO Customer yang dipilih. Kalau teks No PO diubah lagi sesudah memilih,
+// Draft PO kembali Tidak (0) sampai No PO dipilih ulang dari daftar. Server tetap mengambil
+// nilainya sendiri dari DBPOCUSTSUPP (SOController@draftPODariPOCust).
+let soNoPODipilih = null
+function soSetDraftPODariPO (noPo, ppo) {
+  soNoPODipilih = noPo
+  document.getElementById("input_add_draftpo").value = (Number(ppo) === 1) ? 1 : 0
+}
+function soResetDraftPOJikaNoPOBerubah (keyword) {
+  if (tipeform == 'edit' || soNoPODipilih === null || keyword === soNoPODipilih) { return }
+  soNoPODipilih = null
+  $("#input_add_idpo").val('')
+  document.getElementById("input_add_draftpo").value = 0
+}
+
 function searchNoPO(keyword) {
 console.log('searchnopo')
+soResetDraftPOJikaNoPOBerubah(keyword)
  console.log($("#input_add_kodepelanggan").val(),'================')
 if (keyword.length < 2) {
   $("#dropdown_nopo").hide()
@@ -3668,7 +3648,7 @@ $.ajax({
       html += `
         <a class="dropdown-item"
           style="white-space: normal; word-break: break-word;"
-          onclick="selectNoPO('${item.POCustomer}', '${item.namacustsupp}' , '${item.ID}')">
+          onclick="selectNoPO('${item.POCustomer}', '${item.namacustsupp}' , '${item.ID}', '${item.pPO}')">
           ${item.POCustomer} - ${item.namacustsupp}
         </a>
       `
@@ -3687,10 +3667,11 @@ $.ajax({
 })
 }
 
-function selectNoPO(noPo, nama , id = 0) {
+function selectNoPO(noPo, nama , id = 0, ppo = 0) {
   console.log(noPo, nama , id)
   $("#input_add_nopo").val(noPo)
   $("#input_add_idpo").val(id)
+  soSetDraftPODariPO(noPo, ppo)
   $("#input_nama_pelanggan_nopo").val(nama)
   $("#dropdown_nopo").hide()
   idpocust = id
@@ -5315,7 +5296,6 @@ console.log('xhargacek:', xhargacek)
                     document.getElementById("input_add_nopo").disabled = true
                     document.getElementById("input_add_kodepelanggan").disabled = true
                     document.getElementById("buttonAddListPelanggan").disabled = true
-                    document.getElementById("buttonAddListNoPo").disabled = true
                     document.getElementById("input_add_namasales").disabled = true
                     $('#divhargaterakhir').hide();
                     cleanFormAddAdd()
@@ -5424,7 +5404,6 @@ console.log('xhargacek:', xhargacek)
                     document.getElementById("input_add_nopo").disabled = true
                     document.getElementById("input_add_kodepelanggan").disabled = true
                     document.getElementById("buttonAddListPelanggan").disabled = true
-                    document.getElementById("buttonAddListNoPo").disabled = true
                     document.getElementById("input_add_namasales").disabled = true
                     $('#divhargaterakhir').hide();
                     cleanFormAddAdd()
@@ -6268,7 +6247,7 @@ function buttonAddListNoPo () {
       let rowTable = ``
       res.forEach((item, i) => {
         rowTable += `
-        <tr class="pick-row" onclick="buttonAddPickNoPo('${item.POCustomer}' , '${item.ID}')">
+        <tr class="pick-row" onclick="buttonAddPickNoPo('${item.POCustomer}' , '${item.ID}', '${item.pPO}')">
 
         <td>${item.ID}</td>
         <td>${item.namacustsupp}</td>
@@ -8418,8 +8397,22 @@ document.getElementById("input_add_hari").value = Number(hari)
 document.getElementById("input_add_tipeppn").value = ppn
 }
 
-  if (Number(hari) > 0) {
-    document.getElementById("input_add_pembayaran").value = 1
+  if (!inputtarget) {
+    // Pembayaran ikut master customer (0 = Tunai/CBD, 1 = Kredit); user masih boleh mengubah.
+    // Fallback ke logika lama (TOP > 0 = Kredit) bila data customer gagal diambil.
+    let tipeBayar = Number(hari) > 0 ? 1 : 0
+    $.ajax({
+      url: "{!! url('socekkredithari') !!}",
+      type: "post",
+      async: false,
+      data: { _token: $("#_token").val(), kodepelanggan: kode },
+      success: function(res) {
+        if (res.length) tipeBayar = Number(res[0].tipebayar) ? 1 : 0
+      }
+    })
+    document.getElementById("input_add_pembayaran").value = tipeBayar
+    // Sama seperti onChangeInputAddPembayaran: Tunai/CBD -> hari 0, Kredit -> TOP customer.
+    document.getElementById("input_add_hari").value = tipeBayar ? Number(hari) : 0
   }
 
   if (Number(ppn)) {
@@ -8531,18 +8524,21 @@ function buttonAddPickSattax (kode, nama ) {
 }
 
 
-function buttonAddPickNoPo (pocust, pickedIdPocust ) {
+function buttonAddPickNoPo (pocust, pickedIdPocust, ppo = 0) {
   console.log('buttonAddPickPIC')
   // console.log(kode,nama)
 
   idpocust = pickedIdPocust
 
   if (tipeform == 'edit') {
-    onChangeHeader('ppo' , 1)
+    // Draft PO SO tidak diubah lagi sesudah SO dibuat (dulu di sini diset ppo = 1).
     onChangeHeader('idpocust' , idpocust)
 
   }
   document.getElementById("input_add_nopo").value = pocust
+  if (tipeform != 'edit') {
+    soSetDraftPODariPO(pocust, ppo)
+  }
   // document.getElementById("input_add_namapic").value = nama
   buttonAddListBatal()
 }
@@ -8739,7 +8735,7 @@ function unlockFormAdd () {
   document.getElementById("input_add_tanggalpo").disabled = false
   document.getElementById("input_add_tanggalkirim").disabled = false
   document.getElementById("input_add_hari").disabled = false
-  document.getElementById("input_add_draftpo").disabled = false
+  document.getElementById("input_add_draftpo").disabled = true // terkunci, ikut PO Customer
 
   // document.getElementById("buttonAddListPelanggan").disabled = false
   document.getElementById("buttonAddListAlamatKirim").disabled = false
@@ -8848,6 +8844,7 @@ function cleanFormAdd () {
   document.getElementById("input_add_namasales").value = ''
   document.getElementById("input_add_hari").value = 0
   document.getElementById("input_add_draftpo").value = 0
+  soNoPODipilih = null
 
   document.getElementById("input_add_tipeppn").disabled = false
   document.getElementById("input_add_pembayaran").disabled = false
@@ -8857,7 +8854,7 @@ function cleanFormAdd () {
   document.getElementById("input_add_tanggalpo").disabled = false
   document.getElementById("input_add_tanggalkirim").disabled = false
   document.getElementById("input_add_hari").disabled = false
-  document.getElementById("input_add_draftpo").disabled = false
+  document.getElementById("input_add_draftpo").disabled = true // terkunci, ikut PO Customer
 
   document.getElementById("input_add_kodepelanggan").disabled = true
   document.getElementById("buttonAddListAlamatKirim").disabled = false
@@ -8915,7 +8912,6 @@ if (pcekglobal) {
   document.getElementById("input_add_nopo").disabled = true
   document.getElementById("input_add_kodepelanggan").disabled = true
   document.getElementById("buttonAddListPelanggan").disabled = true
-  document.getElementById("buttonAddListNoPo").disabled = true
   document.getElementById("input_add_namasales").disabled = true
   let akses = $("#akses_iskoreksi").val();
 
@@ -9046,8 +9042,7 @@ if (pcekglobal) {
    document.getElementById("input_add_nopo").disabled = false
    document.getElementById("input_add_kodepelanggan").disabled = false
    document.getElementById("buttonAddListPelanggan").disabled = false
-   document.getElementById("buttonAddListNoPo").disabled = false
-   document.getElementById("input_add_namasales").disabled = false
+   document.getElementById("input_add_namasales").disabled = true // Sales terisi otomatis, selalu dikunci
   // $('.showhidemodalbodyadd').hide();
   // $('#modalBodyAddListPelanggan').show();
   // $('#modalBodyAddMain').show();
@@ -9227,7 +9222,7 @@ function buttonDetail (NOBUKTI) {
         document.getElementById("input_detail_hari").value = dataHeaderDetail.Hari
         document.getElementById("input_detail_pembayaran").value = dataHeaderDetail.TipeBayar
         document.getElementById("input_detail_ppn").value = dataHeaderDetail.PPN
-        document.getElementById("input_detail_draftpo").value = dataHeaderDetail.PPO
+        document.getElementById("input_detail_draftpo").value = (Number(dataHeaderDetail.PPO) === 1) ? 1 : 0
         document.getElementById("input_detail_tanggal").value = formatDate(dataHeaderDetail.Tanggal)
         document.getElementById("input_detail_tanggalpo").value = formatDate(dataHeaderDetail.TglPO)
         document.getElementById("input_detail_tanggalkirim").value = formatDate(dataHeaderDetail.TglKirim)
@@ -9404,7 +9399,8 @@ function refreshDataTableAdd (NOBUKTI = "") {
           }
 
           document.getElementById("input_add_tipeppn").value = dataHeaderAdd.PPN
-          document.getElementById("input_add_draftpo").value = dataHeaderAdd.PPO
+          // SO lama bisa ber-pPO NULL; dropdown terkunci jadi ditampilkan Tidak (0).
+          document.getElementById("input_add_draftpo").value = (Number(dataHeaderAdd.PPO) === 1) ? 1 : 0
           document.getElementById("input_add_tanggal").value = formatDate(dataHeaderAdd.Tanggal)
           document.getElementById("input_add_tanggalpo").value = formatDate(dataHeaderAdd.TglPO)
           document.getElementById("input_add_tanggalkirim").value = formatDate(dataHeaderAdd.TglKirim)

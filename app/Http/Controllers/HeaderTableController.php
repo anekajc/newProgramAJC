@@ -519,7 +519,8 @@ class HeaderTableController extends Controller
       from DBO.vwOutPPL A WITH(NOLOCK)
       where A.SisaPPL>0
       and A.pjasa=0
-      order by A.Tanggal, A.NoBukti, A.Urut"  );
+      order by A.Tanggal, A.NoBukti, A.Urut
+      OPTION (HASH JOIN, MERGE JOIN)"  );
       }
 
       $otorisasi2 = [];
@@ -566,6 +567,20 @@ class HeaderTableController extends Controller
       and B.pJasa= 0
 
       order by NoBukti"  , ["bulan" => 5 , "tahun" => 2026 ]);
+
+      // Query di atas hanya contoh untuk menurunkan nama kolom, dan bisa kosong kalau di
+      // bulan itu tidak ada PO yang perlu otorisasi. Tanpa baris contoh, tabel tab Purchase
+      // Order tampil tanpa kolom - jadi ambil satu PO apa saja dengan kolom yang sama persis.
+      if (!$otorisasi2) {
+        $otorisasi2 = DB::connection("SML")->select("
+          Select top 1 a.NoBukti, CONVERT(varchar(10), a.Tanggal, 23) AS Tanggal,a.KodeSupp, b.NamaCustSupp,  b.FakturSupp,
+            TotDPPRp, TotPPNRp, TotNetRp,
+            A.IsOtorisasi1, A.OtoUser1, A.TglOto1,
+            NOSO,NOPOCUST ,CONVERT(varchar(10), A.tglKirim, 23) AS tglKirim
+          From dbPO a Left Outer Join vwMasterPO b on a.NoBukti=b.NoBukti
+          where B.pJasa= 0
+          order by a.Tanggal desc, a.NoBukti desc");
+      }
       }
 
       // Tabel urut 3 = tab "Outstanding SO". Query-nya diambil dari POController supaya
@@ -869,6 +884,23 @@ class HeaderTableController extends Controller
         $headertableheader = json_decode($headertable[0]->header);
         $headerisshown = json_decode($headertable[0]->isshown);
         $isparsed = 0;
+
+        // Kolom 'Kredit DN' ditambah belakangan (13 Nov 2026). Susunan kolom yang sudah
+        // tersimpan sebelum itu belum punya kolom ini - disisipkan tepat sesudah 'Nilai DN'
+        // (Debet), di semua array sekaligus supaya indeksnya tetap sejajar.
+        if (is_array($headertablevalue) && !in_array('Kredit DN', $headertablevalue, true)) {
+          $pos = array_search('Nilai DN', $headertablevalue, true);
+          $pos = ($pos === false) ? count($headertablevalue) : $pos + 1;
+          array_splice($headertablevalue, $pos, 0, ['Kredit DN']);
+          array_splice($headertableheader, $pos, 0, ['Kredit DN']);
+          array_splice($isnumberheadertable, $pos, 0, [1]);
+          array_splice($headerisshown, $pos, 0, [1]);
+          $tipeSimpan = json_decode($headertable[0]->tipe);
+          if (is_array($tipeSimpan)) {
+            array_splice($tipeSimpan, $pos, 0, [2]);
+            $headertable[0]->tipe = json_encode($tipeSimpan);
+          }
+        }
       } else {
         $isparsed = 1;
         // Sama seperti cabang 'uangmukabeli' - kolom default DITULIS EKSPLISIT supaya tabel
@@ -884,7 +916,8 @@ class HeaderTableController extends Controller
           'Tanggal'   => 2,
           'Kode Supp' => 0,
           'Supplier'  => 0,
-          'Nilai DN'  => 1,
+          'Nilai DN'  => 1,   // tampil sebagai 'Debet'
+          'Kredit DN' => 1,   // tampil sebagai 'Kredit'
         ];
         foreach ($default as $key => $tipe) {
           array_push($headertablevalue, $key);

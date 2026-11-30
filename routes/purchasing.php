@@ -24,8 +24,11 @@ use App\Http\Controllers\Purchasing\UangMukaBeliController;
 Route::middleware('auth')->group(function () {
 
     // ── PEMBELIAN PERMINTAAN NON AGEN ─────────────────────────────────────
-    Route::get('/purchaseRequestCetak',                         [PembelianPermintaanNonAgenController::class, 'spCetak']);
-    Route::get('/pembelianpermintaannonagen',                   [PembelianPermintaanNonAgenController::class, 'index']);
+    // Menu PR Non Agen & PR Non Stock sudah digabung ke /pembelianpermintaanagen (filter dan
+    // dropdown Jenis PR). Halaman lama diarahkan ke sana dengan filter Jenis; route AJAX lamanya tetap
+    // aktif (cadangan, file lama tidak dihapus). Cetak PR dipindah ke controller Agen.
+    Route::get('/purchaseRequestCetak',                         [PembelianPermintaanAgenController::class, 'spCetak']);
+    Route::get('/pembelianpermintaannonagen', fn () => redirect('/pembelianpermintaanagen?jenis=nonagen'));
     Route::get('/pembelianpermintaannonagenspnobukti',          [PembelianPermintaanNonAgenController::class, 'getNoBukti']);
     Route::get('/pembelianpermintaannonagenlistbarang',         [PembelianPermintaanNonAgenController::class, 'listBarang']);
     Route::post('/pembelianpermintaannonagenspadd',             [PembelianPermintaanNonAgenController::class, 'spAdd']);
@@ -52,7 +55,7 @@ Route::middleware('auth')->group(function () {
 
 
     // ── PEMBELIAN NON STOCK ───────────────────────────────────────────────
-    Route::get('/pembelianpermintaannonstock',                      [PembelianPermintaanNonStockController::class, 'index']);
+    Route::get('/pembelianpermintaannonstock', fn () => redirect('/pembelianpermintaanagen?jenis=nonstock'));
     Route::get('/pembelianpermintaannonstockspnobukti',             [PembelianPermintaanNonStockController::class, 'getNoBukti']);
     Route::get('/pembelianpermintaannonstocklistbarang',            [PembelianPermintaanNonStockController::class, 'listBarang']);
     Route::post('/pembelianpermintaannonstockspadd',                [PembelianPermintaanNonStockController::class, 'spAdd']);
@@ -225,16 +228,21 @@ Route::middleware('auth')->group(function () {
     // Purchase Order. Route terpisah, bukan menumpang polistbarangnosoplus di atas, karena
     // route itu masih dipakai gudang/transferbarang dan purchasing/perintahreturbeli.
     Route::get('/polistbarangsoall',                [POController::class, 'listBarangSOAll']);
+    // Versi per halaman (server-side) untuk modal "Barang dari SO" - lihat listBarangSOAllHalaman.
+    Route::get('/polistbarangsoallhal',             [POController::class, 'listBarangSOAllHalaman']);
     Route::get('/poloadpurchaseorder',              [POController::class, 'loadPurchaseOrder']);
     Route::get('/podataoutstandingpr',              [POController::class, 'dataOutstandingPR']);
     Route::get('/podataoutstandingso',              [POController::class, 'dataOutstandingSO']);
     Route::post('/purchaseorderspaddpr',            [POController::class, 'spAddPr']);
 
     // ── PURCHASE ORDER NONSTOCK ───────────────────────────────────────────
-    Route::get('/pononstock',              [PONonStockController::class, 'index']);
+    // Menu PO Non Stock sudah digabung ke /purchaseorder (form Non Stock = partials/poNonStock*,
+    // filter & kolom Jenis). URL lama diarahkan ke sana dengan filter Jenis = PO Non Stock.
+    // Route AJAX pons* / polist* di bawah tetap dipakai form Non Stock di halaman gabungan.
+    // Route::get('/pononstock',              [PONonStockController::class, 'index']);
+    Route::get('/pononstock', fn () => redirect('/purchaseorder?jenis=nonstock'));
     Route::get('/polistperkiraan',         [PONonStockController::class, 'listPerkiraan']);
-    Route::post('/polistcosting',          [PONonStockController::class, 'listCosting']);
-    Route::post('/polistsubcosting',       [PONonStockController::class, 'listSubCosting']);
+    Route::post('/polistcosting',          [PONonStockController::class, 'listCosting']);    Route::post('/polistsubcosting',       [PONonStockController::class, 'listSubCosting']);
     Route::get('/polistbarangjasa',        [PONonStockController::class, 'listBarangJasa']);
     Route::get('/polistbarangjasanobukti', [PONonStockController::class, 'listBarangJasaNoBukti']);
     Route::post('/ponsspadd',              [PONonStockController::class, 'spAdd']);
@@ -301,13 +309,19 @@ Route::middleware('auth')->group(function () {
     Route::post('/sp_beligudangInvoiceBeli',        [InvoicePembelianController::class, 'spBeliGudang']);
     Route::post('/sp_edittransaksi',                [InvoicePembelianController::class, 'spedit']);
     Route::post('/sp_hapusinvoice',                 [InvoicePembelianController::class, 'deleteinvoice']);
+    Route::get('/invoicebelilistvalas',             [InvoicePembelianController::class, 'listValas']);
+    Route::get('/invoicebelilistekspedisi',         [InvoicePembelianController::class, 'listEkspedisi']);
+    Route::get('/invoicebelilistbiaya',             [InvoicePembelianController::class, 'listBiaya']);
+    Route::post('/invoicebelibiaya',               [InvoicePembelianController::class, 'getBiayaInvoice']);
 
     // ── UANG MUKA BELI ────────────────────────────────────────────────────
     Route::get('/uangmukabeli',                  [UangMukaBeliController::class, 'index']);
     Route::get('/uangmukabeliprint',             [UangMukaBeliController::class, 'spCetak']);
     Route::get('/uangmukabelilistpo',            [UangMukaBeliController::class, 'listPO']);
     Route::post('/uangmukabelidetail',           [UangMukaBeliController::class, 'getDetail']);
-    Route::post('/uangmukabelispdelete',         [UangMukaBeliController::class, 'spDelete']);
+    // Dinonaktifkan: UangMukaBeliController@spDelete menghapus DBBAOPDET/DBBAOP (opname stok), bukan
+    // uang muka, dan tidak dipanggil tampilan - hapus UMB lewat uangmukabelispadd (choice D).
+    // Route::post('/uangmukabelispdelete',         [UangMukaBeliController::class, 'spDelete']);
     Route::get('/uangmukabeliloadall',           [UangMukaBeliController::class, 'loadAll']);
     Route::post('/uangmukabelispadd',            [UangMukaBeliController::class, 'spAdd']);
     Route::post('/uangmukabelispotorisasi',      [UangMukaBeliController::class, 'spOtorisasi']);
