@@ -628,12 +628,14 @@
     document.getElementById('dpSub').textContent = 'Kode: ' + (g.code || '-') + ' - ' + g.rows.length + ' nota';
 
     const metaDefs = [
-      ['Saldo', 'Saldo Akhir'], ['Saldo0', 'Belum JT'], ['Saldo30', '1 - 30'],
-      ['Saldo60', '31 - 60'], ['Saldo90', '61 - 90'], ['Saldo121', '>90'],
+      ['Saldo0', 'Belum JT'], ['Saldo30', '1 - 30'],
+      ['Saldo60', '31 - 60'], ['Saldo90', '61 - 90'], ['Saldo121', '>90'], 
+      ['Saldo', 'Saldo Akhir'], 
     ];
     document.getElementById('dpMeta').innerHTML = metaDefs.map(function (m, i) {
       const v = g.sums[m[0]] || 0;
-      const big = (i === 0) ? ' style="font-size:16px"' : '';
+      const big = (i === 0) ? '' : '';
+      // const big = (i === 0) ? ' style="font-size:16px"' : ''; // bikin yg pertama besar
       return '<div class="dp-meta-item"><span class="dp-meta-label">' + m[1] + '</span>' +
              '<span class="dp-meta-val ' + (v < 0 ? 'neg' : '') + '"' + big + '>' + format_number(v, 0) + '</span></div>';
     }).join('');
