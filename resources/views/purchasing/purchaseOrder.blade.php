@@ -8095,6 +8095,7 @@ function poTerapkanFilter () {
   poFilterStatus = $('#poModalStatus').val() || 'SEMUA'
   poFilterOtorisasi = $('#poModalOtorisasi').val() || 'SEMUA'
   poUpdateFilterBadge()
+  UserFilter.save('#modalFilterPO');   // ingat pilihan ini untuk user ini (DBUSERFILTER)
   $('#modalFilterPO').modal('hide')
   loadTabelPO(true, true)
 }
@@ -8105,9 +8106,24 @@ function poResetFilter () {
   $('#poModalStatus').val('SEMUA')
   $('#poModalOtorisasi').val('SEMUA')
   poUpdateFilterBadge()
+  UserFilter.save('#modalFilterPO');   // ingat pilihan ini untuk user ini (DBUSERFILTER)
   $('#modalFilterPO').modal('hide')
   loadTabelPO(true, true)
 }
+
+// Filter tersimpan per user (public/js/user-filter.js, tabel DBUSERFILTER): pilihan terakhir
+// dipulihkan saat script dibaca, jadi sudah berlaku sebelum tabel pertama dimuat.
+UserFilter.restore('#modalFilterPO', function (v, changed) {
+  if (v.poModalStatus !== undefined) { poFilterStatus = v.poModalStatus; }
+  if (v.poModalOtorisasi !== undefined) { poFilterOtorisasi = v.poModalOtorisasi; }
+  poUpdateFilterBadge();
+  // samakan isi select dengan filter yang benar-benar berlaku
+  $('#poModalStatus').val(poFilterStatus);
+  $('#poModalOtorisasi').val(poFilterOtorisasi);
+  // data awal halaman bisa saja masih memakai filter default (mis. dikirim server),
+  // jadi muat ulang sekali lewat Terapkan kalau filter tersimpan beda dari default.
+  if (changed) { UserFilter.afterReady(function () { poTerapkanFilter(); }); }
+}, { resetUnsaved: true });
 
 // Kotak scroll tabel dibuat setinggi sisa ruang di #content supaya halaman TIDAK perlu
 // scrollbar sendiri - yang discroll hanya isi tabel. Diukur dari DOM, bukan angka mati
