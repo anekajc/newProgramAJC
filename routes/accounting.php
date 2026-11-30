@@ -365,6 +365,15 @@ Route::controller(AmortisasiController::class)->group(function () {
     Route::post('/amortisasispdelete', 'spDelete');
     Route::post('/amortisasispeksekusi', 'spEksekusi');
     Route::post('/amortisasispbatal', 'spBatal');
+    Route::get('/amortisasilistperkiraan', 'listPerkiraan');
+    Route::get('/amortisasiloadmaster', 'loadMaster');
+    Route::post('/amortisasispdetailmaster', 'spDetailMaster');
+    Route::post('/amortisasispaddmaster', 'spAddMaster');
+    Route::post('/amortisasispeditmaster', 'spEditMaster');
+    Route::post('/amortisasispdeletemaster', 'spDeleteMaster');
+    Route::post('/amortisasispaktifmaster', 'spAktifMaster');
+    Route::post('/amortisasispeksekusimaster', 'spEksekusiMaster');
+    Route::post('/amortisasispbatalmaster', 'spBatalMaster');
 });
 
 

@@ -19,7 +19,7 @@
       <!-- Periode (date range) -->
       <div class="filter-wrap">
         <label>Periode</label>
-        <input type="date" class="filter-inp" id="inputDate1" value="{!! date('Y-m-d') !!}">
+        <input type="date" class="filter-inp" id="inputDate1" value="{!! date('Y-m-01') !!}">
         <span class="filter-sep">s/d</span>
         <input type="date" class="filter-inp" id="inputDate2" value="{!! date('Y-m-d') !!}">
       </div>
@@ -46,7 +46,6 @@
           <button class="export-btn" onclick="toggleExport()"><i class="bi bi-arrow-down"></i> Export <i class="bi bi-caret-down-fill"></i></button>
           <div class="export-drop" id="exportDrop">
             <div class="export-opt" onclick="doExport('Excel')"><i class="bi bi-journals text-success"></i> Ekspor ke <span class="ext">XLSX</span></div>
-            <div class="export-opt" onclick="doExport('CSV')"><i class="bi bi-clipboard"></i> Ekspor ke <span class="ext">CSV</span></div>
             <div class="export-opt" onclick="doExport('Print')"><i class="bi bi-printer-fill text-warning"></i> Cetak Laporan</div>
           </div>
         </div>
@@ -381,7 +380,6 @@
   });
   function doExport(fmt) {
     document.getElementById('exportDrop').classList.remove('open');
-    if (fmt === 'Print') { window.print(); return; }
     exportDelimited(fmt);
   }
   function exportDelimited(fmt) {
@@ -395,7 +393,7 @@
     }));
     const rows = [header].concat(body);
     ReportExport.fromRows(rows, fmt, { customName: 'OutstandingSO_' + (globalDate1 || '') + '_' + (globalDate2 || '') });
-    showToast('📄', 'Data diekspor sebagai ' + fmt);
+    if (fmt !== 'Print') showToast('📄', 'Data diekspor sebagai ' + fmt);
   }
 
   /* -- TOAST -- */

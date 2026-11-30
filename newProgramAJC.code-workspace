@@ -7,6 +7,6 @@
 	"settings": {
 		"workbench.colorTheme": "SynthWave '84",
 		"workbench.iconTheme": "material-icon-theme",
-		"workbench.productIconTheme": "fluent-icons"
+		"workbench.productIconTheme": "Default"
 	}
 }

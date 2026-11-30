@@ -19,7 +19,7 @@
         <!-- date range-->
         <div class="filter-wrap">
           <label>Periode</label>
-          <input type="date" class="filter-inp" id="inputDate1" value="{!! date('Y-m-d') !!}">
+          <input type="date" class="filter-inp" id="inputDate1" value="{!! date('Y-m-01') !!}">
           <span class="filter-sep">s/d</span>
           <input type="date" class="filter-inp" id="inputDate2" value="{!! date('Y-m-d') !!}">
         </div>
@@ -456,7 +456,14 @@
   }
 
   function toggleExport() { document.getElementById('exportDrop').classList.toggle('open'); }
-  function doExport(fmt) { if (fmt === 'Print') { window.print(); } }
+  // Export lewat public/js/report-export.js dari tabel laporan yang sedang tampil (#mainTable).
+  function doExport(fmt) {
+    document.getElementById('exportDrop').classList.remove('open');
+    if (!lastRows || !lastRows.length) { alert('Tidak ada data untuk di-export.'); return; }
+    const opts = { customName: 'Pemakaian_' + ($('#inputDate1').val() || '') + '_' + ($('#inputDate2').val() || '') };
+    if (fmt === 'Print') { ReportExport.toPrint('mainTable', opts); return; }
+    ReportExport.toXlsx('mainTable', opts);
+  }
   document.addEventListener('click', function (e) {
     const wrap = document.getElementById('exportWrap');
     if (wrap && !wrap.contains(e.target)) { document.getElementById('exportDrop').classList.remove('open'); }
