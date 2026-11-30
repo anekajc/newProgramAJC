@@ -55,7 +55,9 @@
  *     table    : '#mainTable',
  *     bar      : '#rtBar',
  *     onChange : render,                       // fungsi render tabel halaman
- *     views    : {                             // opsional (Detail/Rekap saja)
+ *     views    : {                             // opsional (Detail/Rekap saja).
+ *                                               // Boleh juga array berisi beberapa switcher
+ *                                               // (mis. [Order By, Jenis]) -- tampil berdampingan.
  *       label   : 'Tampilan',
  *       options : [{ value: '0', label: 'Detail', desc: 'Rincian per baris' }],
  *       get     : function () { return globalReportMode; },
@@ -281,6 +283,9 @@
     if (key === 'INVC') { window.openInvoice(nobukti); }
     else if (key === 'BPL') { window.openLpb(nobukti); }
     else if (key === 'BP') { window.openBp(nobukti); }
+    // OPN (koreksi stock) hanya untuk halaman yang mengisi ReportTableConfig.opnUrl;
+    // halaman lain tetap jatuh ke Bukti Kas seperti sebelumnya.
+    else if (key === 'OPN' && cfg().opnUrl) { window.openOpn(nobukti); }
     else { window.openKasharian(nobukti, jenis); }
   };
 
@@ -620,6 +625,74 @@
           '<td colspan="5" class="kas-totlbl" style="text-align:right">Total :</td>' +
           '<td class="num">' + window.fmtRp(grand) + '</td>' +
           '<td colspan="3"></td>' +
+        '</tr></tfoot>' +
+      '</table>';
+  }
+
+
+  /* -- KOREKSI STOCK / OPNAME (OPN) -- layout mengikuti cetak di gudang/koreksistock.blade.php
+        (EXEC dbo.CetakOpnameBahan): header perusahaan + Nomor/Tanggal/Gudang, 8 kolom, baris Total. -- */
+  window.openOpn = function (nobukti) {
+    var title = window.jenisTitle('OPN');
+    var panel = ensurePanel();
+    showLoading(panel, title + ' - ' + nobukti);
+    $.ajax({
+      url: cfg().opnUrl, type: 'get', data: { nobukti: nobukti },
+      success: function (rows) { renderOpn(nobukti, title, rows || []); },
+      error: function () { showError('Gagal memuat ' + title + '.'); }
+    });
+  };
+
+  function renderOpn(nobukti, title, rows) {
+    var data = lc(rows);
+    var h = data[0] || {};
+    function v(x) { return (x != null && String(x).trim() !== '') ? x : '-'; }
+
+    var grand = 0, items = '';
+    data.forEach(function (e, i) {
+      var db =window.num(e.qntdb), kr = window.num(e.qntcr), harga = window.num(e.harga);
+      // Jumlah = Qty Debet * Harga ATAU Qty Kredit * Harga (salah satunya selalu 0), sama dengan cetak koreksistock.
+      var jumlah = (db || kr || 0) * harga;
+      grand += jumlah;
+      items += '<tr>' +
+        '<td style="text-align:center">' + (i + 1) + '</td>' +
+        '<td>' + (e.kodebrg != null ? e.kodebrg : '') + '</td>' +
+        '<td>' + (e.namabrg != null ? e.namabrg : '') + '</td>' +
+        '<td style="text-align:center">' + (e.satuan != null ? e.satuan : '') + '</td>' +
+        '<td class="num">' + (db ? window.fmtRp(db) : '') + '</td>' +
+        '<td class="num">' + (kr ? window.fmtRp(kr) : '') + '</td>' +
+        '<td class="num">' + window.fmtRp(harga) + '</td>' +
+        '<td class="num">' + window.fmtRp(jumlah) + '</td>' +
+      '</tr>';
+    });
+    if (!data.length) {
+      items = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:14px">Tidak ada data</td></tr>';
+    }
+
+    document.getElementById('kasBody').innerHTML =
+      '<div class="inv-head" style="justify-content:flex-start">' +
+        '<div class="inv-head-left">' +
+          '<div class="inv-doctitle">' + title + '</div>' +
+          '<table class="inv-meta"><tbody>' +
+            '<tr><td>Gudang</td><td>:</td><td>' + v(h.kodegdg) + '</td></tr>' +
+          '</tbody></table>' +
+        '</div>' +
+      '</div>' +
+      '<table class="kas-voucher inv-table">' +
+        '<thead><tr class="kas-colhead">' +
+          '<th style="width:42px">No.</th>' +
+          '<th style="width:170px">KODE BARANG</th>' +
+          '<th>NAMA BARANG</th>' +
+          '<th style="width:70px">SATUAN</th>' +
+          '<th class="num" style="width:100px">DEBET</th>' +
+          '<th class="num" style="width:100px">KREDIT</th>' +
+          '<th class="num" style="width:130px">HARGA</th>' +
+          '<th class="num" style="width:150px">JUMLAH</th>' +
+        '</tr></thead>' +
+        '<tbody>' + items + '</tbody>' +
+        '<tfoot><tr class="kas-foot">' +
+          '<td colspan="7" class="kas-totlbl" style="text-align:right">Total :</td>' +
+          '<td class="num">' + window.fmtRp(grand) + '</td>' +
         '</tr></tfoot>' +
       '</table>';
   }
@@ -1072,14 +1145,22 @@
     html += '  <div class="rt-drop-menu">' + items + "</div>";
     html += "</div>";
 
-    if (cfg && cfg.views && cfg.views.options && cfg.views.options.length) { html += viewHtml(); }
+    viewList(cfg).forEach(function (v, idx) { html += viewHtml(v, idx); });
 
     bar.classList.add("rt-bar");
     bar.innerHTML = html;
   }
 
-  function viewHtml() {
-    var v       = cfg.views;
+  // cfg.views boleh satu objek (cara lama) atau array beberapa switcher (2026-11-25,
+  // dipakai Laporan Permintaan Pemakaian: Order By + Jenis Detail/Rekap).
+  function viewList(opt) {
+    var v = opt && opt.views;
+    if (!v) { return []; }
+    var list = Array.isArray(v) ? v : [v];
+    return list.filter(function (x) { return x && x.options && x.options.length; });
+  }
+
+  function viewHtml(v, idx) {
     var current = String(v.get ? v.get() : "");
     var label   = "";
     var items   = "";
@@ -1087,7 +1168,7 @@
     v.options.forEach(function (o) {
       var on = (String(o.value) === current);
       if (on) { label = o.label; }
-      items += '<div class="rt-drop-item' + (on ? " active" : "") + '" data-rtview="' + esc(o.value) + '">' +
+      items += '<div class="rt-drop-item' + (on ? " active" : "") + '" data-rtview="' + esc(o.value) + '" data-rtviewidx="' + idx + '">' +
                "<span>" + esc(o.label) + "</span>" +
                (o.desc ? "<small>" + esc(o.desc) + "</small>" : "") +
                "</div>";
@@ -1154,9 +1235,54 @@
       if (view) {
         e.stopPropagation();
         closeBarMenus();
-        if (cfg.views && typeof cfg.views.set === "function") { cfg.views.set(view.getAttribute("data-rtview")); }
+        var vi = viewList(cfg)[Number(view.getAttribute("data-rtviewidx")) || 0];
+        if (vi && typeof vi.set === "function") {
+          vi.set(view.getAttribute("data-rtview"));
+          saveView(cfg);
+        }
         renderBar();
       }
+    });
+  }
+
+  /* ---------------- pilihan Tampilan tersimpan per user ----------------
+     Pilihan switcher "Tampilan"/"Order By" (cfg.views) disimpan per user lewat
+     public/js/user-filter.js (tabel DBUSERFILTER), kunci "rtview<selektor tabel>".
+     Dipulihkan sekali per tabel saat init(), hanya kalau nilainya masih ada di options.
+     Halaman bisa menolak dengan views.persist = false. */
+  var viewRestored = {};
+
+  // Switcher pertama memakai kunci lama (pilihan tersimpan user tidak hilang);
+  // switcher berikutnya diberi akhiran _<urutan>.
+  function viewKey(opt, idx) {
+    var key = ("rtview" + String(opt.table || "").replace(/[^A-Za-z0-9_-]/g, "")).slice(0, 50);
+    return idx ? (key.slice(0, 47) + "_" + idx) : key;
+  }
+
+  function viewPersist(v) {
+    return !!(v && v.persist !== false && v.options && v.options.length &&
+              typeof v.get === "function" && typeof v.set === "function" &&
+              window.UserFilter && typeof window.UserFilter.load === "function");
+  }
+
+  function restoreView(opt) {
+    if (viewRestored[opt.table]) { return; }
+    viewRestored[opt.table] = true;
+    viewList(opt).forEach(function (v, idx) {
+      if (!viewPersist(v)) { return; }
+      var saved = window.UserFilter.load(viewKey(opt, idx));
+      if (!saved || saved.view === undefined || saved.view === null) { return; }
+      var want = String(saved.view);
+      var ada = v.options.some(function (o) { return String(o.value) === want; });
+      if (!ada || String(v.get()) === want) { return; }
+      try { v.set(want); } catch (e) { console.warn("ReportTable: gagal memulihkan Tampilan", e); }
+    });
+  }
+
+  function saveView(opt) {
+    viewList(opt).forEach(function (v, idx) {
+      if (!viewPersist(v)) { return; }
+      window.UserFilter.store(viewKey(opt, idx), { view: String(v.get()) });
     });
   }
 
@@ -1178,6 +1304,7 @@
 
     cfg = opt;
     if (typeof opt.onActivate === "function") { opt.onActivate(); }
+    restoreView(opt);
 
     var thead = t.querySelector("thead");
     if (thead && !thead.dataset.rtBound) {
