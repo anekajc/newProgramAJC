@@ -77,19 +77,14 @@
           <input type="hidden" name="noUrut" id="input_add_noUrut" value="" />
 
             <div class="bs-form">
+          <label for="input_add_npwp">NPWP/NIK <span class="text-danger">*</span></label>
+          <div class="bs-full"><small class="npwp-warn"></small><input type="text" class="form-control" id="input_add_npwp" placeholder="NPWP/NIK"></div>
+
           <label for="input_add_kode">Kode</label>
           <input type="text" class="form-control" id="input_add_kode" placeholder="Kode">
           <label for="input_add_bentukusaha">Bentuk Usaha</label>
-          <div class="d-flex align-items-center" style="gap:8px"><select id="input_add_bentukusaha" class="form-control" aria-label="Default select example" onchange=changePph23()>
-                    <option selected value="PT">PT</option>
-                    <option value="CV">CV</option>
-                    <option value="PD">PD</option>
-                    <option value="UD">UD</option>
-                    <option value="TOKO">TOKO</option>
-                    <option value="BAPAK">BAPAK</option>
-                    <option value="IBU">IBU</option>
-                    <option value="EXP">EXP</option>
-                    <option value="-">-</option>
+          <div class="d-flex align-items-center" style="gap:8px"><select id="input_add_bentukusaha" class="form-control" aria-label="Bentuk Usaha">
+                    @include('master.partials.badanUsaha', ['opsiSaja' => true])
                   </select>
             <input type="checkbox" id="input_add_isppn" name="" value="">
                 <label class="text-left">PKP</label></div>
@@ -160,10 +155,6 @@
             <h5>Data Pajak</h5>
             <br/>
             <div class="bs-form bs-form-1">
-          <label for="input_add_npwp">NPWP</label>
-          <div class="bs-full"><input type="text" class="form-control" id="input_add_npwp" placeholder="NPWP"></div>
-        </div>
-            <div class="bs-form bs-form-1">
           <label for="input_add_namapkp">Nama</label>
           <input type="text" class="form-control" id="input_add_namapkp" placeholder="Nama PKP">
 
@@ -203,24 +194,19 @@
           <!-- <input type="hidden" name="noUrut" id="input_add_noUrut" value="" /> -->
 
             <div class="bs-form">
+          <label for="input_edit_npwp">NPWP/NIK <span class="text-danger">*</span></label>
+          <div class="bs-full"><small class="npwp-warn"></small><input type="text" class="form-control" id="input_edit_npwp" placeholder="NPWP/NIK"></div>
+
           <label for="input_edit_kode">Kode</label>
           <input type="text" class="form-control" disabled id="input_edit_kode" placeholder="Kode">
           <label for="input_edit_bentukusaha">Bentuk Usaha</label>
           <div class="d-flex align-items-center" style="gap:8px"><!-- <div class="form-group">
-                  <input type="text" class="form-control" id="input_edit_bentukusaha" placeholder="Bentuk Usaha">
+                  <input type="text" class="form-control" id="input_edit_bentukusaha_lama" placeholder="Bentuk Usaha">
                 </div> -->
 
                 <div class="form-group">
-                  <select id="input_edit_bentukusaha" class="form-control" aria-label="Default select example">
-                    <option selected value="PT">PT</option>
-                    <option value="CV">CV</option>
-                    <option value="PD">PD</option>
-                    <option value="UD">UD</option>
-                    <option value="TOKO">TOKO</option>
-                    <option value="BAPAK">BAPAK</option>
-                    <option value="IBU">IBU</option>
-                    <option value="EXP">EXP</option>
-                    <option value="-">-</option>
+                  <select id="input_edit_bentukusaha" class="form-control" aria-label="Bentuk Usaha">
+                    @include('master.partials.badanUsaha', ['opsiSaja' => true])
                   </select>
                 </div>
             <input type="checkbox" id="input_edit_isppn" name="">
@@ -290,9 +276,6 @@
             <h5>Data Pajak</h5>
             <br/>
             <div class="bs-form bs-form-1">
-          <label for="input_edit_npwp">NPWP</label>
-          <input type="text" class="form-control" id="input_edit_npwp" placeholder="NPWP">
-
           <label for="input_edit_namapkp">Nama</label>
           <input type="text" class="form-control" id="input_edit_namapkp" placeholder="Nama PKP">
 
@@ -471,9 +454,17 @@
 <script src="{!! URL::asset('js/report-table.js') !!}?v={{ @filemtime(base_path('public/js/report-table.js')) ?: '1' }}"></script>
 <script src="{!! URL::asset('js/master-list.js') !!}?v={{ @filemtime(base_path('public/js/master-list.js')) ?: '1' }}"></script>
 <script src="{!! URL::asset('js/picker-kas.js') !!}?v={{ @filemtime(base_path('public/js/picker-kas.js')) ?: '1' }}"></script>
+@include('master.partials.npwpCek')
+@include('master.partials.badanUsaha')
 <script type="text/javascript">
 
 let dataRefresh = []
+
+// NPWP/NIK dicek ke server saat diketik (hanya dibandingkan dengan supplier lain).
+$(function () {
+  npwpPasang('#input_add_npwp', "{!! url('mastersupplierceknpwp') !!}")
+  npwpPasang('#input_edit_npwp', "{!! url('mastersupplierceknpwp') !!}", function () { return $('#input_edit_kode').val() })
+})
 
 // ---------- Tumpukan modal (disalin dari accounting/penerimaandpp) ----------
 // Hanya satu modal yang terlihat pada satu waktu. Saat modal anak dibuka (Add/Edit Detail Akun,
@@ -575,6 +566,9 @@ function buttonAdd () {
   // sebelumnya ikut terbawa.
   $('#form .modal-body input[type="text"], #form .modal-body input[type="number"]').each(function () { this.value = this.defaultValue })
   $('#form .modal-body input[type="checkbox"]').prop('checked', false)
+  npwpReset('#input_add_npwp')
+  // Bentuk Usaha wajib dipilih dari Master Badan Usaha; PPh21/PPh23 ikut terisi (dikunci).
+  BadanUsaha.pilih('#input_add_bentukusaha', '', '#input_add_pph21', '#input_add_pph23')
 
   $.ajax({
     url: "{!! url('mastersupplierlistkota') !!}",
@@ -689,8 +683,9 @@ function buttonEdit (kode) {
       document.getElementById("input_edit_negara").value = res[0].NEGARA
       document.getElementById("input_edit_fax").value = res[0].FAX
       document.getElementById("input_edit_email").value = res[0].EMAIL
-      document.getElementById("input_edit_pph23").value = (parseFloat(res[0].NPPH23) || 0).toFixed(2)
-      document.getElementById("input_edit_pph21").value = (parseFloat(res[0].NPPH22) || 0).toFixed(2)
+      // PPh21/PPh23 mengikuti Master Badan Usaha. Data lama yang tidak ada di master
+      // (kosong, 'KOP', ...) -> dropdown kosong, wajib dipilih sebelum simpan.
+      BadanUsaha.pilih('#input_edit_bentukusaha', res[0].USAHA, '#input_edit_pph21', '#input_edit_pph23')
       document.getElementById("input_edit_haripiutang").value = String(res[0].HARIHUTPIUT ?? '').replace(/^(-?)\./, (m, minus) => minus + '0.')
       document.getElementById("input_edit_isaktif").value = res[0].IsAktif
       document.getElementById("input_edit_att").value = res[0].Att
@@ -700,6 +695,8 @@ function buttonEdit (kode) {
       document.getElementById("input_edit_bank").value = res[0].bank
       document.getElementById("input_edit_atn").value = res[0].ATN
       document.getElementById("input_edit_npwp").value = res[0].NPWP
+      npwpReset('#input_edit_npwp')
+      npwpCekSekarang('#input_edit_npwp')
       document.getElementById("input_edit_namapkp").value = res[0].NAMAPKP
       document.getElementById("input_edit_alamatpkp").value = res[0].ALAMATPKP1
       document.getElementById("input_edit_kotapkp").value = res[0].KOTAPKP
@@ -755,7 +752,7 @@ function submitEdit () {
   let kode = $("#input_edit_kode").val();
   console.log('kode' , kode)
   let bentukusaha = $("#input_edit_bentukusaha").val();
-  console.log('bentukusaha' , bentukusaha)
+  if (!BadanUsaha.cek('#input_edit_bentukusaha')) return
   let nama = $("#input_edit_nama").val();
   console.log('nama' , nama)
   let alamat = $("#input_edit_alamat").val();
@@ -804,6 +801,8 @@ function submitEdit () {
   let jenis = 0
 
   // jenis,kode,bentukusaha, nama, alamat, kota, kodepos, negara, telp, fax, email, pph23,pph21,haripiutang, isaktif,att,attphone,attdepart, bank,accno,npwp,namapkp,alamatpkp,kotapkp,atn
+
+  if (!npwpValid('#input_edit_npwp')) return
 
   if (!kode) {
     alertify.warning("Kode harus diisi");
@@ -857,7 +856,7 @@ function submitAdd () {
   let kode = $("#input_add_kode").val();
   console.log('kode' , kode)
   let bentukusaha = $("#input_add_bentukusaha").val();
-  console.log('bentukusaha' , bentukusaha)
+  if (!BadanUsaha.cek('#input_add_bentukusaha')) return
   let nama = $("#input_add_nama").val();
   console.log('nama' , nama)
   let alamat = $("#input_add_alamat").val();
@@ -906,6 +905,8 @@ function submitAdd () {
   let jenis = 0
 
   // jenis,kode,bentukusaha, nama, alamat, kota, kodepos, negara, telp, fax, email, pph23,pph21,haripiutang, isaktif,att,attphone,attdepart, bank,accno,npwp,namapkp,alamatpkp,kotapkp,atn
+
+  if (!npwpValid('#input_add_npwp')) return
 
   if (!kode) {
     alertify.warning("Kode harus diisi");
@@ -1167,19 +1168,11 @@ function loadPerkiraanEdit (perkiraan, kodecust){
 
 }
 
-function changePph23() {
-  let valueUsaha = document.getElementById('input_add_bentukusaha').value 
-
-  console.log(valueUsaha);
-
-  if (valueUsaha == 'PT' || valueUsaha == 'CV') {
-    document.getElementById('input_add_pph23').value = 2
-  } else {
-    document.getElementById('input_add_pph23').value = 2.5
-  }
-}
+// changePph23() (PT/CV = 2, lainnya = 2.5) diganti Master Badan Usaha - lihat partials/badanUsaha.
 
 window.onload = function(){
+  BadanUsaha.pasang('#input_add_bentukusaha', '#input_add_pph21', '#input_add_pph23')
+  BadanUsaha.pasang('#input_edit_bentukusaha', '#input_edit_pph21', '#input_edit_pph23')
   MasterList.kolom({ href: 'mastersupplier', kolom: MSP_KOLOM, onChange: loadAll })
   loadAll();
 };

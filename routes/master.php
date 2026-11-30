@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Master\MasterAktivaController;
 use App\Http\Controllers\Master\MasterAreaController;
+use App\Http\Controllers\Master\MasterBadanUsahaController;
 use App\Http\Controllers\Master\MasterBcEntitasController;
 use App\Http\Controllers\Master\MasterBcReferensiController;
 use App\Http\Controllers\Master\MasterBarangController;
@@ -613,6 +614,7 @@ Route::get('/mastersupplierloadalamat' , [MasterSupplierController::class, 'load
 Route::post('/mastersupplierspaddalamat' , [MasterSupplierController::class, 'submitAlamat'])->middleware('auth');
 Route::post('/mastersupplierdeletealamat' , [MasterSupplierController::class, 'spDeleteAlamat'])->middleware('auth');
 Route::post('/mastersuppliereditalamat' , [MasterSupplierController::class, 'spEditAlamat'])->middleware('auth');
+Route::get('/mastersupplierceknpwp' , [MasterSupplierController::class, 'cekNpwp'])->middleware('auth');
 
 //MASTER JENIS CUSTOMER ==================================================
 Route::get('/masterjeniscustomer' , [MasterJenisCustomerController::class, 'index'])->middleware('auth');
@@ -621,6 +623,14 @@ Route::post('/masterjeniscustomerspdelete' , [MasterJenisCustomerController::cla
 Route::get('/masterjeniscustomerspdetail' , [MasterJenisCustomerController::class, 'spDetail'])->middleware('auth');
 Route::post('/masterjeniscustomerspedit' , [MasterJenisCustomerController::class, 'spEdit'])->middleware('auth');
 Route::get('/masterjeniscustomerloadall' , [MasterJenisCustomerController::class, 'loadAll'])->middleware('auth');
+
+//MASTER BADAN USAHA (PT, CV, UD, ... + PPh21/PPh23) ===================
+Route::get('/masterbadanusaha' , [MasterBadanUsahaController::class, 'index'])->middleware('auth');
+Route::get('/masterbadanusahaloadall' , [MasterBadanUsahaController::class, 'loadAll'])->middleware('auth');
+Route::get('/masterbadanusahaspdetail' , [MasterBadanUsahaController::class, 'spDetail'])->middleware('auth');
+Route::post('/masterbadanusahaspadd' , [MasterBadanUsahaController::class, 'spAdd'])->middleware('auth');
+Route::post('/masterbadanusahaspedit' , [MasterBadanUsahaController::class, 'spEdit'])->middleware('auth');
+Route::post('/masterbadanusahaspdelete' , [MasterBadanUsahaController::class, 'spDelete'])->middleware('auth');
 
 //MASTER GROUP CUSTOMER ==================================================
 Route::get('/mastergroupcustomer' , [MasterGroupCustomerController::class, 'index'])->middleware('auth');
@@ -644,10 +654,12 @@ Route::get('/mastercustomerloadperkiraanedit', [MasterCustomerController::class,
 Route::post('/mastercustomerspadddetailakun' , [MasterCustomerController::class, 'spAddDetailAkun'])->middleware('auth');
 Route::post('/mastercustomerspadddetailakunedit' , [MasterCustomerController::class, 'spAddDetailAkunEdit'])->middleware('auth');
 Route::post('/mastercustomerspdeletedetailakun' , [MasterCustomerController::class, 'spDeleteDetailAkun'])->middleware('auth');
+Route::get('/mastercustomerceknpwp' , [MasterCustomerController::class, 'cekNpwp'])->middleware('auth');
 
 // MASTER EKSPEDISI ==========================================================
 Route::get('/masterekspedisi', [MasterEkspedisiController::class, 'index'])->middleware('auth');
 Route::get('/masterekspedisiloadall', [MasterEkspedisiController::class, 'loadAll'])->middleware('auth');
+Route::get('/masterEkspedisiCekNpwp', [MasterEkspedisiController::class, 'cekNpwp'])->middleware('auth');
 Route::get('/masterEkspedisiLoadDetailAkun', [MasterEkspedisiController::class, 'loadDetailAkun'])->middleware('auth');
 Route::get('/masterEkspedisiLoadDetailAkunEdit', [MasterEkspedisiController::class, 'loadDetailAkunEdit'])->middleware('auth');
 Route::get('/masterEkspedisiLoadHutangPiutang', [MasterEkspedisiController::class, 'loadHutangPiutang'])->middleware('auth');

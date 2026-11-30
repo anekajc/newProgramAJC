@@ -51,8 +51,8 @@
 </div>
 
 <style>
-  /* Tiga pasang label + input per baris (TOP | TOP INT | Plafon, Pph21 | Pph23). */
-  #formBsGrid .bs-form.bs-form-3 { grid-template-columns: 120px minmax(0, 1fr) 80px minmax(0, 1fr) 70px minmax(0, 1fr); margin-top: 14px; }
+  /* Tiga pasang label + input per baris (Pembayaran | TOP | TOP INT, Pph21 | Pph23 | Plafon). */
+  #formBsGrid .bs-form.bs-form-3 { grid-template-columns: 120px minmax(0, 1fr) 80px minmax(0, 1fr) 80px minmax(0, 1fr); margin-top: 14px; }
   @media (max-width: 575.98px) {
     #formBsGrid .bs-form.bs-form-3 { grid-template-columns: 1fr; }
   }
@@ -79,21 +79,16 @@
           <input type="hidden" name="noUrut" id="input_add_noUrut" value="" />
 
             <div class="bs-form">
+          <label for="input_add_npwp">NPWP/NIK <span class="text-danger">*</span></label>
+          <div class="bs-full"><small class="npwp-warn"></small><input type="text" class="form-control" id="input_add_npwp" placeholder="NPWP/NIK"></div>
+
           <label for="input_add_kode">Kode</label>
           <input type="text" class="form-control"  id="input_add_kode" placeholder="Kode">
           <label for="input_add_bentukusaha">Bentuk Usaha</label>
           <div class="d-flex align-items-center" style="gap:8px">
                 <div class="form-group">
-                  <select id="input_add_bentukusaha" class="form-control" aria-label="Default select example">
-                    <option selected value="PT">PT</option>
-                    <option value="CV">CV</option>
-                    <option value="PD">PD</option>
-                    <option value="UD">UD</option>
-                    <option value="TOKO">TOKO</option>
-                    <option value="BAPAK">BAPAK</option>
-                    <option value="IBU">IBU</option>
-                    <option value="EXP">EXP</option>
-                    <option value="-">-</option>
+                  <select id="input_add_bentukusaha" class="form-control" aria-label="Bentuk Usaha">
+                    @include('master.partials.badanUsaha', ['opsiSaja' => true])
                   </select>
                 </div>
             <input type="checkbox" id="input_add_isppn" name="" value="">
@@ -131,18 +126,22 @@
             <input type="hidden" class="form-control" id="input_add_fax" placeholder="No Fax">
 
             <div class="bs-form bs-form-3">
+          <label for="input_add_tipebayar">Pembayaran</label>
+          <select id="input_add_tipebayar" class="form-control">
+                    <option selected value=0>Tunai/CBD</option>
+                    <option value=1>Kredit</option>
+                  </select>
           <label for="input_add_top">TOP</label>
           <input type="number" class="form-control text-right" id="input_add_top" value=0>
           <label for="input_add_haripiutang">TOP INT</label>
           <input type="number" class="form-control text-right" id="input_add_haripiutang" value=0 >
-          <label for="input_add_plafon">Plafon</label>
-          <input type="text" inputmode="decimal" class="form-control text-right format-number" id="input_add_plafon" value=0 >
 
           <label for="input_add_pph21">Pph21</label>
           <input type="number" class="form-control text-right" id="input_add_pph21" value=0.00>
           <label for="input_add_pph23">Pph23</label>
           <input type="number" class="form-control text-right" id="input_add_pph23" value=0.00>
-          <div style="grid-column: 5 / -1"></div>
+          <label for="input_add_plafon">Plafon</label>
+          <input type="text" inputmode="decimal" class="form-control text-right format-number" id="input_add_plafon" value=0 >
         </div>
 
             <div class="bs-form">
@@ -215,15 +214,17 @@
                     <option value="2">Two</option>
                     <option value="3">Three</option>
                   </select>
+
+          <label for="input_add_kodesls">Sales</label>
+          <select id="input_add_kodesls" class="form-control"></select>
+          <label for="input_add_boffice">Back Office</label>
+          <select id="input_add_boffice" class="form-control"></select>
         </div>
             <br/>
 
             <div class="form-card-title mb-0">Data Pajak</div>
             <br/>
             <div class="bs-form bs-form-1">
-          <label for="input_add_npwp">NPWP</label>
-          <input type="text" class="form-control" id="input_add_npwp" placeholder="NPWP">
-
           <label for="input_add_namapkp">Nama</label>
           <input type="text" class="form-control" id="input_add_namapkp" placeholder="Nama PKP">
 
@@ -277,21 +278,16 @@
           <!-- <input type="hidden" name="noUrut" id="input_add_noUrut" value="" /> -->
 
             <div class="bs-form">
+          <label for="input_edit_npwp">NPWP/NIK <span class="text-danger">*</span></label>
+          <div class="bs-full"><small class="npwp-warn"></small><input type="text" class="form-control" id="input_edit_npwp" placeholder="NPWP/NIK"></div>
+
           <label for="input_edit_kode">Kode</label>
           <input type="text" class="form-control" disabled id="input_edit_kode" placeholder="Kode">
           <label for="input_edit_bentukusaha">Bentuk Usaha</label>
           <div class="d-flex align-items-center" style="gap:8px">
                 <div class="form-group">
-                  <select id="input_edit_bentukusaha" class="form-control" aria-label="Default select example">
-                    <option selected value="PT">PT</option>
-                    <option value="CV">CV</option>
-                    <option value="PD">PD</option>
-                    <option value="UD">UD</option>
-                    <option value="TOKO">TOKO</option>
-                    <option value="BAPAK">BAPAK</option>
-                    <option value="IBU">IBU</option>
-                    <option value="EXP">EXP</option>
-                    <option value="-">-</option>
+                  <select id="input_edit_bentukusaha" class="form-control" aria-label="Bentuk Usaha">
+                    @include('master.partials.badanUsaha', ['opsiSaja' => true])
                   </select>
                 </div>
             <input type="checkbox" id="input_edit_isppn" name="" value="">
@@ -329,18 +325,22 @@
             <input type="hidden" class="form-control" id="input_edit_fax" placeholder="No Fax">
 
             <div class="bs-form bs-form-3">
+          <label for="input_edit_tipebayar">Pembayaran</label>
+          <select id="input_edit_tipebayar" class="form-control">
+                    <option selected value=0>Tunai/CBD</option>
+                    <option value=1>Kredit</option>
+                  </select>
           <label for="input_edit_top">TOP</label>
           <input type="number" class="form-control text-right" id="input_edit_top" value=0>
           <label for="input_edit_haripiutang">TOP INT</label>
           <input type="number" class="form-control text-right" id="input_edit_haripiutang" value=0 >
-          <label for="input_edit_plafon">Plafon</label>
-          <input type="text" inputmode="decimal" class="form-control text-right format-number" id="input_edit_plafon">
 
           <label for="input_edit_pph21">Pph21</label>
           <input type="number" class="form-control text-right" id="input_edit_pph21" value=0.00>
           <label for="input_edit_pph23">Pph23</label>
           <input type="number" class="form-control text-right" id="input_edit_pph23" value=0.00>
-          <div style="grid-column: 5 / -1"></div>
+          <label for="input_edit_plafon">Plafon</label>
+          <input type="text" inputmode="decimal" class="form-control text-right format-number" id="input_edit_plafon">
         </div>
 
             <div class="bs-form">
@@ -413,15 +413,17 @@
                     <option value="2">Two</option>
                     <option value="3">Three</option>
                   </select>
+
+          <label for="input_edit_kodesls">Sales</label>
+          <select id="input_edit_kodesls" class="form-control"></select>
+          <label for="input_edit_boffice">Back Office</label>
+          <select id="input_edit_boffice" class="form-control"></select>
         </div>
             <br/>
 
             <div class="form-card-title mb-0">Data Pajak</div>
             <br/>
             <div class="bs-form bs-form-1">
-          <label for="input_edit_npwp">NPWP</label>
-          <input type="text" class="form-control" id="input_edit_npwp" placeholder="NPWP">
-
           <label for="input_edit_namapkp">Nama</label>
           <input type="text" class="form-control" id="input_edit_namapkp" placeholder="Nama PKP">
 
@@ -623,7 +625,15 @@
 <script src="{!! URL::asset('js/report-table.js') !!}?v={{ @filemtime(base_path('public/js/report-table.js')) ?: '1' }}"></script>
 <script src="{!! URL::asset('js/master-list.js') !!}?v={{ @filemtime(base_path('public/js/master-list.js')) ?: '1' }}"></script>
 <script src="{!! URL::asset('js/picker-kas.js') !!}?v={{ @filemtime(base_path('public/js/picker-kas.js')) ?: '1' }}"></script>
+@include('master.partials.npwpCek')
+@include('master.partials.badanUsaha')
 <script type="text/javascript">
+
+// NPWP/NIK dicek ke server saat diketik (hanya dibandingkan dengan customer lain).
+$(function () {
+  npwpPasang('#input_add_npwp', "{!! url('mastercustomerceknpwp') !!}")
+  npwpPasang('#input_edit_npwp', "{!! url('mastercustomerceknpwp') !!}", function () { return $('#input_edit_kode').val() })
+})
 
 let dataRefresh = []
 
@@ -744,10 +754,10 @@ function buttonAdd () {
   document.getElementById("input_add_noUrut").value = ''
   document.getElementById("input_add_fax").value = ''
   $('#form .modal-body input[type="text"]').val('')
+  npwpReset('#input_add_npwp')
 
-  document.getElementById("input_add_pph21").value = 0.00
-  document.getElementById("input_add_pph23").value = 0.00
   document.getElementById("input_add_top").value = 0
+  document.getElementById("input_add_tipebayar").value = 0
   setNum("input_add_plafon", 0)
   document.getElementById("input_add_haripiutang").value = 0
 
@@ -755,7 +765,8 @@ function buttonAdd () {
   document.getElementById("input_add_berikat").checked = false
   document.getElementById("input_add_blacklist").checked = false
 
-  document.getElementById("input_add_bentukusaha").selectedIndex = 0
+  // Bentuk Usaha wajib dipilih dari Master Badan Usaha; PPh21/PPh23 ikut terisi (dikunci).
+  BadanUsaha.pilih('#input_add_bentukusaha', '', '#input_add_pph21', '#input_add_pph23')
   document.getElementById("input_add_isaktif").selectedIndex = 0
 
   $.ajax({
@@ -791,6 +802,7 @@ function buttonAdd () {
       document.getElementById("input_add_groupcustomer").innerHTML = rowTableGroup
       document.getElementById("input_add_jeniscustomer").innerHTML = rowTableJenis
       document.getElementById("input_add_kota").innerHTML = rowTable
+      isiOpsiSalesBOffice('add', res)
     }})
 
 
@@ -798,6 +810,32 @@ function buttonAdd () {
 
 }
 
+
+// Dropdown Sales (DBKARYAWAN IsSales=1) & Back Office ([user]) - disimpan ke DBCUSTSUPP.KodeSls / BOffice,
+// yang dibaca menu SO saat memilih pelanggan.
+function isiOpsiSalesBOffice (mode, res) {
+  let opsiSales = `<option value="">Pilih Sales</option>`
+  ;(res.listDataSales || []).forEach((item) => {
+    opsiSales += `<option value="${item.keynik}">${item.keynik} - ${item.nama ?? ''}</option>`
+  })
+  let opsiBOffice = `<option value="">Pilih Back Office</option>`
+  ;(res.listDataBOffice || []).forEach((item) => {
+    opsiBOffice += `<option value="${item.keynik}">${item.keynik} - ${item.fullname ?? ''}</option>`
+  })
+  document.getElementById(`input_${mode}_kodesls`).innerHTML = opsiSales
+  document.getElementById(`input_${mode}_boffice`).innerHTML = opsiBOffice
+}
+
+// Pilih nilai di <select>; kalau kode lama tidak ada di daftar (mis. sales sudah tidak aktif),
+// tambahkan sebagai opsi supaya nilainya tidak hilang saat disimpan ulang.
+function pilihOpsi (id, nilai) {
+  let el = document.getElementById(id)
+  nilai = String(nilai ?? '').trim()
+  if (nilai && !Array.from(el.options).some(o => o.value === nilai)) {
+    el.insertAdjacentHTML('beforeend', `<option value="${nilai}">${nilai}</option>`)
+  }
+  el.value = nilai
+}
 
 function submitEdit () {
 
@@ -810,7 +848,7 @@ function submitEdit () {
   let kode = $("#input_edit_kode").val();
   console.log('kode' , kode)
   let bentukusaha = $("#input_edit_bentukusaha").val();
-  console.log('bentukusaha' , bentukusaha)
+  if (!BadanUsaha.cek('#input_edit_bentukusaha')) return
   let nama = $("#input_edit_nama").val();
   console.log('nama' , nama)
   let alamat = $("#input_edit_alamat").val();
@@ -867,12 +905,21 @@ function submitEdit () {
 
   let top = $("#input_edit_top").val();
   console.log('top' , top)
+  let tipebayar = $("#input_edit_tipebayar").val();
+  // Kredit wajib punya TOP; Tunai/CBD boleh TOP 0.
+  if (tipebayar == 1 && !(Number(top) > 0)) {
+    alertify.warning("TOP wajib diisi (lebih dari 0) untuk pembayaran Kredit");
+    $("#input_edit_top").focus()
+    return
+  }
   let plafon = $("#input_edit_plafon").val().replace(/,/g, '');
   console.log('plafon' , plafon)
   let jeniscustomer = $("#input_edit_jeniscustomer").val();
   console.log('jeniscustomer' , jeniscustomer)
   let groupcustomer = $("#input_edit_groupcustomer").val();
   console.log('groupcustomer' , groupcustomer)
+  let kodesls = $("#input_edit_kodesls").val();
+  let boffice = $("#input_edit_boffice").val();
   let intcomp = $("#input_edit_intcomp").val();
   console.log('intcomp' , intcomp)
   let compcode = $("#input_edit_compcode").val();
@@ -895,6 +942,8 @@ function submitEdit () {
 
   // jenis,kode,bentukusaha, nama, alamat, kota, kodepos, negara, telp, fax, email, pph23,pph21,haripiutang, isaktif,att,attphone,attdepart, bank,accno,npwp,namapkp,alamatpkp,kotapkp,atn
 
+  if (!npwpValid('#input_edit_npwp')) return
+
   if (!kode) {
     alertify.warning("Kode harus diisi");
     return
@@ -915,7 +964,7 @@ function submitEdit () {
     async: false,
     data: {
       _token : _token,
-      isppn, top, plafon, jeniscustomer, groupcustomer, intcomp , compcode , custcode, berikat, blacklist,
+      isppn, tipebayar, top, plafon, jeniscustomer, groupcustomer, intcomp , compcode , custcode, berikat, blacklist, kodesls, boffice,
       jenis,kode,bentukusaha, nama, alamat, kota, kodepos, negara, telp, fax, email, pph23,pph21,haripiutang, isaktif,att,attphone,attdepart, npwp,namapkp,alamatpkp,kotapkp
     },
     success: function(res) {
@@ -947,7 +996,7 @@ function submitAdd () {
   let kode = $("#input_add_kode").val();
   console.log('kode' , kode)
   let bentukusaha = $("#input_add_bentukusaha").val();
-  console.log('bentukusaha' , bentukusaha)
+  if (!BadanUsaha.cek('#input_add_bentukusaha')) return
   let nama = $("#input_add_nama").val();
   console.log('nama' , nama)
   let alamat = $("#input_add_alamat").val();
@@ -1003,12 +1052,21 @@ function submitAdd () {
 
   let top = $("#input_add_top").val();
   console.log('top' , top)
+  let tipebayar = $("#input_add_tipebayar").val();
+  // Kredit wajib punya TOP; Tunai/CBD boleh TOP 0.
+  if (tipebayar == 1 && !(Number(top) > 0)) {
+    alertify.warning("TOP wajib diisi (lebih dari 0) untuk pembayaran Kredit");
+    $("#input_add_top").focus()
+    return
+  }
   let plafon = $("#input_add_plafon").val().replace(/,/g, '');
   console.log('plafon' , plafon)
   let jeniscustomer = $("#input_add_jeniscustomer").val();
   console.log('jeniscustomer' , jeniscustomer)
   let groupcustomer = $("#input_add_groupcustomer").val();
   console.log('groupcustomer' , groupcustomer)
+  let kodesls = $("#input_add_kodesls").val();
+  let boffice = $("#input_add_boffice").val();
   let intcomp = $("#input_add_intcomp").val();
   console.log('intcomp' , intcomp)
   let compcode = $("#input_add_compcode").val();
@@ -1031,6 +1089,8 @@ function submitAdd () {
 
   // jenis,kode,bentukusaha, nama, alamat, kota, kodepos, negara, telp, fax, email, pph23,pph21,haripiutang, isaktif,att,attphone,attdepart, bank,accno,npwp,namapkp,alamatpkp,kotapkp,atn
 
+  if (!npwpValid('#input_add_npwp')) return
+
   if (!kode) {
     alertify.warning("Kode harus diisi");
     return
@@ -1042,6 +1102,12 @@ function submitAdd () {
 
   if (kota == 0 || !kota) {
     alertify.warning("Kota harus diisi");
+    return
+  }
+
+  // Tanpa sales, customer baru tidak bisa dipakai di SO (Sales di SO diambil dari master customer).
+  if (!kodesls) {
+    alertify.warning("Sales harus diisi");
     return
   }
   //
@@ -1056,7 +1122,7 @@ function submitAdd () {
     async: false,
     data: {
       _token : _token,
-      isppn, top, plafon, jeniscustomer, groupcustomer, intcomp , compcode , custcode, berikat, blacklist,
+      isppn, tipebayar, top, plafon, jeniscustomer, groupcustomer, intcomp , compcode , custcode, berikat, blacklist, kodesls, boffice,
       jenis,kode,bentukusaha, nama, alamat, kota, kodepos, negara, telp, fax, email, pph23,pph21,haripiutang, isaktif,att,attphone,attdepart, npwp,namapkp,alamatpkp,kotapkp
     },
     success: function(res) {
@@ -1155,6 +1221,7 @@ function buttonEdit (kode) {
       document.getElementById("input_edit_groupcustomer").innerHTML = rowTableGroup
       document.getElementById("input_edit_jeniscustomer").innerHTML = rowTableJenis
       document.getElementById("input_edit_kota").innerHTML = rowTable
+      isiOpsiSalesBOffice('edit', res)
     }})
 
   $.ajax({
@@ -1195,8 +1262,9 @@ function buttonEdit (kode) {
       document.getElementById("input_edit_negara").value = res[0].NEGARA
       document.getElementById("input_edit_fax").value = res[0].FAX
       document.getElementById("input_edit_email").value = res[0].EMAIL
-      document.getElementById("input_edit_pph23").value = (parseFloat(res[0].NPPH23) || 0).toFixed(2)
-      document.getElementById("input_edit_pph21").value = (parseFloat(res[0].NPPH22) || 0).toFixed(2)
+      // PPh21/PPh23 mengikuti Master Badan Usaha. Data lama yang tidak ada di master
+      // (kosong, 'KOP', ...) -> dropdown kosong, wajib dipilih sebelum simpan.
+      BadanUsaha.pilih('#input_edit_bentukusaha', res[0].USAHA, '#input_edit_pph21', '#input_edit_pph23')
       document.getElementById("input_edit_haripiutang").value = String(res[0].HARIHUTPIUT ?? '').replace(/^(-?)\./, (m, minus) => minus + '0.')
       document.getElementById("input_edit_isaktif").value = res[0].IsAktif
       document.getElementById("input_edit_att").value = res[0].Att
@@ -1206,14 +1274,19 @@ function buttonEdit (kode) {
       // document.getElementById("input_edit_bank").value = res[0].bank
       // document.getElementById("input_edit_atn").value = res[0].ATN
       document.getElementById("input_edit_npwp").value = res[0].NPWP
+      npwpReset('#input_edit_npwp')
+      npwpCekSekarang('#input_edit_npwp')
       document.getElementById("input_edit_namapkp").value = res[0].NAMAPKP
       document.getElementById("input_edit_alamatpkp").value = res[0].ALAMATPKP1
       document.getElementById("input_edit_kotapkp").value = res[0].KOTAPKP
       setNum("input_edit_plafon", res[0].PLAFON)
+      document.getElementById("input_edit_tipebayar").value = Number(res[0].TipeBayar) ? 1 : 0
 
       document.getElementById("input_edit_compcode").value = res[0].CompCode
       document.getElementById("input_edit_custcode").value = res[0].CustCode
       document.getElementById("input_edit_intcomp").value = res[0].IntCode
+      pilihOpsi("input_edit_kodesls", res[0].KodeSls)
+      pilihOpsi("input_edit_boffice", res[0].BOffice)
 
 
     }})
@@ -1457,6 +1530,8 @@ $(function () {
 
 window.onload = function(){
   MasterList.kolom({ href: 'mastercustomer', kolom: MC_KOLOM, onChange: loadAll })
+  BadanUsaha.pasang('#input_add_bentukusaha', '#input_add_pph21', '#input_add_pph23')
+  BadanUsaha.pasang('#input_edit_bentukusaha', '#input_edit_pph21', '#input_edit_pph23')
   loadAll();
 };
 
