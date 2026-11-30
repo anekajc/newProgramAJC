@@ -10,7 +10,9 @@ use App\Models\NewAksesMenu;
 use App\Models\NewPeriode;
 use App\Models\NewUsers;
 use Illuminate\Support\Facades\DB;
-// use App\Model\VWPerkiraan;
+use App\Traits\NpwpTrait;
+use App\Traits\BadanUsahaTrait;
+// use App\Models\VWPerkiraan;
 
 
 
@@ -18,6 +20,10 @@ use Illuminate\Support\Facades\DB;
 
 class MasterEkspedisiController extends Controller
 {
+  use NpwpTrait, BadanUsahaTrait;
+
+  protected function jenisCustSupp(): int { return 3; }
+
 
   public function index(Request $req) {
 
@@ -28,6 +34,7 @@ class MasterEkspedisiController extends Controller
     $menul0 = app('App\Http\Controllers\NewMenuController')->getMenuL0(2);
 
     return view('master.masterekspedisi' , [
+      "listBadanUsaha" => $this->listBadanUsaha(),
       "menul0" => $menul0,
       "periode" => $periode,
       // "users"=> $users,
@@ -275,6 +282,18 @@ and a.Jenis=3 and a.KODECUSTSUPP = :kode" , ['kode' => $req->kode]);
       return 'Kode supplier/customer sudah ada di database';
     }
 
+    // NPWP/NIK wajib & tidak boleh sama dengan ekspedisi lain (NpwpTrait).
+    $errNpwp = $this->validasiNpwp($req->npwp);
+    if ($errNpwp) {
+      return $errNpwp;
+    }
+
+    // Bentuk Usaha wajib dari Master Badan Usaha; PPh21/PPh23 mengikuti master.
+    $errUsaha = $this->terapkanBadanUsaha($req, 'bentukUsaha', 'npph21', 'npph23');
+    if ($errUsaha) {
+      return $errUsaha;
+    }
+
     $listData = DB::connection('SML')->update('insert into DBCUSTSUPP (
     USAHA, KODECUSTSUPP, NAMACUSTSUPP, ALAMAT1, ALAMAT2, 
     Kota,  KODEPOS, NEGARA, TELPON, FAX, 
@@ -335,6 +354,17 @@ and a.Jenis=3 and a.KODECUSTSUPP = :kode" , ['kode' => $req->kode]);
   }
 
   public function submitEdit (Request $req) {
+        $errNpwp = $this->validasiNpwp($req->npwp, $req->kodeCustSupp);
+        if ($errNpwp) {
+            return $errNpwp;
+        }
+
+        // Bentuk Usaha wajib dari Master Badan Usaha (data lama yang kosong/tidak cocok harus dipilih).
+        $errUsaha = $this->terapkanBadanUsaha($req, 'bentukUsaha', 'npph21', 'npph23');
+        if ($errUsaha) {
+            return $errUsaha;
+        }
+
         $listData = DB::connection('SML')->update('UPDATE DBCUSTSUPP SET 
         USAHA = :bentukUsaha, 
         NAMACUSTSUPP = :namaCustSupp, 
