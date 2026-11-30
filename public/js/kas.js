@@ -603,9 +603,23 @@ $(document).on('change', '#modalFilter select.rt-native', updateFilterBadge);
 function applyModalFilter() {
     globalOtorisasi = $('#modalOtorisasi').val();
     globalTipeTrans = $('#modalTipeTrans').val();
+    UserFilter.save('#modalFilter');   // ingat pilihan ini untuk user ini (DBUSERFILTER)
     renderTabel();
     $('#modalFilter').modal('hide');
 }
+
+// Filter tersimpan per user (public/js/user-filter.js, tabel DBUSERFILTER): pilihan terakhir
+// dipulihkan saat script ini dibaca, jadi sudah berlaku sebelum tabel pertama digambar.
+// Modal #modalFilter ada di accounting/kas/_list.blade.php (sudah di DOM saat file ini dimuat).
+UserFilter.restore('#modalFilter', function (v, changed) {
+    if (v.modalOtorisasi !== undefined) { globalOtorisasi = v.modalOtorisasi; }
+    if (v.modalTipeTrans !== undefined) { globalTipeTrans = v.modalTipeTrans; }
+    $('#modalOtorisasi').val(globalOtorisasi);   // samakan select dengan filter yang berlaku
+    $('#modalTipeTrans').val(globalTipeTrans);
+    updateFilterBadge();
+    // muat ulang sekali lewat Terapkan kalau filter tersimpan beda dari default
+    if (changed) { UserFilter.afterReady(function () { applyModalFilter(); }); }
+}, { resetUnsaved: true });
 
 let listInvoice = []
 // let tempNoBukti = ''
@@ -3922,7 +3936,7 @@ function buttonAddPickDPH (indexDPH , perkiraanlawan, kodelawan , keteranganlawa
   document.getElementById("AddAddLawan").value = perkiraanlawan
   document.getElementById("AddAddKodeLawan").value = kodelawan
   document.getElementById("AddAddKeteranganLawan").value = keteranganlawan
-  document.getElementById("AddAddJumlah").value = formatAngka(parseFloat(tempDPPDPH.DIBAYAR).toFixed(2))
+  document.getElementById("AddAddJumlah").value = formatAngka((Number(tempDPPDPH.DIBAYAR) || 0).toFixed(2))
   console.log(tempDPPDPH)
 
   // $('.showhideitem').hide();

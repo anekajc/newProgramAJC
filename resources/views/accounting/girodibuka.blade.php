@@ -528,7 +528,7 @@
                       <button type="button" class="rt-reset-link" onclick="$('#input_filtertransgiro').val('')">Reset semua</button>
                       <div class="rt-footer-buttons">
                         <button type="button" class="rt-btn rt-btn-ghost" data-dismiss="modal" onclick="$('#modalFilterGiro').modal('hide')">Batal</button>
-                        <button type="button" class="rt-btn rt-btn-primary" onclick="buttonFilterGiro(); $('#modalFilterGiro').modal('hide');">Terapkan</button>
+                        <button type="button" class="rt-btn rt-btn-primary" onclick="UserFilter.save('#modalFilterGiro'); buttonFilterGiro(); $('#modalFilterGiro').modal('hide');">Terapkan</button>
                       </div>
                     </div>
                   </div>
@@ -4176,6 +4176,17 @@ function buttonFilterGiro () {
   giroFilterTrans = $('#input_filtertransgiro').val()
   reinitTabel()
 }
+
+// Filter tersimpan per user (public/js/user-filter.js, tabel DBUSERFILTER): pilihan terakhir
+// dipulihkan saat script dibaca (sebelum tabel pertama dimuat); disimpan saat klik Terapkan.
+UserFilter.restore('#modalFilterGiro', function (v, changed) {
+  if (v.input_filtertransgiro !== undefined) { giroFilterTrans = v.input_filtertransgiro; }
+  // samakan isi select dengan filter yang benar-benar berlaku
+  $('#input_filtertransgiro').val(giroFilterTrans);
+  // data awal halaman bisa saja masih memakai filter default (mis. dikirim server),
+  // jadi muat ulang sekali lewat Terapkan kalau filter tersimpan beda dari default.
+  if (changed) { UserFilter.afterReady(function () { buttonFilterGiro(); }); }
+}, { resetUnsaved: true });
 function giroFilterRows (rows) {
   if (!giroFilterTrans) { return rows }
   return (rows || []).filter(function (r) { return giroPickCI(r, 'TipeTransHd') === giroFilterTrans })
@@ -7148,8 +7159,8 @@ function buttonAddPickDPH (nobukti, kodecust , namacust , dibayar, valas , kurs)
   document.getElementById("AddAddKodeCustomer").value = kodecust
   document.getElementById("AddAddNamaCustomer").value = namacust
   document.getElementById("AddAddValas").value = valas
-  document.getElementById("AddAddJumlah").value = parseFloat(dibayar).toFixed(2)
-  document.getElementById("AddAddJumlahGiro").value = parseFloat(dibayar).toFixed(2)
+  document.getElementById("AddAddJumlah").value = (Number(dibayar) || 0).toFixed(2)
+  document.getElementById("AddAddJumlahGiro").value = (Number(dibayar) || 0).toFixed(2)
   document.getElementById("AddAddKurs").value = parseFloat(kurs).toFixed(2)
   // document.getElementById("input_add_nobukti").value = simbol
 

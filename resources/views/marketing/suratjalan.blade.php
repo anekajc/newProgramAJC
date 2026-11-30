@@ -634,7 +634,7 @@
               <div class="rt-footer-buttons">
                 <button type="button" class="rt-btn rt-btn-ghost" data-dismiss="modal"
                   onclick="$('#modalFilterTabel1').modal('hide')">Batal</button>
-                <button type="button" class="rt-btn rt-btn-primary" onclick="buttonFilterTabel('tabel'); $('#modalFilterTabel1').modal('hide');">Terapkan</button>
+                <button type="button" class="rt-btn rt-btn-primary" onclick="UserFilter.save('#modalFilterTabel1'); buttonFilterTabel('tabel'); $('#modalFilterTabel1').modal('hide');">Terapkan</button>
               </div>
             </div>
 
@@ -718,7 +718,7 @@
               <div class="rt-footer-buttons">
                 <button type="button" class="rt-btn rt-btn-ghost" data-dismiss="modal"
                   onclick="$('#modalFilterTabel2').modal('hide')">Batal</button>
-                <button type="button" class="rt-btn rt-btn-primary" onclick="buttonFilterTabel('tabel2'); $('#modalFilterTabel2').modal('hide');">Terapkan</button>
+                <button type="button" class="rt-btn rt-btn-primary" onclick="UserFilter.save('#modalFilterTabel2'); buttonFilterTabel('tabel2'); $('#modalFilterTabel2').modal('hide');">Terapkan</button>
               </div>
             </div>
 
@@ -805,7 +805,7 @@
               <div class="rt-footer-buttons">
                 <button type="button" class="rt-btn rt-btn-ghost" data-dismiss="modal"
                   onclick="$('#modalFilterSPB').modal('hide')">Batal</button>
-                <button type="button" class="rt-btn rt-btn-primary" onclick="buttonFilterSPB(); $('#modalFilterSPB').modal('hide');">Terapkan</button>
+                <button type="button" class="rt-btn rt-btn-primary" onclick="UserFilter.save('#modalFilterSPB'); buttonFilterSPB(); $('#modalFilterSPB').modal('hide');">Terapkan</button>
               </div>
             </div>
 
@@ -3771,6 +3771,26 @@ function buttonFilterTabel (key) {
   sjUpdateFilterBadgeTabel(key)
 }
 
+// Filter tersimpan per user (public/js/user-filter.js, tabel DBUSERFILTER): pilihan terakhir
+// dipulihkan saat script dibaca (sebelum tabel pertama dimuat); disimpan saat klik Terapkan.
+UserFilter.restore('#modalFilterTabel2', function (v, changed) {
+  if (v.input_filterprioritas2 !== undefined) { sjPageState.tabel2.prioritas = v.input_filterprioritas2; }
+  sjUpdateFilterBadgeTabel('tabel2');
+  // data awal halaman bisa saja masih memakai filter default (mis. dikirim server),
+  // jadi muat ulang sekali lewat Terapkan kalau filter tersimpan beda dari default.
+  if (changed) { UserFilter.afterReady(function () { buttonFilterTabel('tabel2'); }); }
+}, { resetUnsaved: true });
+
+// Filter tersimpan per user (public/js/user-filter.js, tabel DBUSERFILTER): pilihan terakhir
+// dipulihkan saat script dibaca (sebelum tabel pertama dimuat); disimpan saat klik Terapkan.
+UserFilter.restore('#modalFilterTabel1', function (v, changed) {
+  if (v.input_filterprioritas1 !== undefined) { sjPageState.tabel.prioritas = v.input_filterprioritas1; }
+  sjUpdateFilterBadgeTabel('tabel');
+  // data awal halaman bisa saja masih memakai filter default (mis. dikirim server),
+  // jadi muat ulang sekali lewat Terapkan kalau filter tersimpan beda dari default.
+  if (changed) { UserFilter.afterReady(function () { buttonFilterTabel('tabel'); }); }
+}, { resetUnsaved: true });
+
 function reinitTabel6() {
   try {
     if ($.fn.DataTable.isDataTable('#tabel6')) { $('#tabel6').DataTable().destroy(); }
@@ -4366,6 +4386,15 @@ function buttonFilterSPB () {
   loadAll()
   sjUpdateFilterBadgeSPB()
 }
+
+// Filter tersimpan per user (public/js/user-filter.js, tabel DBUSERFILTER): pilihan terakhir
+// dipulihkan saat script dibaca (sebelum tabel pertama dimuat); disimpan saat klik Terapkan.
+UserFilter.restore('#modalFilterSPB', function (v, changed) {
+  sjUpdateFilterBadgeSPB();
+  // data awal halaman bisa saja masih memakai filter default (mis. dikirim server),
+  // jadi muat ulang sekali lewat Terapkan kalau filter tersimpan beda dari default.
+  if (changed) { UserFilter.afterReady(function () { buttonFilterSPB(); }); }
+}, { resetUnsaved: true });
 
 function onChangePeriodeSPB () {
   let tglawal = $('#input_tanggalawal_spb').val()

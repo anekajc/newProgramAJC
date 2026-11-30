@@ -226,7 +226,7 @@
           <div class="rt-footer-buttons">
             <button type="button" class="rt-btn rt-btn-ghost" data-dismiss="modal"
               onclick="$('#modalFilterKN').modal('hide')">Batal</button>
-            <button type="button" class="rt-btn rt-btn-primary" onclick="buttonFilterKN(); $('#modalFilterKN').modal('hide');">Terapkan</button>
+            <button type="button" class="rt-btn rt-btn-primary" onclick="UserFilter.save('#modalFilterKN'); buttonFilterKN(); $('#modalFilterKN').modal('hide');">Terapkan</button>
           </div>
         </div>
 
@@ -1609,6 +1609,15 @@ function buttonFilterKN () {
     error: function (err) { console.log(err); alertify.warning('Terjadi kesalahan silahkan refresh browser') }
   })
 }
+
+// Filter tersimpan per user (public/js/user-filter.js, tabel DBUSERFILTER): pilihan terakhir
+// dipulihkan saat script dibaca (sebelum tabel pertama dimuat); disimpan saat klik Terapkan.
+UserFilter.restore('#modalFilterKN', function (v, changed) {
+  knUpdateFilterBadge();
+  // data awal halaman bisa saja masih memakai filter default (mis. dikirim server),
+  // jadi muat ulang sekali lewat Terapkan kalau filter tersimpan beda dari default.
+  if (changed) { UserFilter.afterReady(function () { buttonFilterKN(); }); }
+}, { resetUnsaved: true });
 
 function onChangePeriodeKN () {
   let tglawal = $('#input_tanggalawal_kn').val()

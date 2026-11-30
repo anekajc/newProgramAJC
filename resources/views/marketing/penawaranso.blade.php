@@ -1065,7 +1065,7 @@ td input[type="checkbox"] {
                           <div class="rt-footer-buttons">
                             <button type="button" class="rt-btn rt-btn-ghost" data-dismiss="modal"
                               onclick="$('#modalFilterPSO').modal('hide')">Batal</button>
-                            <button type="button" class="rt-btn rt-btn-primary" onclick="buttonFilterPSO(); $('#modalFilterPSO').modal('hide');">Terapkan</button>
+                            <button type="button" class="rt-btn rt-btn-primary" onclick="UserFilter.save('#modalFilterPSO'); buttonFilterPSO(); $('#modalFilterPSO').modal('hide');">Terapkan</button>
                           </div>
                         </div>
 
@@ -6491,6 +6491,15 @@ function buttonFilterPSO () {
   loadAll();
   psoUpdateFilterBadgePSO();
 }
+
+// Filter tersimpan per user (public/js/user-filter.js, tabel DBUSERFILTER): pilihan terakhir
+// dipulihkan saat script dibaca (sebelum tabel pertama dimuat); disimpan saat klik Terapkan.
+UserFilter.restore('#modalFilterPSO', function (v, changed) {
+  psoUpdateFilterBadgePSO();
+  // data awal halaman bisa saja masih memakai filter default (mis. dikirim server),
+  // jadi muat ulang sekali lewat Terapkan kalau filter tersimpan beda dari default.
+  if (changed) { UserFilter.afterReady(function () { buttonFilterPSO(); }); }
+}, { resetUnsaved: true });
 
 function loadAll () {
   psoSetupSekali();
