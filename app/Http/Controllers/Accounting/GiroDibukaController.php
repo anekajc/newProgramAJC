@@ -114,8 +114,8 @@ Order by A.Nobukti
       $tglawal = $req->tglawal;
       $tglakhir = $req->tglakhir;
     } else {
-      $tglawal = \Carbon\Carbon::now()->year((int) $periode->tahun)->month((int) $periode->bulan)->startOfMonth()->format('Y-m-d');
-      $tglakhir = \Carbon\Carbon::now()->year((int) $periode->tahun)->month((int) $periode->bulan)->endOfMonth()->format('Y-m-d');
+      $tglawal = date('Y-m-01', mktime(0, 0, 0, (int) $periode->bulan, 1, (int) $periode->tahun));
+      $tglakhir = date('Y-m-t', mktime(0, 0, 0, (int) $periode->bulan, 1, (int) $periode->tahun));
     }
 
     $tempOutstanding = DB::connection("SML")->select("

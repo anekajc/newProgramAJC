@@ -798,8 +798,8 @@ class AmortisasiController extends Controller
             'periode' => $periode,
             'akses' => $akses,
             'devisi' => $devisi,
-            'tglAwal' => Carbon::today()->startOfMonth()->format('Y-m-d'),
-            'tglAkhir' => Carbon::today()->format('Y-m-d'),
+            'tglAwal' => date('Y-m-01', mktime(0, 0, 0, (int) $periode->bulan, 1, (int) $periode->tahun)),
+            'tglAkhir' => date('Y-m-t', mktime(0, 0, 0, (int) $periode->bulan, 1, (int) $periode->tahun)),
         ]);
     }
 

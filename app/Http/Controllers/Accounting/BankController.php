@@ -73,7 +73,7 @@ Order by A.Nobukti
     $menul0 = app('App\Http\Controllers\NewMenuController')->getMenuL0(5);
 
     $date1 = date('Y-m-01', mktime(0, 0, 0, $periode->bulan, 1, $periode->tahun));
-    $date2 = date('Y-m-d');
+    $date2 = date('Y-m-t', mktime(0, 0, 0, $periode->bulan, 1, $periode->tahun));
 
     $tempOutstanding = $this->fetchList($date1, $date2);
 
@@ -280,7 +280,7 @@ Order by A.Nobukti
     $date2 = $req->input('date2');
     if (!$date1 || !$date2) {
         $date1 = date('Y-m-01', mktime(0, 0, 0, $periode->bulan, 1, $periode->tahun));
-        $date2 = date('Y-m-d');
+        $date2 = date('Y-m-t', mktime(0, 0, 0, $periode->bulan, 1, $periode->tahun));
     }
 
     return ["tempOutstanding" => $this->fetchList($date1, $date2)];

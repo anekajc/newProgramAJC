@@ -1686,7 +1686,8 @@ function amIsiTabelPerkiraan (sumber, daftar, kecuali) {
   let kecualiKunci = String(kecuali || '').trim().toLowerCase()
 
   if (sumber === amPerkiraanSumber && kecualiKunci === amPerkiraanKecuali && $.fn.DataTable.isDataTable('#tabel_perkiraan')) {
-    $('#tabel_perkiraan').DataTable().search('').draw()
+    // Buka ulang: hapus pencarian dan urutan hasil klik header sebelumnya, kembali ke urutan server
+    $('#tabel_perkiraan').DataTable().search('').order([]).draw()
     return $('#tabel_perkiraan').DataTable().rows().count()
   }
 
@@ -1708,7 +1709,8 @@ function amIsiTabelPerkiraan (sumber, daftar, kecuali) {
     amPerkiraanSumber = null
     return 0
   }
-  pickerKasInit('tabel_perkiraan', { order: [[0, 'asc']] })
+  // order: [] = tanpa urutan awal (header tidak ditandai); urutan baris = urutan dari server (order by Perkiraan)
+  pickerKasInit('tabel_perkiraan', { order: [] })
   amPerkiraanSumber = sumber
   amPerkiraanKecuali = kecualiKunci
   return jumlah
