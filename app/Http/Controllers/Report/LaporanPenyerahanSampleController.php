@@ -1,8 +1,9 @@
 <?php
 
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Report;
 
+use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Traits\AksesTrait;
@@ -17,7 +18,7 @@ class LaporanPenyerahanSampleController extends Controller {
     if ($akses['userLoggedOut']) { return redirect('/'); }
 
     if ($akses['akses']->Access) {
-      return view('reportpenyerahansample' , [
+      return view('report.reportpenyerahansample' , [
         "akses" => $akses
       ]);
     } else {

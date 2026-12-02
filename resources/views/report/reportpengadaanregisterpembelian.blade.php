@@ -401,8 +401,13 @@
         }
 
         function applyModalFilter() {
-            globalReportMode = $("#modalReport").val();
-            DetOrRekap = Number(globalReportMode);
+            // #modalReport (Detail/Rekap) sedang di-comment-out di markup modal. Tanpa guard ini
+            // .val() = undefined -> Number(undefined) = NaN -> server menerima inputDetOrRekap=NaN
+            // dan $res tidak pernah terisi. Kalau dropdown-nya tidak ada, pertahankan mode sekarang.
+            if ($("#modalReport").length) {
+                globalReportMode = $("#modalReport").val();
+                DetOrRekap = Number(globalReportMode);
+            }
             globalPPN = $("#modalPPN").val();
             globalPjasa = $("#modalPjasa").val();
             globalTipebayar = $("#modalTipe").val();

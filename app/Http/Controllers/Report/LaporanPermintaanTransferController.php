@@ -1,8 +1,9 @@
 <?php
 
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Report;
 
+use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Traits\AksesTrait;
@@ -17,7 +18,7 @@ class LaporanPermintaanTransferController extends Controller {
     if ($akses['userLoggedOut']) { return redirect('/'); }
 
     if ($akses['akses']->Access) {
-      return view('reportpermintaantransfer' , [
+      return view('report.reportpermintaantransfer' , [
         "akses" => $akses
       ]);
     } else {
