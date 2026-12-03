@@ -31,7 +31,11 @@ class ProduksiPemakaianBahanController extends Controller
   // vwOutSPK_Pakai = Qnt SPK vs Qnt yang sudah diserahkan lewat BP (DBPenyerahanBhnDET), jadi
   // QntSisa > 0 = masih outstanding. Satuan diambil dari DBBARANG sesuai NOSAT baris itu
   // (NOSAT 0 -- baris manual/hasil ledak-BOM yang NoSat-nya belum diisi -- dianggap satuan 1).
-  // Seluruh hasil dikirim sekaligus (tabel di blade client-side, pola sama dengan mastergiro).
+  // KODEBRG/NAMABRG yang ditampilkan adalah Barang Jadi SPK (DBSPKJD), bukan Bahan Baku baris ini --
+  // SPK kini dibatasi 1 Barang Jadi per NoBukti (lihat produksispk), jadi join ini tidak ambigu.
+  // Baris tetap diurutkan per NoBukti supaya baris-baris Bahan Baku milik SPK yang sama tetap
+  // berdekatan ("terkelompok") di tabel. Seluruh hasil dikirim sekaligus (tabel di blade
+  // client-side, pola sama dengan mastergiro).
   public function loadOutstanding() {
     // Query dari senior. Parameter aplikasi lama :0 (pPotong) dan :1 (pProses) diisi 0 dan 0 --
     // SPK reguler (bukan potong, bukan proses), sama dengan nilai yang disimpan sp_SPKJD dari
@@ -40,12 +44,14 @@ class ProduksiPemakaianBahanController extends Controller
     // saja) -- baris Bahan Baku yang dibuat halaman SPK menyimpan NoSat 0, yang di query asli
     // jatuh ke Sat2 (kosong/"0").
     return DB::connection('SML')->select(
-      "SELECT A.NOBUKTI, B.TANGGAL, A.URUT, A.KODEBRG, Br.NAMABRG, A.NOSAT,
+      "SELECT A.NOBUKTI, B.TANGGAL, A.URUT, J.KodeBrg AS KODEBRG, BrJD.NAMABRG AS NAMABRG, A.NOSAT,
               CASE WHEN A.NoSat IN (0, 1) THEN Br.Sat1 ELSE Br.Sat2 END AS Satuan,
               A.QntSPK, A.QntPakai, A.QntSisa, B.pBJ
        FROM vwOutSPK_Pakai A
        LEFT OUTER JOIN DBSPK B ON B.NOBUKTI = A.NoBukti
        LEFT OUTER JOIN DBBARANG Br ON Br.KODEBRG = A.KodeBrg
+       LEFT OUTER JOIN DBSPKJD J ON J.NOBUKTI = A.NoBukti
+       LEFT OUTER JOIN DBBARANG BrJD ON BrJD.KODEBRG = J.KodeBrg
        WHERE A.QntSisa > 0
          AND B.pPotong = 0
          AND B.pProses = 0 AND ISNULL(A.QntPakai, 0) = 0 AND YEAR(B.TANGGAL) > 2022

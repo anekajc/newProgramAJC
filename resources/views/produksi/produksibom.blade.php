@@ -1,4 +1,4 @@
-@extends('newmasterTest')
+﻿@extends('newmasterTest')
 @section('buttons')
 
 @endsection
@@ -371,7 +371,7 @@
                 <th style="padding: 4px 12px;" scope="col">Nama Barang</th>
               </tr>
             </thead>
-            <tbody id="tabel_data" class="text-left"></tbody>
+            <tbody id="tabel_data" class="text-left"></tbody> 
           </table>
 
           <div id="pbPager" class="pb-pager"></div>
@@ -404,14 +404,18 @@
 
       <div class="card">
         <div class="pb-card-inner">
-          <div class="pb-panel-title">Daftar Proses</div>
+          {{-- SEMUA proses master (DBPRoses) ditampilkan di sini dari cache pbBundle (tidak
+               request server lagi) -- kolom Status menandai mana yang sudah punya isi, klik
+               baris mana saja langsung lanjut ke panel Detail BOM di bawah.
+               Lihat pbPilihProses()/pbRenderDaftarProses(). --}}
+          <div class="pb-panel-title">Daftar Proses untuk BOM: <span class="pb-sub" id="pbJudulBom">-</span></div>
           <div style="overflow-x:auto;">
             <table class="pb-sub-table">
               <thead>
                 <tr>
-                  <th>Urut</th>
                   <th>Kode Proses</th>
                   <th>Nama Proses</th>
+                  <th>Status</th>
                 </tr>
               </thead>
               <tbody id="tabel_data_proses">
@@ -424,7 +428,10 @@
 
       <div class="card">
         <div class="pb-card-inner">
-          <div class="pb-panel-title">Detail BOM: <span class="pb-sub" id="pbJudulBom">-</span></div>
+          <div class="pb-panel-title" style="display:flex; align-items:center; justify-content:space-between;">
+            <span>Detail BOM: <span class="pb-sub" id="pbJudulPrs">-</span></span>
+            <button type="button" class="btn btn-sm btn-chip-biru" onclick="pbDetMainTambahBaris()">Tambah Detail</button>
+          </div>
           <div style="overflow-x:auto;">
             <table class="pb-sub-table">
               <thead>
@@ -435,10 +442,11 @@
                   <th>Numerator</th>
                   <th>Denominator</th>
                   <th>Loss Ratio</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="tabel_data_detail">
-                <tr><td colspan="6" class="text-center text-muted">Pilih BOM di atas</td></tr>
+                <tr><td colspan="7" class="text-center text-muted">Pilih Kode Proses di atas</td></tr>
               </tbody>
             </table>
           </div>
@@ -451,6 +459,45 @@
 
 </div>
 
+{{-- Picker Kode Barang untuk Detail BOM inline di panel utama -- instance SENDIRI, terpisah
+     dari #formKodeBarangDetail milik modalProduksiBOM.blade.php (modal Tambah/Edit BOM lama
+     itu sengaja dibiarkan ada tapi TIDAK dipakai lagi di sini, lihat pbDetMain*() di bawah).
+     Struktur & cara init sama persis (DataTable serverSide lewat produksibomlistkodebarang). --}}
+<div class="modal fade" id="formPilihBarangDetail" tabindex="-1" role="dialog" aria-labelledby="formPilihBarangDetailLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="formPilihBarangDetailLabel">Kode Barang</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="container-fluid mt-2">
+          <div class="row">
+            <div class="col-12">
+              <input type="text" class="form-control" id="input_cari_pilihbarangdetail" placeholder="Ketik Kode/Nama Barang lalu Enter&hellip; (kosongkan untuk Barang Jadi/WIP)">
+            </div>
+          </div>
+        </div>
+        <div class="container-fluid mt-4">
+          <div class="row">
+            <div class="col-12" style="overflow:auto; margin-top:-30px;">
+              <table id="tabel_pilihbarangdetail" class="data-table">
+                <thead><tr><th style="padding: 4px 12px;" scope="col">Kode</th><th style="padding: 4px 12px;" scope="col">Nama</th></tr></thead>
+                <tbody id="tabel_data_pilihbarangdetail" class="text-left"><tr><td>-</td><td>-</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-lg btn-batal-add" data-dismiss="modal">Batal</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 @endsection
 @include('produksi.modalProduksiBOM')
 
@@ -459,14 +506,15 @@
 <script src="{!! URL::asset('js/master-list.js') !!}?v={{ @filemtime(base_path('public/js/master-list.js')) ?: '1' }}"></script>
 <script src="{!! URL::asset('js/picker-kas.js') !!}?v={{ @filemtime(base_path('public/js/picker-kas.js')) ?: '1' }}"></script>
 
-{{-- Modal pemilih Kode Proses/Kode Barang (modalProduksiBOM.blade.php) disamakan persis
-     dengan modal pemilih menu Kas/SO/PO -- class picker-kas dipasang dari sini (bukan di
-     markup modalnya), pola sama dengan so.blade.php/purchaseOrder.blade.php, lihat
-     public/css/picker-kas.css. --}}
+{{-- Modal pemilih Kode Barang (punya sendiri, #formPilihBarangDetail di atas -- #formKodeProses/
+     #formKodeBarangDetail punya modalProduksiBOM.blade.php sudah tidak dipakai lagi dari
+     halaman ini, lihat catatan di pbDetMain*()) disamakan persis dengan modal pemilih menu
+     Kas/SO/PO -- class picker-kas dipasang dari sini (bukan di markup modalnya), pola sama
+     dengan so.blade.php/purchaseOrder.blade.php, lihat public/css/picker-kas.css. --}}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-  jQuery('#formKodeProses, #formKodeBarangDetail').addClass('picker-kas')
-  jQuery('#formKodeProses .modal-footer .btn, #formKodeBarangDetail .modal-footer .btn').filter(function () {
+  jQuery('#formPilihBarangDetail').addClass('picker-kas')
+  jQuery('#formPilihBarangDetail .modal-footer .btn').filter(function () {
     return jQuery.trim(jQuery(this).text()) === 'Batal'
   }).addClass('picker-kas-batal')
 })
@@ -528,6 +576,16 @@ function formatAngkaKetik (el) {
 let pbKodeBarangAktif = null
 let pbKodeBomAktif = null
 let pbKodePrsAktif = null
+let pbKodePrsSudah = false // Status proses yang lagi dipilih -- dipakai pbDetMainSimpanBaris() biar tidak refetch Daftar Proses tiap simpan kalau flag-nya memang tidak berubah
+let pbDetMainRows = []        // cache hasil load Detail BOM untuk proses yang sedang aktif
+let pbDetMainEditState = null // null | 'new' | <urut> -- baris mana (kalau ada) yang lagi inline-edit
+
+// Seluruh data panel kanan (Daftar BOM + status Proses + Detail BOM) untuk SATU Barang yang
+// sedang dipilih, ditarik sekali lewat produksibombundle (pbMuatBundle()) -- klik baris BOM
+// atau Proses sesudahnya MURNI filter array di memori (pbHitungProsesFlagged()/
+// pbHitungDetail()), tidak request lagi ke server. Lihat komentar lengkap di
+// ProduksiBomController::bomBundle(). null sebelum ada Barang yang dipilih.
+let pbBundle = null
 
 // Tabel kiri (#tabel): server-side karena DBBARANG grup BJ/WIP bisa belasan ribu baris.
 // Hanya 3 kolom (Actions, Kode Barang, Nama Barang) -- di bawah ambang MasterList.kolom()
@@ -555,9 +613,10 @@ function loadAll () {
       {
         data: null, orderable: false, searchable: false, className: 'text-center',
         render: function (data, type, row) {
+          let namaEsc = String(row.NamaBrg || '').replace(/'/g, "\\'").replace(/"/g, '&quot;')
           return `
             <div class="action-buttons-wrap">
-              <button title="Tambah" class="btn-action-sm btn-action-primary" type="button" onclick="buttonAdd('${row.KodeBrg}')"><i class="bi bi-plus"></i></button>
+              <button title="Tambah" class="btn-action-sm btn-action-primary" type="button" onclick="buttonAdd('${row.KodeBrg}', '${namaEsc}')"><i class="bi bi-plus"></i></button>
             </div>
           `;
         }
@@ -724,213 +783,500 @@ $(document).on('click', '#tabel tbody tr', function (e) {
   pbPilihBarang(data.KodeBrg, data.NamaBrg);
 });
 
+// Panel kanan sekarang SEPENUHNYA inline (tidak ada lagi modal Tambah/Edit BOM) -- klik baris
+// Barang (kiri) -> klik baris Kode BOM -> klik baris Kode Proses -> Tambah/Edit Detail BOM
+// langsung di tabel, semuanya di halaman ini. modalProduksiBOM.blade.php (dan #formAddBOM di
+// dalamnya) sengaja DIBIARKAN ADA tapi TIDAK PERNAH dibuka lagi dari halaman ini -- fungsi di
+// sana (pbModalPilihProses, pbDetTambahBaris, dst.) sudah tidak dipanggil dari sini sama
+// sekali, makanya semua fungsi/variabel baru di bawah pakai nama beda (pbDetMain*, dst.) biar
+// tidak tabrakan sama punya modal itu yang scriptnya tetap ikut ter-load.
 function pbPilihBarang (kodebrg, namabrg) {
   pbKodeBarangAktif = kodebrg
   pbKodeBomAktif = null
+  pbKodePrsAktif = null
+  pbKodePrsSudah = false
+  pbDetMainEditState = null
 
   document.getElementById('pbJudulBarang').textContent = kodebrg + ' - ' + namabrg
   document.getElementById('pbJudulBom').textContent = '-'
+  document.getElementById('pbJudulPrs').textContent = '-'
   document.getElementById('tabel_data_proses').innerHTML = '<tr><td colspan="3" class="text-center text-muted">Pilih BOM di atas</td></tr>'
-  document.getElementById('tabel_data_detail').innerHTML = '<tr><td colspan="7" class="text-center text-muted">Pilih BOM di atas</td></tr>'
+  document.getElementById('tabel_data_detail').innerHTML = '<tr><td colspan="7" class="text-center text-muted">Pilih Kode Proses di atas</td></tr>'
 
+  pbMuatBundle(kodebrg)
+}
+
+// Ditarik SEKALI per Barang (pbPilihBarang()) lewat produksibombundle -- isi pbBundle dipakai
+// pbRenderDaftarBom()/pbHitungProsesFlagged()/pbHitungDetail() supaya klik baris BOM/Proses
+// sesudahnya tidak perlu request lagi (lihat komentar lengkap di pbBundle di atas dan
+// ProduksiBomController::bomBundle()). autoPilihKodeBom/autoPilihKodePrs/autoTambah
+// (opsional, diteruskan ke pbRenderDaftarBom) -- dipakai buttonAdd()/pbBomHapus()/
+// pbDetMainSimpanBaris()/pbDetMainHapusBaris() supaya seleksi yang sedang aktif tetap
+// disorot sesudah data dimuat ulang.
+function pbMuatBundle (kodebrg, autoPilihKodeBom, autoPilihKodePrs, autoTambah) {
   $.ajax({
-    url: "{!! url('produksibomlistbom') !!}",
+    url: "{!! url('produksibombundle') !!}",
     type: "get",
     data: { kodebrg },
     success: function (res) {
-      let rowTable = ''
-      res.forEach((item) => {
-        rowTable += `
-          <tr class="pb-pilih-bom" data-kodebom="${item.KodeBOM}" onclick="pbPilihBom('${item.KodeBOM}', this)">
-            <td>${item.KodeBOM}</td>
-            <td class="text-center">${Number(item.IsDefault) ? '<i class="bi bi-check2 text-success"></i>' : ''}</td>
-            <td class="text-center">
-              <button title="Edit" class="btn-action-sm btn-action-success" type="button" onclick="event.stopPropagation(); buttonEditBom('${item.KodeBOM}', ${Number(item.IsDefault)})"><i class="bi bi-pen"></i></button>
-            </td>
-          </tr>
-        `
-      });
-      if (!res.length) {
-        rowTable = '<tr><td colspan="3" class="text-center text-muted">Belum ada BOM untuk barang ini</td></tr>'
-      }
-      document.getElementById('tabel_data_bom').innerHTML = rowTable
+      pbBundle = res
+      pbRenderDaftarBom(kodebrg, autoPilihKodeBom, autoPilihKodePrs, autoTambah)
     },
     error: function () {
-      alertify.error('Gagal memuat daftar BOM')
+      alertify.error('Gagal memuat data BOM')
     }
   });
 }
 
-function pbPilihBom (kodebom, tr) {
+// Render tabel "Daftar BOM" dari cache pbBundle (tidak request ke server) -- dipanggil
+// sesudah pbMuatBundle() selesai, atau langsung sesudah pbBundle di-update manual
+// (pbBomSetDefault()) tanpa perlu refetch sama sekali.
+function pbRenderDaftarBom (kodebrg, autoPilihKodeBom, autoPilihKodePrs, autoTambah) {
+  let boms = (pbBundle && pbBundle.boms) || []
+  let rowTable = ''
+  boms.forEach((item) => {
+    rowTable += `
+      <tr class="pb-pilih-bom" data-kodebom="${item.KodeBOM}" onclick="pbPilihBom('${item.KodeBOM}', this)">
+        <td>${item.KodeBOM}</td>
+        <td class="text-center">
+          <input type="checkbox" onclick="event.stopPropagation()" onchange="pbBomSetDefault('${item.KodeBOM}', this.checked)" ${Number(item.IsDefault) ? 'checked' : ''}>
+        </td>
+        <td class="text-center">
+          <button title="Hapus" class="btn-action-sm btn-action-danger" type="button" onclick="event.stopPropagation(); pbBomHapus('${item.KodeBOM}', '${kodebrg}')"><i class="bi bi-trash"></i></button>
+        </td>
+      </tr>
+    `
+  });
+  if (!boms.length) {
+    rowTable = '<tr><td colspan="3" class="text-center text-muted">Belum ada BOM untuk barang ini</td></tr>'
+  }
+  document.getElementById('tabel_data_bom').innerHTML = rowTable
+
+  if (autoPilihKodeBom) {
+    let tr = document.querySelector('#tabel_data_bom tr[data-kodebom="' + autoPilihKodeBom + '"]')
+    if (tr) { pbPilihBom(autoPilihKodeBom, tr, autoPilihKodePrs, autoTambah) }
+  }
+}
+
+// Checkbox Default -- UPDATE langsung (ProduksiBomController::setDefault()). Baris lain tidak
+// perlu dirender ulang (browser sudah mengubah checked-nya sendiri sebelum onchange ini
+// jalan) -- cache pbBundle.boms cukup di-update manual di sini biar tetap sinkron kalau
+// nanti ada refetch/render ulang lain yang bergantung padanya (mis. pbBomHapus()).
+function pbBomSetDefault (kodebom, checked) {
+  if (pbBundle && pbBundle.boms) {
+    let item = pbBundle.boms.find(function (b) { return b.KodeBOM === kodebom })
+    if (item) { item.IsDefault = checked ? 1 : 0 }
+  }
+
+  $.ajax({
+    url: "{!! url('produksibomsetdefault') !!}",
+    type: "post",
+    data: {
+      _token: $('#_token').val(),
+      kodebom: kodebom,
+      isdefault: checked ? 1 : 0,
+    },
+    error: function () {
+      alertify.error('Gagal menyimpan Default')
+    }
+  });
+}
+
+// Hapus Kode BOM -- CASCADE: hapus semua DBBOMDET + DBBOMProses baris KodeBOM ini, baru
+// header DBBOM-nya sendiri (ProduksiBomController::hapusBom(), satu transaksi). Dikonfirmasi
+// dulu lewat alertify.confirm karena tidak bisa dibatalkan. Bundle ditarik ulang sesudahnya
+// (strukturnya berubah -- BOM + proses + detail-nya hilang), tidak cukup di-patch di client.
+function pbBomHapus (kodebom, kodebrg) {
+  alertify.confirm('Hapus BOM', 'Apakah yakin ingin menghapus Kode BOM "' + kodebom + '" beserta seluruh proses dan detailnya? Tindakan ini tidak bisa dibatalkan.',
+    function () {
+      $.ajax({
+        url: "{!! url('produksibomhapusbom') !!}",
+        type: "post",
+        data: {
+          _token: $('#_token').val(),
+          kodebom: kodebom,
+        },
+        success: function () {
+          alertify.success('Kode BOM berhasil dihapus')
+          if (pbKodeBomAktif === kodebom) {
+            pbKodeBomAktif = null
+            pbKodePrsAktif = null
+            pbKodePrsSudah = false
+            document.getElementById('pbJudulBom').textContent = '-'
+            document.getElementById('pbJudulPrs').textContent = '-'
+            document.getElementById('tabel_data_proses').innerHTML = '<tr><td colspan="3" class="text-center text-muted">Pilih BOM di atas</td></tr>'
+            document.getElementById('tabel_data_detail').innerHTML = '<tr><td colspan="7" class="text-center text-muted">Pilih Kode Proses di atas</td></tr>'
+          }
+          pbMuatBundle(kodebrg)
+        },
+        error: function () {
+          alertify.error('Gagal menghapus Kode BOM')
+        }
+      });
+    },
+    function () {
+      alertify.error('Gagal menghapus Kode BOM')
+    }
+  );
+}
+
+function pbPilihBom (kodebom, tr, autoPilihKodePrs, autoTambah) {
   pbKodeBomAktif = kodebom
   pbKodePrsAktif = null
+  pbKodePrsSudah = false
+  pbDetMainEditState = null
 
   $('#tabel_data_bom tr').removeClass('pb-row-selected')
   if (tr) { $(tr).addClass('pb-row-selected') }
 
   document.getElementById('pbJudulBom').textContent = kodebom
-  document.getElementById('tabel_data_detail').innerHTML = '<tr><td colspan="7" class="text-center text-muted">Pilih proses di atas</td></tr>'
+  document.getElementById('pbJudulPrs').textContent = '-'
+  document.getElementById('tabel_data_detail').innerHTML = '<tr><td colspan="7" class="text-center text-muted">Pilih Kode Proses di atas</td></tr>'
 
-  $.ajax({
-    url: "{!! url('produksibomlistproses') !!}",
-    type: "get",
-    data: { kodebom },
-    success: function (res) {
-      let rowTable = ''
-      res.forEach((item) => {
-        rowTable +=
-        `
-          <tr class="pb-pilih-proses" onclick="pbPilihProses('${kodebom}', '${item.KodePrs}', this)">
-            <td>${item.Urut}</td>
-            <td>${item.KodePrs}</td>
-            <td>${item.Keterangan}</td>
-          </tr>
-        `
-      });
-      if (!res.length) {
-        rowTable = '<tr><td colspan="3" class="text-center text-muted">Belum ada proses</td></tr>'
-      }
-      document.getElementById('tabel_data_proses').innerHTML = rowTable
-    },
-    error: function () {
-      alertify.error('Gagal memuat daftar proses')
-    }
-  });
+  pbRenderDaftarProses(kodebom, autoPilihKodePrs, autoTambah)
 }
 
-// Detail BOM (DBBOMDET) difilter KodeBOM + KodePrs (satu baris Daftar Proses), bukan
-// seluruh BOM sekaligus -- lihat query dari senior.
-function pbPilihProses (kodebom, kodeprs, tr) {
+// Gabungkan pbBundle.prosesMaster (SEMUA proses master DBPRoses, bukan cuma yang sudah
+// dipakai BOM ini) dengan pbBundle.prosesUsed (baris DBBOMProses, lintas BOM) jadi satu array
+// Sudah/Belum untuk SATU KodeBOM -- murni di memori, gantinya produksibomlistprosesflagged
+// yang dulu di-request tiap klik baris BOM.
+function pbHitungProsesFlagged (kodebom) {
+  if (!pbBundle) { return [] }
+  let urutMap = {}
+  pbBundle.prosesUsed.forEach(function (u) {
+    if (u.KodeBOM === kodebom) { urutMap[u.KodePrs] = u.Urut }
+  })
+  return pbBundle.prosesMaster.map(function (p) {
+    let sudah = Object.prototype.hasOwnProperty.call(urutMap, p.KodePrs)
+    return { KodePrs: p.KodePrs, Keterangan: p.Keterangan, Sudah: sudah ? 1 : 0, Urut: sudah ? urutMap[p.KodePrs] : null }
+  })
+}
+
+// SEMUA proses master ditampilkan di sini (bukan cuma yang sudah dipakai BOM ini) -- kolom
+// Status menandai mana yang sudah punya isi. Klik baris mana saja (sudah/belum) langsung
+// lanjut ke Detail BOM -- baris yang belum pernah dipakai baru benar-benar dibuat di
+// DBBOMProses saat Detail BOM pertamanya disimpan (lihat ProduksiBomController::spBOM()).
+// Render dari cache pbBundle (pbHitungProsesFlagged()), tidak request ke server.
+// autoPilihKodePrs/autoTambah (opsional) -- dipakai pbDetMainSimpanBaris() (preserve seleksi
+// sesudah Status proses berubah).
+function pbRenderDaftarProses (kodebom, autoPilihKodePrs, autoTambah) {
+  let res = pbHitungProsesFlagged(kodebom)
+  let rowTable = ''
+  res.forEach((item) => {
+    let sudah = Number(item.Sudah)
+    let namaEsc = String(item.Keterangan ?? '').replace(/'/g, "\\'").replace(/"/g, '&quot;')
+    rowTable += `
+      <tr class="pb-pilih-proses" data-kodeprs="${item.KodePrs}" onclick="pbPilihProses('${kodebom}', '${item.KodePrs}', '${namaEsc}', this, ${sudah})">
+        <td>${item.KodePrs}</td>
+        <td>${item.Keterangan ?? ''}</td>
+        <td class="text-center"><span class="sp-badge ${sudah ? 'is-active' : 'is-inactive'}">${sudah ? 'Sudah' : 'Belum'}</span></td>
+      </tr>
+    `
+  });
+  if (!res.length) {
+    rowTable = '<tr><td colspan="3" class="text-center text-muted">Tidak ada data Kode Proses</td></tr>'
+  }
+  document.getElementById('tabel_data_proses').innerHTML = rowTable
+
+  if (autoPilihKodePrs) {
+    let tr = document.querySelector('#tabel_data_proses tr[data-kodeprs="' + autoPilihKodePrs + '"]')
+    if (tr) {
+      let item = res.find(function (r) { return r.KodePrs === autoPilihKodePrs })
+      pbPilihProses(kodebom, autoPilihKodePrs, item ? item.Keterangan : autoPilihKodePrs, tr, item ? Number(item.Sudah) : false)
+      if (autoTambah) { pbDetMainTambahBaris() }
+    }
+  }
+}
+
+function pbPilihProses (kodebom, kodeprs, nama, tr, sudah) {
   pbKodePrsAktif = kodeprs
+  pbKodePrsSudah = !!sudah
+  pbDetMainEditState = null
 
   $('#tabel_data_proses tr').removeClass('pb-row-selected')
   if (tr) { $(tr).addClass('pb-row-selected') }
 
+  document.getElementById('pbJudulPrs').textContent = kodeprs + ' - ' + (nama || '')
+
+  pbRenderDetailMain(kodebom, kodeprs)
+}
+
+// Detail BOM -- Tambah dan Edit INLINE langsung di baris tabel #tabel_data_detail (tidak ada
+// modal sama sekali). Hanya SATU baris yang bisa inline-edit sekaligus (pbDetMainEditState),
+// makanya input inline-nya pakai id tetap (input_detmain_inline_*), tidak perlu id unik per
+// baris. Render dari cache pbBundle.detail, tidak request ke server.
+function pbRenderDetailMain (kodebom, kodeprs) {
+  pbDetMainEditState = null
+  pbDetMainRows = ((pbBundle && pbBundle.detail) || []).filter(function (d) {
+    return d.KodeBOM === kodebom && d.KodePrs === kodeprs
+  })
+  pbDetMainRenderRows()
+}
+
+function pbDetMainRenderRows () {
+  let rowTable = ''
+
+  pbDetMainRows.forEach((item) => {
+    if (pbDetMainEditState !== null && pbDetMainEditState !== 'new' && pbDetMainEditState == item.Urut) {
+      rowTable += pbDetMainBarisInlineHtml(item)
+      return
+    }
+
+    let namaEsc = String(item.NAMABRG ?? item.KodeBrg ?? '').replace(/'/g, "\\'").replace(/"/g, '&quot;')
+    rowTable += `
+      <tr>
+        <td>${item.KodeBrg ?? ''}</td>
+        <td>${item.NAMABRG ?? ''}</td>
+        <td>${item.SAT1 ?? ''}</td>
+        <td>${formatAngka(Number(item.Numerator ?? 0).toFixed(2))}</td>
+        <td>${formatAngka(Number(item.Denominator ?? 0).toFixed(2))}</td>
+        <td>${formatAngka(Number(item.LossRatio ?? 0).toFixed(2))}</td>
+        <td class="text-center">
+          <button class="btn-action-sm btn-action-success" type="button" onclick="pbDetMainEditBaris(${item.Urut})"><i class="bi bi-pen"></i></button>
+          <button class="btn-action-sm btn-action-danger" type="button" onclick="pbDetMainHapusBaris(${item.Urut}, '${namaEsc}')"><i class="bi bi-trash"></i></button>
+        </td>
+      </tr>
+    `
+  })
+
+  if (pbDetMainEditState === 'new') {
+    rowTable += pbDetMainBarisInlineHtml(null)
+  }
+
+  if (!rowTable) {
+    rowTable = '<tr><td colspan="7" class="text-center text-muted">Belum ada detail</td></tr>'
+  }
+
+  document.getElementById('tabel_data_detail').innerHTML = rowTable
+}
+
+// item=null -> baris baru (Tambah, Choice='I'); item terisi -> baris sedang diedit di tempat
+// (Choice='U'), nilai lama jadi isi awal input. Kode Barang readonly + tombol cari (picker
+// SENDIRI #formPilihBarangDetail, bukan punya modal lama) supaya nama/satuan ikut terisi
+// otomatis.
+function pbDetMainBarisInlineHtml (item) {
+  let kodebrg = item ? item.KodeBrg : ''
+  let namabrg = item ? (item.NAMABRG ?? '') : ''
+  let sat = item ? (item.SAT1 ?? '') : ''
+  let numerator = formatAngka(Number(item ? (item.Numerator ?? 0) : 0).toFixed(2))
+  let denominator = formatAngka(Number(item ? (item.Denominator ?? 0) : 0).toFixed(2))
+  let lossratio = formatAngka(Number(item ? (item.LossRatio ?? 0) : 0).toFixed(2))
+  let urutArg = item ? item.Urut : "'new'"
+
+  return `
+    <tr>
+      <td>
+        <div class="input-group input-group-sm">
+          <input type="text" class="form-control" id="input_detmain_inline_kodebrg" value="${kodebrg}" readonly>
+          <div class="input-group-append">
+            <button type="button" class="btn btn-chip-biru btn-select" onclick="buttonKodeBarangDetailMain($('#input_detmain_inline_kodebrg').val())" title="Cari Kode Barang"><i class="bi bi-search"></i></button>
+          </div>
+        </div>
+      </td>
+      <td><input type="text" class="form-control form-control-sm" id="input_detmain_inline_namabrg" value="${namabrg}" disabled></td>
+      <td><input type="text" class="form-control form-control-sm" id="input_detmain_inline_sat" value="${sat}" disabled></td>
+      <td><input type="text" inputmode="decimal" class="form-control form-control-sm" id="input_detmain_inline_numerator" value="${numerator}" oninput="formatAngkaKetik(this)" onblur="formatAngkaInput(this)"></td>
+      <td><input type="text" inputmode="decimal" class="form-control form-control-sm" id="input_detmain_inline_denominator" value="${denominator}" oninput="formatAngkaKetik(this)" onblur="formatAngkaInput(this)"></td>
+      <td><input type="text" inputmode="decimal" class="form-control form-control-sm" id="input_detmain_inline_lossratio" value="${lossratio}" oninput="formatAngkaKetik(this)" onblur="formatAngkaInput(this)"></td>
+      <td class="text-center">
+        <button class="btn-action-sm btn-action-primary" type="button" onclick="pbDetMainSimpanBaris(${urutArg})" title="Simpan"><i class="bi bi-check2"></i></button>
+        <button class="btn-action-sm btn-action-danger" type="button" onclick="pbDetMainBatalInline()" title="Batal"><i class="bi bi-x"></i></button>
+      </td>
+    </tr>
+  `
+}
+
+function pbDetMainTambahBaris () {
+  if (!pbKodePrsAktif) {
+    alertify.warning('Klik salah satu baris di Daftar Proses terlebih dahulu')
+    return
+  }
+  pbDetMainEditState = 'new'
+  pbDetMainRenderRows()
+}
+
+function pbDetMainEditBaris (urut) {
+  pbDetMainEditState = urut
+  pbDetMainRenderRows()
+}
+
+function pbDetMainBatalInline () {
+  pbDetMainEditState = null
+  pbDetMainRenderRows()
+}
+
+// Simpan Tambah/Edit Detail BOM inline -- sp_BOM Choice='I' (urut 'new') atau Choice='U'
+// (urut terisi). Lihat ProduksiBomController::spBOM(): untuk Choice='I', kalau KodePrs ini
+// belum pernah dipakai BOM ini (Status masih "Belum"), baris DBBOMProses-nya dibuat dulu di
+// server sebelum exec sp_bom.
+function pbDetMainSimpanBaris (urut) {
+  if (!pbKodePrsAktif) {
+    alertify.warning('Klik salah satu baris di Daftar Proses terlebih dahulu')
+    return
+  }
+
+  let kodebrg = $('#input_detmain_inline_kodebrg').val()
+  if (!kodebrg) {
+    alertify.warning('Pilih Kode Barang terlebih dahulu')
+    return
+  }
+
+  let choice = (urut === 'new') ? 'I' : 'U'
+  let kodeprsAktif = pbKodePrsAktif
+  let kodebomAktif = pbKodeBomAktif
+
   $.ajax({
-    url: "{!! url('produksibomlistdetail') !!}",
-    type: "get",
-    data: { kodebom, kodeprs },
-    success: function (res) {
-      let rowTable = ''
-      res.forEach((item) => {
-        rowTable += `
-          <tr>
-            <td>${item.KodeBrg ?? ''}</td>
-            <td>${item.NAMABRG ?? ''}</td>
-            <td>${item.SAT1 ?? ''}</td>
-            <td>${formatAngka(Number(item.Numerator ?? 0).toFixed(2))}</td>
-            <td>${formatAngka(Number(item.Denominator ?? 0).toFixed(2))}</td>
-            <td>${formatAngka(Number(item.LossRatio ?? 0).toFixed(2))}</td>
-          </tr>
-        `
-      });
-      if (!res.length) {
-        rowTable = '<tr><td colspan="7" class="text-center text-muted">Belum ada detail</td></tr>'
-      }
-      document.getElementById('tabel_data_detail').innerHTML = rowTable
+    url: "{!! url('produksibomspbom') !!}",
+    type: "post",
+    data: {
+      _token: $('#_token').val(),
+      choice: choice,
+      kodebom: kodebomAktif,
+      kodeprs: kodeprsAktif,
+      urut: choice === 'U' ? urut : '',
+      kodebrg: kodebrg,
+      numerator: unformatAngka($('#input_detmain_inline_numerator').val()),
+      denominator: unformatAngka($('#input_detmain_inline_denominator').val()),
+      lossratio: unformatAngka($('#input_detmain_inline_lossratio').val()),
+    },
+    success: function () {
+      alertify.success(choice === 'U' ? 'Detail BOM berhasil diubah' : 'Detail BOM berhasil ditambahkan')
+      if (choice === 'I' && !pbKodePrsSudah) { pbKodePrsSudah = true }
+      // Detail/status Proses baru saja berubah di server -- bundle ditarik ulang (kodebrg aktif
+      // tetap sama), BOM+Proses yang lagi dipilih disorot lagi lewat autoPilih* supaya user
+      // tidak perlu klik ulang dari atas.
+      pbMuatBundle(pbKodeBarangAktif, kodebomAktif, kodeprsAktif)
     },
     error: function () {
-      alertify.error('Gagal memuat detail BOM')
+      alertify.error('Gagal menyimpan Detail BOM')
     }
   });
 }
 
-// Tambah BOM -- dipicu tombol "+" di kolom Actions tabel kiri, langsung bawa KodeBrg baris
-// yang diklik (row.KodeBrg lewat render() di loadAll()) -- TIDAK lagi butuh baris itu
-// diklik/dipilih dulu (pbKodeBarangAktif cuma dipakai panel kanan lewat pbPilihBarang(),
-// klik baris dan klik tombol Tambah ini dua aksi independen sekarang). Kode BOM dihitung
-// server (produksibomnextkodebom), pola <KodeBrg>-NN, NN = NoUrut terbesar yang sudah
-// dipakai barang ini di DBBOM + 1 (lihat ProduksiBomController::nextKodeBom()).
-function buttonAdd (kodebrg) {
-  if (!kodebrg) { return }
+function pbDetMainHapusBaris (urut, namabrg) {
+  alertify.confirm('Hapus Detail BOM', 'Apakah yakin ingin menghapus "' + namabrg + '" dari BOM ini?',
+    function () {
+      let kodebomAktif = pbKodeBomAktif
+      let kodeprsAktif = pbKodePrsAktif
 
-  $('.showhide').hide();
+      $.ajax({
+        url: "{!! url('produksibomspbom') !!}",
+        type: "post",
+        data: {
+          _token: $('#_token').val(),
+          choice: 'D',
+          kodebom: kodebomAktif,
+          kodeprs: kodeprsAktif,
+          urut: urut,
+        },
+        success: function () {
+          alertify.success('Detail BOM berhasil dihapus')
+          pbMuatBundle(pbKodeBarangAktif, kodebomAktif, kodeprsAktif)
+        },
+        error: function () {
+          alertify.error('Gagal menghapus Detail BOM')
+        }
+      });
+    },
+    function () {
+      alertify.error('Gagal menghapus Detail BOM')
+    }
+  );
+}
+
+// Picker Kode Barang punya #tabel_detail inline -- instance SENDIRI (#formPilihBarangDetail,
+// didefinisikan di markup atas), terpisah dari #formKodeBarangDetail milik
+// modalProduksiBOM.blade.php supaya tidak tergantung sama sekali pada modal yang sudah tidak
+// dipakai itu.
+let tabelKodeBarangMainDT = null
+
+function buttonKodeBarangDetailMain (initialFilter) {
+  document.getElementById('input_cari_pilihbarangdetail').value = initialFilter || ''
+
+  if (!tabelKodeBarangMainDT) {
+    document.getElementById('tabel_data_pilihbarangdetail').innerHTML = ''
+    tabelKodeBarangMainDT = $('#tabel_pilihbarangdetail').DataTable({
+      serverSide: true,
+      processing: true,
+      searching: true,
+      ordering: false,
+      dom: 'ltip',
+      ajax: {
+        url: "{!! url('produksibomlistkodebarang') !!}",
+        type: 'GET',
+      },
+      columns: [
+        { data: 'KODEBRG' },
+        { data: 'NAMABRG' },
+      ],
+      lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+      pageLength: 10,
+      language: {
+        lengthMenu: 'Tampilkan _MENU_',
+        emptyTable: 'Tidak ada data',
+        zeroRecords: 'Tidak ada data yang cocok dengan pencarian',
+        processing: 'Memuat...'
+      },
+      createdRow: function (row, data) {
+        $(row).addClass('pick-row').on('click', function () {
+          document.getElementById('input_detmain_inline_kodebrg').value = data.KODEBRG
+          document.getElementById('input_detmain_inline_namabrg').value = data.NAMABRG
+          $('#formPilihBarangDetail').modal('hide')
+        })
+      }
+    })
+  }
+
+  tabelKodeBarangMainDT.search(initialFilter || '').draw()
+  $('#formPilihBarangDetail').modal('show')
+}
+
+$(document).on('keyup', '#input_cari_pilihbarangdetail', function (e) {
+  if (e.key === 'Enter' && tabelKodeBarangMainDT) {
+    tabelKodeBarangMainDT.search($(this).val()).draw()
+  }
+});
+
+// Tambah BOM -- dipicu tombol "+" di kolom Actions tabel kiri, langsung bawa KodeBrg+NamaBrg
+// baris yang diklik (lewat render() di loadAll()) -- TIDAK butuh baris itu diklik/dipilih
+// dulu. Kode BOM dihitung DAN langsung di-INSERT ke DBBOM oleh server
+// (produksibomnextkodebom, lihat ProduksiBomController::nextKodeBom()), pola <KodeBrg>-NN.
+// TIDAK ADA MODAL lagi -- barang ini langsung ditampilkan di panel kanan (persis seperti klik
+// barisnya di tabel kiri) lalu Kode BOM yang baru dibuat langsung disorot/dipilih, supaya user
+// tinggal pilih Kode Proses untuk mulai isi Detail BOM.
+function buttonAdd (kodebrg, namabrg) {
+  if (!kodebrg) { return }
 
   $.ajax({
     url: "{!! url('produksibomnextkodebom') !!}",
     type: "get",
     data: { kodebrg: kodebrg },
     success: function (res) {
-      document.getElementById('formAddBOMTitle').textContent = 'Tambah BOM'
-      document.getElementById('input_BOM_kodeBOM').value = res.kodebom
-      document.getElementById('input_BOM_noUrut').value = res.urut
-      document.getElementById('input_BOM_default').checked = false
-      document.getElementById('tabel_data_proses_modal').innerHTML = '<tr><td colspan="3" class="text-center text-muted">Belum ada proses</td></tr>'
-      document.getElementById('tabel_data_detailbom').innerHTML = '<tr><td colspan="8" class="text-center text-muted">Belum ada detail</td></tr>'
-      $('#formAddBOM').modal('show')
+      alertify.success('Kode BOM ' + res.kodebom + ' dibuat')
+
+      if (kodebrg !== pbKodeBarangAktif) {
+        $('#tabel tbody tr').removeClass('pb-row-selected')
+        pbPilihBarang(kodebrg, namabrg)
+      }
+
+      pbMuatBundle(kodebrg, res.kodebom)
     },
     error: function () {
-      alertify.error('Gagal menghitung Kode BOM')
+      alertify.error('Gagal membuat Kode BOM baru')
     }
   });
-}
-
-// Edit BOM -- dipicu tombol Edit di baris "Daftar BOM" (tabel_data_bom). Kode BOM sudah
-// ada (tidak dihitung ulang lewat produksibomnextkodebom), NoUrut diambil dari 2 digit
-// terakhir KodeBOM-nya sendiri (pola <KodeBrg>-NN, sama seperti dibentuk di buttonAdd()).
-// Modal yang dibuka SAMA dengan Tambah (#formAddBOM) -- isi grid Daftar Proses & Detail
-// BOM di dalamnya langsung dimuat ulang dari KodeBOM ini (pbRefreshTabelProses()/
-// pbRefreshTabelDetailBom(), keduanya di modalProduksiBOM.blade.php).
-function buttonEditBom (kodebom, isdefault) {
-  $('.showhide').hide();
-
-  document.getElementById('formAddBOMTitle').textContent = 'BOM'
-  document.getElementById('input_BOM_kodeBOM').value = kodebom
-  document.getElementById('input_BOM_noUrut').value = kodebom.split('-').pop()
-  document.getElementById('input_BOM_default').checked = !!Number(isdefault)
-
-  $('#formAddBOM').modal('show')
-  pbRefreshTabelProses()
-  pbRefreshTabelDetailBom()
-}
-
-// Tombol "+" di panel "Daftar Proses" halaman utama (bukan dari dalam modal) -- buka
-// #formAddBOM (modal yang sama dengan Edit BOM) lalu langsung sorot baris KodePrs yang
-// barusan diklik di sini dan buka sub-form "Tambah Detail BOM"-nya, supaya user tidak perlu
-// klik ulang baris yang sama di dalam modal. Lihat pbRefreshTabelProses(autoPilihKodePrs)
-// dan buttonDetailBom() di modalProduksiBOM.blade.php.
-function buttonTambahDetail (kodebom, kodeprs) {
-  $('.showhide').hide();
-
-  document.getElementById('formAddBOMTitle').textContent = 'BOM'
-  document.getElementById('input_BOM_kodeBOM').value = kodebom
-  document.getElementById('input_BOM_noUrut').value = kodebom.split('-').pop()
-  document.getElementById('input_BOM_default').checked = false
-
-  $('#formAddBOM').modal('show')
-  pbRefreshTabelProses(kodeprs)
-  // Detail BOM grid difilter ke proses ini lewat pbModalPilihProses(kodeprs) yang dipanggil
-  // di dalam pbRefreshTabelProses()'s autoPilihKodePrs branch -- tidak perlu dipanggil
-  // terpisah di sini (kalau dipanggil tanpa kodeprs juga, bisa balapan dengan hasil yang
-  // difilter dan menimpanya dengan tampilan lintas proses).
 }
 
 function buttonEdit (kodebrg) {
   alertify.message('Koreksi BOM belum tersedia')
 }
 
-// Placeholder -- tombol Hapus proses/Edit-Hapus detail di panel "Daftar Proses"/"Detail
-// BOM" halaman utama. Belum ada aksinya, menyusul.
-function buttonEditProses (kodebom, kodeprs) {
-  alertify.message('Edit Proses belum tersedia')
-}
-
-function buttonDeleteProses (kodebom, kodeprs) {
-  alertify.message('Hapus Proses belum tersedia')
-}
-
-// buttonEditDetailBom()/buttonHapusDetailBom() (Edit/Hapus Detail BOM, sp_BOM Choice='U'/'D')
-// didefinisikan di modalProduksiBOM.blade.php -- dipanggil langsung dari tombol pen/trash di
-// panel "Detail BOM" halaman utama ini (lihat pbPilihProses() di atas).
-
-// Dipanggil modalProduksiBOM.blade.php setelah Tambah/Edit/Hapus Detail BOM berhasil, supaya
-// panel "Detail BOM" halaman utama ini (kalau sedang menampilkan KodeBOM+KodePrs yang sama)
-// ikut ter-refresh, bukan cuma grid Detail BOM di dalam modal.
-function pbRefreshDetailJikaAktif () {
-  if (pbKodeBomAktif && pbKodePrsAktif) {
-    pbPilihProses(pbKodeBomAktif, pbKodePrsAktif)
-  }
-}
+// Shim kompatibilitas -- modalProduksiBOM.blade.php (sengaja dibiarkan ada tapi tidak pernah
+// dibuka lagi dari halaman ini, lihat catatan di atas pbPilihBarang()) masih memanggil nama
+// ini di akhir pbDetSimpanBaris()/buttonHapusDetailBom() miliknya sendiri. Jalur itu memang
+// tidak tersentuh selama #formAddBOM tidak pernah dibuka, tapi fungsi ini tetap didefinisikan
+// di sini sebagai jaring pengaman supaya tidak ReferenceError kalau suatu saat tersentuh.
+function pbRefreshDetailJikaAktif () {}
 
 function submitPrint (kodebrg) {
   alertify.message('Cetak BOM belum tersedia')

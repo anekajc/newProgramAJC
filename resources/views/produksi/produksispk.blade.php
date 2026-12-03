@@ -68,10 +68,14 @@
 
 <!-- Modal Tambah SPK -- header (DBSPK) dibuat implisit lewat Simpan Barang Jadi pertama
      (sp_SPKJD Choice='I'), BUKAN tombol "simpan header" terpisah -- lihat
-     ProduksiSPKController::spSPKJD()/spSPK(). Kode Mesin dikirim ke sp_SPKJD (DBSPK.KodeMSN)
-     saat Barang Jadi disimpan -- header cuma di-insert sekali, jadi mesin yang diganti SETELAH
-     Barang Jadi pertama disimpan tidak ikut tersimpan. Kolom "No. Beli"/"No SPK Asal" belum
-     punya input di form ini (NoBeli/UrutBeli dikirim kosong/0). -->
+     ProduksiSPKController::spSPKJD()/spSPK(). Kode Mesin/Mesin dihapus dulu dari form ini (dan
+     dari tabel Daftar SPK, SPK_KOLOM) -- @KodeMsn dikirim kosong ke sp_SPKJD sampai field ini
+     diaktifkan lagi. Kolom "No. Beli"/"No SPK Asal" belum punya input di form ini (NoBeli/
+     UrutBeli dikirim kosong/0). Barang Jadi dibatasi MAKSIMAL 1 baris per SPK -- TIDAK ADA lagi
+     grid + tombol Tambah terpisah, form Barang Jadi SELALU terbuka langsung di bawah
+     WIP/BJ/No. Bukti/Tanggal dan dobel fungsi sebagai tampilan satu-satunya baris itu (kosong
+     = belum ada, terisi = sudah ada -- lihat spkRefreshBJ()/spkBJIsiForm()/
+     spkBJKosongkanForm()). -->
 
 <div class="modal fade" id="formAddSPK" tabindex="-1" role="dialog" aria-labelledby="formAddSPKLabel" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-centered" role="document">
@@ -85,8 +89,8 @@
       <div class="modal-body">
 
         <div class="container-fluid">
-          {{-- Satu baris: WIP/BJ dan No. Urut lebar tetap (isinya pendek), 4 kolom lain membagi sisa
-               lebar (No. Bukti dan Kode Mesin sedikit lebih lebar karena isinya lebih panjang). --}}
+          {{-- Satu baris: WIP/BJ dan No. Urut lebar tetap (isinya pendek), Tanggal membagi sisa
+               lebar. Kode Mesin/Mesin dihapus dulu dari form ini (lihat catatan di atas). --}}
           <div class="row">
             <div class="col-md-auto" style="width:105px;">
               <label>WIP/BJ</label>
@@ -105,59 +109,48 @@
               <label>Tanggal</label>
               <input type="date" class="form-control" id="input_spk_tanggal">
             </div>
-            <div class="col-md" style="flex:1.4 1 0;">
-              <label>Kode Mesin</label>
-              {{-- <select> biasa (cuma 3 baris di DBMesin), diisi spkIsiMesin() dari
-                   produksispklistmesin. Dikirim sebagai @KodeMsn ke sp_SPKJD (spkBJSimpan()). --}}
-              <select class="form-control" id="input_spk_kodemesin" onchange="spkPilihMesin()"></select>
-            </div>
-            <div class="col-md">
-              <label>Mesin</label>
-              <input type="text" class="form-control" id="input_spk_mesin" disabled>
-            </div>
           </div>
         </div>
 
         <hr>
 
-        <div class="container-fluid">
-          <div class="row align-items-center">
-            <div class="col-6"><strong>Barang Jadi</strong></div>
-            <div class="col-6 text-right spk-aksi">
-              <button type="button" class="btn btn-sm btn-chip-biru" onclick="spkBJTambah()">Tambah</button>
-            </div>
-          </div>
-        </div>
-        <div class="container-fluid mt-2">
-          <table class="pb-sub-table" style="width:100%;">
-            <thead>
-              <tr><th>Kode Barang Jadi</th><th>Nama Barang Jadi</th><th>QTY</th><th>Sat</th><th>BOM</th><th class="spk-aksi">Actions</th></tr>
-            </thead>
-            <tbody id="tabel_data_spkbj"><tr><td colspan="6" class="text-center text-muted">Belum ada Barang Jadi</td></tr></tbody>
-          </table>
-        </div>
-
-        {{-- Kode Barang (Barang Jadi) dipilih DULU lewat picker (spkPilihBarangJadi()), baru Kode
-             BOM milik barang itu (spkPilihBOM() -- difilter per barang). Satuan ikut dari barang.
-             KodeBOM dikirim ke sp_SPKJD (DBSPKJD.kodeBOM) dan dipakai SP untuk mengisi Bahan Baku
-             otomatis dari DBBOMDET -- lihat ProduksiSPKController::spSPKJD(). Saat Edit baris
-             (spkBJEdit()) kedua tombol cari dimatikan: sp_SPKJD Choice='U' tidak mengubah
-             KodeBOM dan tidak menghitung ulang Bahan Baku. --}}
-        <div id="spkBJForm" class="container-fluid mt-3" style="display:none; border:1px solid #e5e7eb; border-radius:8px; padding:12px;">
+        {{-- Kode Barang (Barang Jadi) dipilih DULU lewat picker (spkPilihBarangJadi()). Kode BOM
+             milik barang itu lalu dihitung otomatis (spkPilihBarangJadiSet()): barang dengan
+             cuma 1 BOM langsung terisi (tombol Cari Kode BOM dimatikan, tidak ada yang perlu
+             dipilih) DAN langsung di-spkBJSimpan() OTOMATIS begitu itu; barang dengan 2 BOM atau
+             lebih baru tombolnya aktif, user memilih sendiri lewat picker (spkPilihBOM()/
+             spkPilihBOMSet()) -- begitu dipilih, itu JUGA langsung spkBJSimpan() otomatis (lihat
+             komentar di spkPilihBOMSet()). Ini "sementara": kalau user akhirnya klik Batal
+             (bukan Simpan) sebelum menutup modal, DBSPK/DBSPKJD/Bahan Baku yang sudah
+             ke-auto-simpan ini DIHAPUS lagi (spkBatalTambah()) -- jadi dari sisi user terasa
+             seperti belum benar-benar tersimpan sampai Simpan di bawah (sesudah Bahan Baku)
+             benar-benar diklik. Satuan ikut dari barang. KodeBOM dikirim ke sp_SPKJD
+             (DBSPKJD.kodeBOM) dan dipakai SP untuk mengisi Bahan Baku otomatis dari DBBOMDET --
+             lihat ProduksiSPKController::spSPKJD(). Form ini SELALU terbuka (tidak ada tombol
+             Tambah terpisah) dan dobel fungsi sebagai tampilan baris Barang Jadi yang sudah ada
+             -- spkRefreshBJ() (dipanggil begitu modal 'shown') mengisinya otomatis kalau SPK ini
+             sudah punya satu (spkBJIsiForm(), kedua tombol cari ikut dimatikan: sp_SPKJD
+             Choice='U' tidak mengubah KodeBOM dan tidak menghitung ulang Bahan Baku, cuma
+             Quantity yang bisa diedit), atau mengosongkannya kalau belum (spkBJKosongkanForm()).
+             Tombol Hapus cuma muncul kalau baris ini sudah benar-benar tersimpan (ada Urut).
+             Tombol Simpan utama-nya SENDIRI ada di bawah, sesudah Bahan Baku (satu tombol untuk
+             seluruh modal, bukan lagi per Barang Jadi) dan dimatikan sampai Kode Barang dipilih
+             (spkToggleSimpanUtama()). --}}
+        <div id="spkBJForm" class="container-fluid mt-2">
           <input type="hidden" id="input_spkbj_urut" value="" />
           <div class="row">
             <div class="col-md-3">
               <label>Kode Barang</label>
               <div class="input-group">
                 <input type="text" class="form-control" id="input_spkbj_kodebrg" readonly placeholder="Pilih Barang Jadi">
-                <div class="input-group-append"><button type="button" class="btn btn-chip-biru btn-select" id="btn_spkbj_barang" onclick="spkPilihBarangJadi()" title="Cari Kode Barang"><i class="bi bi-search"></i></button></div>
+                <div class="input-group-append spk-aksi"><button type="button" class="btn btn-chip-biru btn-select" id="btn_spkbj_barang" onclick="spkPilihBarangJadi()" title="Cari Kode Barang"><i class="bi bi-search"></i></button></div>
               </div>
             </div>
             <div class="col-md-3">
               <label>Kode BOM</label>
               <div class="input-group">
                 <input type="text" class="form-control" id="input_spkbj_kodebom" readonly placeholder="Pilih Kode Barang dulu">
-                <div class="input-group-append"><button type="button" class="btn btn-chip-biru btn-select" id="btn_spkbj_bom" onclick="spkPilihBOM()" title="Cari Kode BOM"><i class="bi bi-search"></i></button></div>
+                <div class="input-group-append spk-aksi"><button type="button" class="btn btn-chip-biru btn-select" id="btn_spkbj_bom" onclick="spkPilihBOM()" title="Cari Kode BOM"><i class="bi bi-search"></i></button></div>
               </div>
             </div>
             <div class="col-md-2">
@@ -169,9 +162,8 @@
               <input type="text" class="form-control" id="input_spkbj_satuan" disabled>
             </div>
           </div>
-          <div class="text-right mt-2">
-            <button type="button" class="btn btn-sm btn-danger" onclick="spkBJTutup()">Batal</button>
-            <button type="button" class="btn btn-sm btn-chip-biru" onclick="spkBJSimpan()">Simpan</button>
+          <div class="text-right mt-2 spk-aksi">
+            <button type="button" id="btn_spkbj_hapus" class="btn btn-sm btn-danger" style="display:none;" onclick="spkBJHapusAktif()">Hapus</button>
           </div>
         </div>
 
@@ -229,6 +221,18 @@
           </div>
         </div>
 
+        {{-- Simpan di sini cuma memanggil spkBJSimpan() (Barang Jadi + QTY terbaru) -- Bahan
+             Baku masih punya Simpan sendiri per baris di atas, sudah tersimpan duluan begitu
+             diklik. Dimatikan sampai Kode Barang dipilih (spkToggleSimpanUtama(), lihat
+             spkBJIsiForm()/spkBJKosongkanForm()/spkPilihBarangJadiSet()). Batal (di sisi kiri)
+             menghapus SELURUH draft (SPK+Barang Jadi+Bahan Baku) yang sudah ke-auto-simpan kalau
+             ini masih sesi Tambah baru (spkTambahBaru) -- lihat spkBatalTambah(). --}}
+        <hr>
+        <div class="container-fluid text-right spk-aksi">
+          <button type="button" class="btn btn-sm btn-danger" onclick="spkBatalTambah()">Batal</button>
+          <button type="button" id="btn_spk_simpan_utama" class="btn btn-sm btn-chip-biru" disabled onclick="spkBJSimpan()">Simpan</button>
+        </div>
+
       </div>
     </div>
   </div>
@@ -280,16 +284,13 @@
         <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
       </div>
       <div class="modal-body">
-        <div class="container-fluid mt-2">
-          <div class="row">
-            <div class="col-12">
-              <input type="text" class="form-control" id="input_cari_barangjadi" placeholder="Ketik Kode/Nama Barang lalu Enter&hellip;">
-            </div>
-          </div>
-        </div>
+        {{-- Kotak cari BAWAAN DataTables (dom default -- bukan dom:'ltip'), kecil & di pojok
+             kanan atas kaya picker lain (picker-kas.css men-skin .dataTables_filter) --
+             searchDelay menunda ajax sampai jeda 400ms, jadi tidak nembak request tiap ketikan
+             walau sekarang pakai kotak bawaan. --}}
         <div class="container-fluid mt-4">
           <div class="row">
-            <div class="col-12" style="overflow:auto; margin-top:-30px;">
+            <div class="col-12" style="overflow:auto;">
               <table id="tabel_barangjadi" class="data-table">
                 <thead><tr><th style="padding: 4px 12px;" scope="col">Kode</th><th style="padding: 4px 12px;" scope="col">Nama</th><th style="padding: 4px 12px;" scope="col">Sat</th></tr></thead>
                 <tbody id="tabel_data_barangjadi" class="text-left"><tr><td>-</td><td>-</td><td>-</td></tr></tbody>
@@ -342,16 +343,13 @@
         <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
       </div>
       <div class="modal-body">
-        <div class="container-fluid mt-2">
-          <div class="row">
-            <div class="col-12">
-              <input type="text" class="form-control" id="input_cari_bahanbaku" placeholder="Ketik Kode/Nama Barang lalu Enter&hellip; (kosongkan untuk Bahan Baku/Pembantu)">
-            </div>
-          </div>
-        </div>
+        {{-- Kotak cari BAWAAN DataTables, kecil & pojok kanan atas kaya picker lain -- kosong =
+             Bahan Baku/Pembantu (KODEGRP WIP/BB/BP), diisi = cari seluruh DBBARANG, lihat
+             ProduksiBomController::listKodeBarang(). searchDelay 400ms supaya tidak nembak
+             request tiap ketikan. --}}
         <div class="container-fluid mt-4">
           <div class="row">
-            <div class="col-12" style="overflow:auto; margin-top:-30px;">
+            <div class="col-12" style="overflow:auto;">
               <table id="tabel_bahanbaku" class="data-table">
                 <thead><tr><th style="padding: 4px 12px;" scope="col">Kode</th><th style="padding: 4px 12px;" scope="col">Nama</th></tr></thead>
                 <tbody id="tabel_data_bahanbaku" class="text-left"><tr><td>-</td><td>-</td></tr></tbody>
@@ -395,10 +393,12 @@
   .pb-sub-table tbody tr:last-child td { border-bottom: none; }
 
   /* Mode Detail (modal #formAddSPK dibuka hanya-baca lewat buttonDetail()) -- semua yang
-     bertanda .spk-aksi (tombol Tambah, kolom Actions) dan form input Barang Jadi/Bahan Baku
-     disembunyikan, sisanya sama persis dengan tampilan Koreksi. */
+     bertanda .spk-aksi (tombol cari/Hapus/Simpan, tombol Tambah Bahan Baku, kolom Actions)
+     disembunyikan. #spkBJForm TETAP tampil (dobel fungsi sebagai tampilan Barang Jadi, tidak
+     ada grid terpisah lagi -- lihat catatan di atasnya) tapi nilainya hanya-baca; #spkDetForm
+     (Bahan Baku, masih dibuka lewat tombol Tambah/Edit) tetap disembunyikan sepenuhnya seperti
+     sebelumnya. */
   #formAddSPK.spk-lihat .spk-aksi,
-  #formAddSPK.spk-lihat #spkBJForm,
   #formAddSPK.spk-lihat #spkDetForm {
     display: none !important;
   }
@@ -418,8 +418,6 @@
 const SPK_KOLOM = [
   ['NOBUKTI',  'No. Bukti',  1, 'varchar', 0, 0],
   ['TANGGAL',  'Tanggal',    1, 'date',    0, 0],
-  ['KodeMsn',  'Kode Mesin', 1, 'varchar', 0, 0],
-  ['Ket',      'Mesin',      1, 'varchar', 0, 0],
   ['IsOtorisasi1', 'Oto',     1, 'varchar', 0, 0],
   ['OtoUser1', 'User Oto',   1, 'varchar', 0, 0],
   ['TglOto1',  'Tgl Oto',    1, 'date',    0, 0],
@@ -464,8 +462,6 @@ function loadAll () {
       }
       return `<div class="action-buttons-wrap">${aksi}</div>`;
     }, {
-      KodeMsn: { defaultContent: '-' },
-      Ket: { defaultContent: '-' },
       IsOtorisasi1: {
         render: function (data) {
           return Number(data) === 1
@@ -587,10 +583,15 @@ function formatAngkaKetik (el) {
 // ===================== Tambah SPK =====================
 
 let spkNoBuktiAktif = null
+// true selama sesi Tambah SPK baru (buttonAdd()) -- false untuk Koreksi/Detail (spkBukaModal(),
+// SPK yang dibuka itu sudah benar-benar ada sebelum modal ini dibuka, bukan draft). Dipakai
+// spkBatalTambah() buat menentukan apakah Batal perlu ikut menghapus DBSPK/DBSPKJD yang sudah
+// ke-auto-simpan atau cuma menutup modal saja.
+let spkTambahBaru = false
 
-// Mode modal Tambah SPK -- dipakai ulang buat Koreksi (buttonEdit()). Di mode edit WIP/BJ,
-// Tanggal dan Kode Mesin dikunci: sp_SPKJD cuma insert header sekali (Choice='I'), tidak ada
-// Choice untuk mengubah header, jadi perubahan ketiganya tidak akan tersimpan.
+// Mode modal Tambah SPK -- dipakai ulang buat Koreksi (buttonEdit()). Di mode edit WIP/BJ dan
+// Tanggal dikunci: sp_SPKJD cuma insert header sekali (Choice='I'), tidak ada Choice untuk
+// mengubah header, jadi perubahan keduanya tidak akan tersimpan.
 // lihat (opsional) -- mode Detail: modal yang SAMA dibuka hanya-baca (judul "Detail SPK", semua
 // tombol Tambah/Edit/Hapus dan kolom Actions disembunyikan lewat class .spk-lihat + .spk-aksi).
 function spkSetModeEdit (isEdit, lihat) {
@@ -598,54 +599,23 @@ function spkSetModeEdit (isEdit, lihat) {
   document.getElementById('formAddSPKLabel').textContent = lihat ? 'Detail SPK' : (isEdit ? 'Koreksi SPK' : 'Tambah SPK')
   document.getElementById('input_spk_tipe').disabled = isEdit || lihat
   document.getElementById('input_spk_tanggal').disabled = isEdit || lihat
-  document.getElementById('input_spk_kodemesin').disabled = isEdit || lihat
+  // QTY Barang Jadi satu-satunya field yang masih boleh diedit saat Koreksi (lihat
+  // spkBJIsiForm()) -- tapi di mode Detail (hanya-baca) ikut dikunci.
+  document.getElementById('input_spkbj_qnt').disabled = lihat
   document.getElementById('formAddSPK').classList.toggle('spk-lihat', lihat)
 }
 
 function buttonAdd () {
+  spkTambahBaru = true
   spkSetModeEdit(false)
   document.getElementById('input_spk_tipe').value = 'WIP'
   document.getElementById('input_spk_tanggal').valueAsDate = new Date()
-  document.getElementById('input_spk_mesin').value = ''
-  document.getElementById('tabel_data_spkbj').innerHTML = '<tr><td colspan="6" class="text-center text-muted">Belum ada Barang Jadi</td></tr>'
+  spkBJKosongkanForm()
   document.getElementById('tabel_data_spkdet').innerHTML = '<tr><td colspan="6" class="text-center text-muted">Belum ada Bahan Baku</td></tr>'
-  $('#spkBJForm').hide()
   $('#spkDetForm').hide()
 
   spkGenerateNoBukti()
-  spkIsiMesin()
   $('#formAddSPK').modal('show')
-}
-
-// Dropdown Kode Mesin -- ProduksiSPKController::listMesin() (SELECT KodeMsn, Ket FROM
-// DBMesin), cuma 3 baris jadi dimuat ulang tiap modal dibuka, tidak di-cache.
-// terpilih (opsional) -- KodeMsn yang langsung dipilih setelah daftar termuat (dipakai buttonEdit()).
-function spkIsiMesin (terpilih) {
-  $.ajax({
-    url: "{!! url('produksispklistmesin') !!}",
-    type: "get",
-    success: function (res) {
-      let opts = '<option value="">-</option>'
-      res.forEach((item) => {
-        opts += `<option value="${item.KodeMsn}" data-ket="${String(item.Ket ?? '').replace(/"/g, '&quot;')}">${item.KodeMsn} - ${item.Ket ?? ''}</option>`
-      });
-      document.getElementById('input_spk_kodemesin').innerHTML = opts
-      document.getElementById('input_spk_mesin').value = ''
-      if (terpilih) {
-        document.getElementById('input_spk_kodemesin').value = terpilih
-        spkPilihMesin()
-      }
-    },
-    error: function () {
-      alertify.error('Gagal memuat daftar Mesin')
-    }
-  });
-}
-
-function spkPilihMesin () {
-  let sel = document.getElementById('input_spk_kodemesin')
-  let opt = sel.options[sel.selectedIndex]
-  document.getElementById('input_spk_mesin').value = opt ? (opt.getAttribute('data-ket') || '') : ''
 }
 
 // No. Bukti dihitung server tiap WIP/BJ diganti -- ProduksiSPKController::nextNoBukti().
@@ -691,18 +661,17 @@ function spkBukaModal (nobukti, lihat) {
     type: "get",
     data: { nobukti },
     success: function (res) {
+      spkTambahBaru = false
       spkSetModeEdit(true, lihat)
       spkNoBuktiAktif = res.NOBUKTI
       document.getElementById('input_spk_nobukti').value = res.NOBUKTI
       document.getElementById('input_spk_nourut').value = res.NoUrut || ''
       document.getElementById('input_spk_tipe').value = String(res.NOBUKTI).endsWith('/BJ') ? 'BJ' : 'WIP'
       document.getElementById('input_spk_tanggal').value = res.TANGGAL ? String(res.TANGGAL).substring(0, 10) : ''
-      document.getElementById('tabel_data_spkbj').innerHTML = '<tr><td colspan="6" class="text-center text-muted">Memuat...</td></tr>'
+      spkBJKosongkanForm()
       document.getElementById('tabel_data_spkdet').innerHTML = '<tr><td colspan="6" class="text-center text-muted">Memuat...</td></tr>'
-      $('#spkBJForm').hide()
       $('#spkDetForm').hide()
 
-      spkIsiMesin(res.KodeMSN)
       $('#formAddSPK').modal('show')
     },
     error: function (xhr) {
@@ -739,32 +708,21 @@ function submitPrint (nobukti) {
 
 // ---------- Barang Jadi (dbSPKBJDet, Sp_SPKBJ) ----------
 
+// Form ini SELALU terbuka (tidak ada lagi tombol Tambah/baris Edit terpisah) dan dobel fungsi
+// sebagai tampilan satu-satunya Barang Jadi SPK ini -- spkRefreshBJ() dipanggil begitu modal
+// 'shown' (lihat handler di bawah) dan sesudah tiap Simpan/Hapus, lalu isi/kosongkan form-nya
+// sendiri tergantung ada tidaknya baris itu.
 function spkRefreshBJ () {
   $.ajax({
     url: "{!! url('produksispklistbj') !!}",
     type: "get",
     data: { nobukti: spkNoBuktiAktif },
     success: function (res) {
-      let rowTable = ''
-      res.forEach((item) => {
-        rowTable += `
-          <tr>
-            <td>${item.KodeBrg ?? ''}</td>
-            <td>${item.NamaBrg ?? ''}</td>
-            <td>${formatAngka(Number(item.Qnt ?? 0).toFixed(2))}</td>
-            <td>${item.Satuan ?? ''}</td>
-            <td>${item.KodeBOM ?? ''}</td>
-            <td class="text-center spk-aksi">
-              <button class="btn-action-sm btn-action-success" type="button" onclick="spkBJEdit(${item.Urut}, '${item.KodeBrg}', ${item.Qnt ?? 0}, '${item.Satuan ?? ''}', '${item.KodeBOM ?? ''}')"><i class="bi bi-pen"></i></button>
-              <button class="btn-action-sm btn-action-danger" type="button" onclick="spkBJHapus(${item.Urut}, '${String(item.NamaBrg ?? item.KodeBrg ?? '').replace(/'/g, "\\'").replace(/"/g, '&quot;')}')"><i class="bi bi-trash"></i></button>
-            </td>
-          </tr>
-        `
-      });
-      if (!res.length) {
-        rowTable = '<tr><td colspan="6" class="text-center text-muted">Belum ada Barang Jadi</td></tr>'
+      if (res.length) {
+        spkBJIsiForm(res[0])
+      } else {
+        spkBJKosongkanForm()
       }
-      document.getElementById('tabel_data_spkbj').innerHTML = rowTable
     },
     error: function () {
       alertify.error('Gagal memuat Barang Jadi')
@@ -772,32 +730,70 @@ function spkRefreshBJ () {
   });
 }
 
-function spkBJTambah () {
+// Barang/BOM dikunci begitu baris ini sudah tersimpan -- sp_SPKJD Choice='U' tidak mengubah
+// KodeBOM dan tidak menghitung ulang Bahan Baku, jadi yang bisa diubah di sini cuma Quantity.
+function spkBJIsiForm (item) {
+  document.getElementById('input_spkbj_urut').value = item.Urut
+  document.getElementById('input_spkbj_kodebrg').value = item.KodeBrg ?? ''
+  document.getElementById('input_spkbj_kodebom').value = item.KodeBOM ?? ''
+  document.getElementById('input_spkbj_satuan').value = item.Satuan ?? ''
+  document.getElementById('input_spkbj_qnt').value = formatAngka(Number(item.Qnt ?? 0).toFixed(2))
+  document.getElementById('btn_spkbj_barang').disabled = true
+  document.getElementById('btn_spkbj_bom').disabled = true
+  document.getElementById('btn_spkbj_hapus').style.display = ''
+  spkToggleSimpanUtama()
+}
+
+function spkBJKosongkanForm () {
   document.getElementById('input_spkbj_urut').value = ''
-  document.getElementById('input_spkbj_kodebom').value = ''
   document.getElementById('input_spkbj_kodebrg').value = ''
+  document.getElementById('input_spkbj_kodebom').value = ''
   document.getElementById('input_spkbj_satuan').value = ''
   document.getElementById('input_spkbj_qnt').value = '0.00'
   document.getElementById('btn_spkbj_barang').disabled = false
   document.getElementById('btn_spkbj_bom').disabled = false
-  $('#spkBJForm').show()
+  document.getElementById('btn_spkbj_hapus').style.display = 'none'
+  spkToggleSimpanUtama()
 }
 
-function spkBJEdit (urut, kodebrg, qnt, satuan, kodebom) {
-  // Barang/BOM dikunci saat Edit -- sp_SPKJD Choice='U' tidak mengubah KodeBOM dan tidak
-  // menghitung ulang Bahan Baku, jadi yang bisa diubah di sini cuma Quantity.
-  document.getElementById('btn_spkbj_barang').disabled = true
-  document.getElementById('btn_spkbj_bom').disabled = true
-  document.getElementById('input_spkbj_urut').value = urut
-  document.getElementById('input_spkbj_kodebom').value = kodebom || ''
-  document.getElementById('input_spkbj_kodebrg').value = kodebrg
-  document.getElementById('input_spkbj_satuan').value = satuan || ''
-  document.getElementById('input_spkbj_qnt').value = formatAngka(Number(qnt ?? 0).toFixed(2))
-  $('#spkBJForm').show()
+// Tombol Simpan utama (di bawah, sesudah Bahan Baku) cuma boleh diklik kalau Kode Barang
+// sudah dipilih -- dipanggil tiap kali input_spkbj_kodebrg berpotensi berubah
+// (spkBJIsiForm()/spkBJKosongkanForm()/spkPilihBarangJadiSet()).
+function spkToggleSimpanUtama () {
+  document.getElementById('btn_spk_simpan_utama').disabled = !document.getElementById('input_spkbj_kodebrg').value
 }
 
-function spkBJTutup () {
-  $('#spkBJForm').hide()
+// Batal -- kalau ini sesi Tambah baru (spkTambahBaru) DAN Barang Jadi-nya sudah benar-benar
+// ke-auto-simpan (ada Urut, lihat spkPilihBarangJadiSet()/spkPilihBOMSet()), SPK ini masih
+// dianggap draft: hapus seluruhnya (DBSPK/DBSPKJD/Bahan Baku) lewat endpoint yang sama dengan
+// tombol Hapus di Daftar SPK (produksispkhapus), lalu tutup modal. Selain itu (Koreksi/Detail,
+// atau Tambah yang belum sempat ke-auto-simpan sama sekali) cukup tutup modal saja -- tidak ada
+// yang perlu dibuang.
+function spkBatalTambah () {
+  let urut = document.getElementById('input_spkbj_urut').value
+
+  if (!spkTambahBaru || !urut) {
+    $('#formAddSPK').modal('hide')
+    return
+  }
+
+  alertify.confirm('Batal Tambah SPK',
+    'Barang Jadi dan Bahan Baku yang sudah tersimpan untuk SPK ini akan dihapus. Apakah yakin ingin membatalkan?',
+    function () {
+      $.ajax({
+        url: "{!! url('produksispkhapus') !!}",
+        type: "post",
+        data: { _token: $('#_token').val(), nobukti: spkNoBuktiAktif },
+        success: function () {
+          $('#formAddSPK').modal('hide')
+        },
+        error: function (xhr) {
+          alertify.error(xhr.responseJSON?.message || 'Gagal membatalkan SPK')
+        }
+      });
+    },
+    function () {}
+  );
 }
 
 function spkBJSimpan () {
@@ -827,13 +823,12 @@ function spkBJSimpan () {
       tanggal: $('#input_spk_tanggal').val(),
       kodebrg: kodebrg,
       qnt: unformatAngka($('#input_spkbj_qnt').val()),
-      kodemsn: $('#input_spk_kodemesin').val(),
+      kodemsn: '', // Kode Mesin dihapus dulu dari form ini, lihat catatan di atas formAddSPK.
       kodebom: $('#input_spkbj_kodebom').val(),
       urut: urut,
     },
     success: function () {
       alertify.success(choice === 'U' ? 'Barang Jadi berhasil diubah' : 'Barang Jadi berhasil ditambahkan')
-      $('#spkBJForm').hide()
       spkRefreshBJ()
       spkRefreshDet()
     },
@@ -841,6 +836,14 @@ function spkBJSimpan () {
       alertify.error('Gagal menyimpan Barang Jadi')
     }
   });
+}
+
+// Dipanggil dari tombol Hapus di dalam form itu sendiri (bukan lagi dari baris grid) --
+// ambil Urut/nama yang sedang ditampilkan di form, lalu lempar ke spkBJHapus() seperti biasa.
+function spkBJHapusAktif () {
+  let urut = $('#input_spkbj_urut').val()
+  if (!urut) { return }
+  spkBJHapus(urut, $('#input_spkbj_kodebrg').val())
 }
 
 function spkBJHapus (urut, namabrg) {
@@ -875,8 +878,6 @@ function spkBJHapus (urut, namabrg) {
 let tabelBarangJadiDT = null
 
 function spkPilihBarangJadi () {
-  document.getElementById('input_cari_barangjadi').value = ''
-
   if (!tabelBarangJadiDT) {
     document.getElementById('tabel_data_barangjadi').innerHTML = ''
     tabelBarangJadiDT = $('#tabel_barangjadi').DataTable({
@@ -884,7 +885,10 @@ function spkPilihBarangJadi () {
       processing: true,
       searching: true,
       ordering: false,
-      dom: 'ltip',
+      // Kotak Search bawaan DataTables (dom default, bukan 'ltip') -- kecil & di pojok kanan
+      // atas seperti picker lain (lihat picker-kas.css). searchDelay menunda ajax sampai jeda
+      // 400ms supaya tidak nembak request tiap ketikan walau sekarang pakai kotak bawaan.
+      searchDelay: 400,
       ajax: {
         url: "{!! url('produksispklistbarangjadi') !!}",
         type: 'GET',
@@ -914,23 +918,40 @@ function spkPilihBarangJadi () {
   $('#formPilihBarangJadi').modal('show')
 }
 
-$(document).on('keyup', '#input_cari_barangjadi', function (e) {
-  if (e.key === 'Enter' && tabelBarangJadiDT) {
-    tabelBarangJadiDT.search($(this).val()).draw()
-  }
-});
-
+// Kode BOM dihitung ulang tiap Barang Jadi (baru) diganti -- kalau barang itu cuma punya 1
+// Kode BOM, langsung diisi otomatis sekalian (tombol "Cari Kode BOM" dimatikan, tidak ada yang
+// perlu dipilih) DAN langsung spkBJSimpan() OTOMATIS (lihat catatan di atas spkBJForm); baru
+// kalau barang itu punya 2 Kode BOM atau lebih, tombolnya tetap aktif dan user memilih sendiri
+// lewat spkPilihBOM()/spkPilihBOMSet() (yang auto-simpan juga).
 function spkPilihBarangJadiSet (kodebrg, satuan) {
-  if (document.getElementById('input_spkbj_kodebrg').value !== kodebrg) {
-    document.getElementById('input_spkbj_kodebom').value = ''
-  }
   document.getElementById('input_spkbj_kodebrg').value = kodebrg
   document.getElementById('input_spkbj_satuan').value = satuan || ''
+  document.getElementById('input_spkbj_kodebom').value = ''
+  spkToggleSimpanUtama()
   $('#formPilihBarangJadi').modal('hide')
+
+  $.ajax({
+    url: "{!! url('produksispklistbombybarang') !!}",
+    type: "get",
+    data: { kodebrg },
+    success: function (res) {
+      if (res.length === 1) {
+        document.getElementById('input_spkbj_kodebom').value = res[0].KodeBOM
+        document.getElementById('btn_spkbj_bom').disabled = true
+        spkBJSimpan()
+      } else {
+        document.getElementById('btn_spkbj_bom').disabled = false
+      }
+    },
+    error: function () {
+      alertify.error('Gagal memuat Kode BOM')
+    }
+  });
 }
 
-// Picker Kode BOM -- cuma BOM berproses milik Kode Barang yang sudah dipilih
-// (produksispklistbombybarang).
+// Picker Kode BOM -- cuma dipakai kalau Kode Barang yang dipilih punya 2 Kode BOM berproses
+// atau lebih (barang dengan 1 BOM saja langsung diisi otomatis oleh spkPilihBarangJadiSet(),
+// tombol ini dimatikan). Daftarnya dari produksispklistbombybarang.
 function spkPilihBOM () {
   let kodebrg = document.getElementById('input_spkbj_kodebrg').value
   if (!kodebrg) {
@@ -968,6 +989,11 @@ function spkPilihBOM () {
 function spkPilihBOMSet (kodebom) {
   document.getElementById('input_spkbj_kodebom').value = kodebom
   $('#formPilihBOM').modal('hide')
+  // Begitu Kode BOM dipilih, langsung spkBJSimpan() OTOMATIS -- lihat catatan di atas
+  // spkBJForm (ini yang membuat baris DBSPKJD + ledak Bahan Baku-nya benar-benar ada, supaya
+  // picker Kode Proses di Bahan Baku, yang bergantung ke DBSPKJD.kodeBOM, langsung bisa dipakai
+  // tanpa harus klik Simpan terpisah lagi).
+  spkBJSimpan()
 }
 
 // ---------- Bahan Baku (dbSPKDet, sp_SPK) ----------
@@ -1145,8 +1171,6 @@ function spkDetHapus (urut, urutspk, namabrg) {
 let tabelBahanBakuDT = null
 
 function spkPilihBahanBaku () {
-  document.getElementById('input_cari_bahanbaku').value = ''
-
   if (!tabelBahanBakuDT) {
     document.getElementById('tabel_data_bahanbaku').innerHTML = ''
     tabelBahanBakuDT = $('#tabel_bahanbaku').DataTable({
@@ -1154,7 +1178,9 @@ function spkPilihBahanBaku () {
       processing: true,
       searching: true,
       ordering: false,
-      dom: 'ltip',
+      // Kotak Search bawaan DataTables, kecil & pojok kanan atas seperti picker lain -- lihat
+      // catatan spkPilihBarangJadi() di atas.
+      searchDelay: 400,
       ajax: {
         url: "{!! url('produksibomlistkodebarang') !!}",
         type: 'GET',
@@ -1184,12 +1210,6 @@ function spkPilihBahanBaku () {
   tabelBahanBakuDT.search('').draw()
   $('#formPilihBahanBaku').modal('show')
 }
-
-$(document).on('keyup', '#input_cari_bahanbaku', function (e) {
-  if (e.key === 'Enter' && tabelBahanBakuDT) {
-    tabelBahanBakuDT.search($(this).val()).draw()
-  }
-});
 
 // Sinkronkan grid Barang Jadi + Bahan Baku begitu modal Tambah SPK selesai dibuka (No. Bukti
 // sudah pasti ada walau belum tersimpan di DB -- grid-nya sendiri cuma akan nemu kosong
