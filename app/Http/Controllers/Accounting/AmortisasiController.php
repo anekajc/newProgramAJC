@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  * tidak disimpan, hanya ditampilkan lewat left join DBPERKIRAAN.
  *
  * Master Amortisasi = default bulanan yang berulang tanpa batas akhir, terdiri dari:
- * - DBMASTERAMORTISASI           : satu baris per master (Kode MA+yymm+4 digit, Keterangan,
+ * - DBMASTERAMORTISASI           : satu baris per master (Kode MA+5 digit berjalan, Keterangan,
  *                                  TanggalAwal). Tidak ada COA / nominal di header.
  * - DBMASTERAMORTISASIDET        : rincian template, 1 s/d 100 baris per master, PK (Kode, Urut):
  *                                  coadebet + coakredit + Devisi + Valas + Kurs + Jumlah (mata uang
@@ -736,37 +736,37 @@ class AmortisasiController extends Controller
         }
     }
 
-    // Kode baru: AM + yymm tanggal header + nomor urut 4 digit per bulan (AM26110001).
+    // Kode baru: AM + nomor urut 5 digit berjalan terus tanpa tahun / bulan (AM00001, AM00002, ...).
     // Dipanggil di dalam transaksi; UPDLOCK + HOLDLOCK mencegah dua user mendapat nomor sama.
-    private function kodeBaru(Carbon $tanggal)
+    private function kodeBaru()
     {
-        return $this->nomorKode('DBAMORTISASI', 'AM', $tanggal, 'Nomor amortisasi');
+        return $this->nomorKode('DBAMORTISASI', 'AM', 'Nomor amortisasi');
     }
 
-    // Kode master: MA + yymm TanggalAwal + nomor urut 4 digit per bulan (MA26110001).
-    private function kodeBaruMaster(Carbon $tanggal)
+    // Kode master: MA + nomor urut 5 digit berjalan terus (MA00001, MA00002, ...).
+    private function kodeBaruMaster()
     {
-        return $this->nomorKode('DBMASTERAMORTISASI', 'MA', $tanggal, 'Nomor master amortisasi');
+        return $this->nomorKode('DBMASTERAMORTISASI', 'MA', 'Nomor master amortisasi');
     }
 
     // Pembuat kode bersama. $tabel dan $awalan selalu konstanta dari kode ini (bukan input user).
-    private function nomorKode($tabel, $awalan, Carbon $tanggal, $namaNomor)
+    // Hanya kode berformat baru (awalan + 5 digit) yang dihitung, kode lama berformat lain diabaikan.
+    // Lebarnya tetap, jadi max() secara leksikografis sama dengan max() numerik.
+    private function nomorKode($tabel, $awalan, $namaNomor)
     {
-        $prefix = $awalan.$tanggal->format('ym');
-
         $row = DB::connection('SML')->select(
-            'select max(Kode) as kode from '.$tabel.' with (updlock, holdlock) where Kode like :prefix',
-            ['prefix' => $prefix.'%']
+            'select max(Kode) as kode from '.$tabel.' with (updlock, holdlock)
+             where Kode like \''.$awalan.'[0-9][0-9][0-9][0-9][0-9]\' and len(Kode) = '.(strlen($awalan) + 5)
         );
 
         $terakhir = $row[0]->kode ?? null;
-        $urut = $terakhir ? ((int) substr($terakhir, strlen($prefix))) + 1 : 1;
+        $urut = $terakhir ? ((int) substr($terakhir, strlen($awalan))) + 1 : 1;
 
-        if ($urut > 9999) {
-            throw new \RuntimeException($namaNomor.' bulan '.$tanggal->format('m/Y').' sudah penuh');
+        if ($urut > 99999) {
+            throw new \RuntimeException($namaNomor.' sudah penuh');
         }
 
-        return $prefix.str_pad((string) $urut, 4, '0', STR_PAD_LEFT);
+        return $awalan.str_pad((string) $urut, 5, '0', STR_PAD_LEFT);
     }
 
     // Jumlah baris jadwal yang sudah tidak Belum (tereksekusi / batal).
@@ -1089,7 +1089,7 @@ class AmortisasiController extends Controller
 
         try {
             $kode = DB::connection('SML')->transaction(function () use ($data) {
-                $kode = $this->kodeBaru($data['tanggal']);
+                $kode = $this->kodeBaru();
 
                 DB::connection('SML')->insert(
                     'insert into DBAMORTISASI (Kode, keterangan, Nilai, Tipe, Tanggal, lama, Metode, Persen, coadebet, coakredit)
@@ -1258,6 +1258,37 @@ class AmortisasiController extends Controller
         return ['ok' => 1, 'jumlah' => $n];
     }
 
+    // Tombol batalkan proses: satu baris jadwal Daftar Tereksekusi / Batal -> Belum. Satu UPDATE
+    // bersyarat (Status 1 atau 2) sekaligus pengecekan dan penguncian baris. Tiap bulan bisa
+    // dikembalikan sendiri-sendiri, urutannya bebas. Setelah semua baris Belum, Koreksi / Hapus
+    // header terbuka lagi.
+    public function spBatalProses(Request $req)
+    {
+        if (! $this->punyaHak('IsOtorisasi1')) {
+            return $this->gagal('Anda tidak punya hak eksekusi', 403);
+        }
+
+        $tanggal = $this->tanggalDariInput($req->input('tanggal'));
+        if (! $tanggal) {
+            return $this->gagal('Tanggal tidak valid');
+        }
+
+        $n = DB::connection('SML')->transaction(function () use ($req, $tanggal) {
+            return DB::connection('SML')->update(
+                'update DBAMORTISASIDET set Status = 0
+                 where kode = :kode and Tanggal = :tanggal and isnull(Status, 0) in (1, 2)', [
+                    'kode' => (string) $req->input('kode'),
+                    'tanggal' => $tanggal->format('Ymd'),
+                ]);
+        });
+
+        if ($n === 0) {
+            return $this->gagal('Jadwal tidak ditemukan atau masih Belum. Data dimuat ulang.');
+        }
+
+        return ['ok' => true];
+    }
+
     /* ======================================================================
      * Master Amortisasi
      * ====================================================================== */
@@ -1420,7 +1451,7 @@ class AmortisasiController extends Controller
         try {
             return DB::connection('SML')->transaction(function () use ($kode, $baru, $header, $baris, $urut) {
                 if ($baru) {
-                    $kode = $this->kodeBaruMaster($header['tanggalawal']);
+                    $kode = $this->kodeBaruMaster();
 
                     DB::connection('SML')->insert(
                         'insert into DBMASTERAMORTISASI (Kode, Keterangan, TanggalAwal)
@@ -1691,6 +1722,47 @@ class AmortisasiController extends Controller
         }
 
         return $this->prosesBulanMaster($req, 2, null);
+    }
+
+    // Tombol batalkan proses pada baris master: bulan Tereksekusi / Batal -> Belum. Baris
+    // DBMASTERAMORTISASIEKS + snapshot EKSDET bulan itu dihapus, sehingga jadwalMaster() menghitung
+    // bulan itu lagi (Belum, memakai rincian master saat ini). Tiap bulan bisa dikembalikan
+    // sendiri-sendiri. Bila tanggalnya berada di periode nonaktif, bulan itu tidak tampil lagi di
+    // Jadwal sampai master diaktifkan kembali (sengaja diizinkan).
+    public function spBatalProsesMaster(Request $req)
+    {
+        if (! $this->punyaHak('IsOtorisasi1')) {
+            return $this->gagal('Anda tidak punya hak eksekusi', 403);
+        }
+
+        $kode = (string) $req->input('kode');
+        $tanggal = $this->tanggalDariInput($req->input('tanggal'));
+        if (! $tanggal) {
+            return $this->gagal('Tanggal tidak valid');
+        }
+
+        return DB::connection('SML')->transaction(function () use ($kode, $tanggal) {
+            $ada = DB::connection('SML')->select(
+                'select Kode from DBMASTERAMORTISASIEKS with (updlock, holdlock)
+                 where Kode = :kode and Tanggal = :tanggal', [
+                    'kode' => $kode,
+                    'tanggal' => $tanggal->format('Ymd'),
+                ]
+            );
+            if (! $ada) {
+                return $this->gagal('Jadwal tidak ditemukan atau masih Belum. Data dimuat ulang.');
+            }
+
+            foreach (['DBMASTERAMORTISASIEKSDET', 'DBMASTERAMORTISASIEKS'] as $tabel) {
+                DB::connection('SML')->delete(
+                    'delete from '.$tabel.' where Kode = :kode and Tanggal = :tanggal', [
+                        'kode' => $kode,
+                        'tanggal' => $tanggal->format('Ymd'),
+                    ]);
+            }
+
+            return ['ok' => true];
+        });
     }
 
     // Pengecekan bersama satu bulan master (Eksekusi / Batal / Eksekusi Bulan Ini); harus di dalam
