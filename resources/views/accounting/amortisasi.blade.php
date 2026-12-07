@@ -650,9 +650,10 @@
         <input type="date" class="form-control text-center" id="ms_tanggalawal" style="flex:0 0 150px">
       </div>
 
-      <div class="col-md-6 d-flex align-items-center">
+      <div class="col-md-7 d-flex align-items-center">
         <label class="mb-0 me-3 text-nowrap" style="flex:0 0 100px">Keterangan</label>
         <input type="text" class="form-control" id="ms_keterangan" maxlength="50" style="flex:0 0 390px">
+        <small id="ms_status_header" class="text-muted ms-2 text-nowrap" aria-live="polite"></small>
       </div>
     </div>
 
@@ -1002,6 +1003,15 @@ let msItems = []              // rincian master di halaman #pageMaster, cerminan
 let msEditUrut = null         // Urut (dari server) item yang sedang diedit; null = item baru
 let msSimpan = false          // permintaan simpan / hapus item sedang berjalan
 let msHeaderSnap = ''         // isi header saat terakhir dimuat / disimpan (untuk konfirmasi Kembali)
+let msHeaderDikirim = null    // isi header yang ikut terkirim bersama simpan / hapus item (untuk muat ulang)
+let msHdrTimer = null         // timer debounce simpan otomatis header
+let msHdrBusy = false         // permintaan simpan header sedang berjalan
+let msHdrPending = false      // ada perubahan / permintaan baru selagi simpan header berjalan (atau item sedang disimpan)
+let msHdrSeq = 0              // nomor permintaan simpan header; respons dengan nomor lama diabaikan
+let msHdrSelesai = []         // callback (Kembali) yang menunggu header sinkron: function (berhasil)
+let msHdrFade = null          // timer menghapus teks status
+let msHdrPesan = ''           // pesan error terakhir yang sudah ditampilkan (tidak diulang di setiap ketikan)
+const AM_DEBOUNCE_HEADER = 500
 let msItemSnap = ''           // isi form item saat dibuka (untuk konfirmasi Kembali)
 let msItemKurs = '1.0000'     // kurs (teks, 4 desimal) pada form item; dari valas atau dari item tersimpan
 let amValasCache = null       // daftar valas (diambil sekali)
@@ -1052,6 +1062,9 @@ $(document).ready(function () {
   })
 
   amPasangPersenInput('input_persen')
+
+  // Header master: simpan otomatis 500 ms setelah perubahan terakhir.
+  $('#ms_tanggalawal, #ms_keterangan').on('input change', amJadwalHeaderMs)
 
   $('#input_metode').on('change', amAturPersen)
   $('#input_keterangan, #input_metode, #input_persen, #input_nilai, #input_tipe, #input_tanggal, #input_lama').on('input change', renderPreview)
@@ -1864,6 +1877,7 @@ function amPreviewRpMs () {
 function bukaHalamanMaster (mode, data, jmlDiproses, detail) {
   modeFormMaster = mode
   $('#msJudul').text(mode === 'edit' ? '' : '')
+  amResetHeaderMs()
   amKunciMs(false)
   amTerapkanMaster(data, jmlDiproses, detail)
 
@@ -1878,14 +1892,21 @@ function bukaHalamanMaster (mode, data, jmlDiproses, detail) {
 }
 
 // Isi header + grid dari data server (atau kosong untuk master baru) dan catat isi header
-// sebagai "terakhir dimuat / disimpan".
-function amTerapkanMaster (data, jmlDiproses, detail) {
+// sebagai "terakhir dimuat / disimpan". Form item tidak disentuh. $jagaHeader = true: input
+// Keterangan / Tanggal Awal TIDAK ditimpa (user mengetik selagi item disimpan); yang dicatat
+// sebagai "tersimpan" adalah header dari server, jadi simpan otomatis menyusul untuk ketikan itu.
+function amTerapkanMaster (data, jmlDiproses, detail, jagaHeader) {
   let terkunci = !!data && Number(jmlDiproses) > 0
   $('#ms_kode').val(data ? data.Kode : '')
-  $('#ms_keterangan').val(data ? data.Keterangan : '')
-  $('#ms_tanggalawal').val(data ? data.TanggalAwal : amHariIni()).prop('disabled', terkunci)
+  if (data && jagaHeader) {
+    msHeaderSnap = JSON.stringify([String(data.Keterangan || '').trim(), data.TanggalAwal])
+    $('#ms_tanggalawal').prop('disabled', terkunci)
+  } else {
+    $('#ms_keterangan').val(data ? data.Keterangan : '')
+    $('#ms_tanggalawal').val(data ? data.TanggalAwal : amHariIni()).prop('disabled', terkunci)
+    msHeaderSnap = amIsiHeaderMs()
+  }
   $('#ms_catatan').toggle(terkunci)
-  msHeaderSnap = amIsiHeaderMs()
 
   msItems = (detail || []).map((d) => ({
     urut: Number(d.Urut),
@@ -1924,14 +1945,123 @@ function amMuatUlangMaster (kode, sesudah) {
     type: 'post',
     data: { _token: $('#_token').val(), kode },
     success: function (res) {
-      amTerapkanMaster(res.header, res.JmlDiproses, res.detail)
+      // Header diketik ulang selagi item disimpan (beda dari yang terkirim): jangan ditimpa.
+      let jaga = msHeaderDikirim !== null && amIsiHeaderMs() !== msHeaderDikirim
+      amTerapkanMaster(res.header, res.JmlDiproses, res.detail, jaga)
       if (sesudah) { sesudah() }
     },
     error: function (err) {
       amError(err)
       if (err && err.status === 404) { amKembaliKeUtama() }
     },
-    complete: function () { amKunciMs(false) }
+    complete: function () {
+      msHeaderDikirim = null
+      amKunciMs(false)
+    }
+  })
+}
+
+/* ---------- Simpan otomatis header master (Tanggal Awal, Keterangan) ---------- */
+// Teks status di samping Keterangan. jenis: 'info' (abu), 'ok' (hijau), 'err' (merah);
+// $pudar = hapus teks setelah 2 detik.
+function amStatusHeaderMs (teks, jenis, pudar) {
+  clearTimeout(msHdrFade)
+  $('#ms_status_header').removeClass('text-muted text-success text-danger')
+    .addClass(jenis === 'err' ? 'text-danger' : (jenis === 'ok' ? 'text-success' : 'text-muted'))
+    .text(teks)
+  if (pudar) { msHdrFade = setTimeout(function () { $('#ms_status_header').text('') }, 2000) }
+}
+
+// Batalkan semua yang tertunda (dipanggil saat halaman master dibuka / ditinggalkan): timer, antrean,
+// dan respons simpan yang masih berjalan (nomor permintaan dimajukan, jadi respons lamanya diabaikan).
+function amResetHeaderMs () {
+  clearTimeout(msHdrTimer)
+  msHdrTimer = null
+  msHdrBusy = false
+  msHdrPending = false
+  msHdrSelesai = []
+  msHdrPesan = ''
+  msHeaderDikirim = null
+  msHdrSeq++
+  amStatusHeaderMs('', 'info')
+}
+
+// Dipanggil tiap input / change Tanggal Awal & Keterangan: mulai ulang hitung mundur 500 ms.
+function amJadwalHeaderMs () {
+  clearTimeout(msHdrTimer)
+  msHdrTimer = setTimeout(function () {
+    msHdrTimer = null
+    amAutoSimpanHeaderMs()
+  }, AM_DEBOUNCE_HEADER)
+}
+
+// Panggil (dan kosongkan) callback yang menunggu header sinkron.
+function amSelesaiHeaderMs (berhasil) {
+  let antrean = msHdrSelesai
+  msHdrSelesai = []
+  antrean.forEach(function (f) { f(berhasil) })
+}
+
+// Simpan header master yang sudah ada bila beda dari yang terakhir tersimpan. Satu permintaan pada
+// satu waktu: selagi ada yang berjalan (atau item sedang disimpan, yang membawa header sendiri)
+// hanya ditandai pending dan dijalankan ulang sesudahnya. $sesudah(berhasil) dipanggil begitu header
+// sinkron dengan server (true) atau gagal / tidak valid (false).
+function amAutoSimpanHeaderMs (sesudah) {
+  if (sesudah) { msHdrSelesai.push(sesudah) }
+  if (msHdrBusy || msSimpan) { msHdrPending = true; return }
+  msHdrPending = false
+
+  let kode = $('#ms_kode').val()
+  if (!kode) {
+    // Master baru: dibuat saat item pertama disimpan (bersama header).
+    if (amIsiHeaderMs() !== msHeaderSnap) { amStatusHeaderMs('Header tersimpan saat item pertama disimpan', 'info', true) }
+    amSelesaiHeaderMs(true)
+    return
+  }
+  let isi = amIsiHeaderMs()
+  if (isi === msHeaderSnap) { amSelesaiHeaderMs(true); return }
+
+  let [keterangan, tanggalawal] = JSON.parse(isi)
+  if (!keterangan) { amStatusHeaderMs('Keterangan harus diisi', 'err'); amSelesaiHeaderMs(false); return }
+  if (!tanggalawal) { amStatusHeaderMs('Tanggal Awal harus diisi', 'err'); amSelesaiHeaderMs(false); return }
+
+  msHdrBusy = true
+  let seq = ++msHdrSeq
+  amStatusHeaderMs('Menyimpan…', 'info')
+  $.ajax({
+    url: "{!! url('amortisasispsimpanheadermaster') !!}",
+    type: 'post',
+    data: { _token: $('#_token').val(), kode, keterangan, tanggalawal },
+    success: function (res) {
+      if (seq !== msHdrSeq) { return }
+      msHdrBusy = false
+      if (res && res.ok == 1) {
+        msHeaderSnap = isi   // yang TERKIRIM, bukan isi input sekarang (mungkin sudah diketik lagi)
+        msHdrPesan = ''
+        amStatusHeaderMs('Tersimpan', 'ok', true)
+        if (msHdrPending) { amAutoSimpanHeaderMs() } else { amSelesaiHeaderMs(true) }
+      } else {
+        amStatusHeaderMs('Gagal menyimpan header', 'err')
+        amSelesaiHeaderMs(false)
+      }
+    },
+    error: function (err) {
+      if (seq !== msHdrSeq) { return }
+      msHdrBusy = false
+      let pesan = err && err.responseJSON && err.responseJSON.message
+      if (err && err.status === 404) {
+        // Master sudah dihapus di tempat lain: tidak ada lagi yang bisa disimpan.
+        alertify.warning(pesan || 'Data master amortisasi tidak ditemukan. Data dimuat ulang.')
+        amKembaliKeUtama()
+        return
+      }
+      if (err && err.status === 419) { pesan = 'Sesi habis, silahkan refresh browser' }
+      pesan = pesan || 'Terjadi kesalahan silahkan refresh browser'
+      amStatusHeaderMs(pesan, 'err')   // nilai yang diketik user tetap tampil, tidak dikembalikan
+      if (pesan !== msHdrPesan) { msHdrPesan = pesan; amError(err) }
+      // Ada ketikan baru selagi menunggu: coba lagi dengan nilai terbaru; selain itu berhenti.
+      if (msHdrPending && amIsiHeaderMs() !== isi) { amAutoSimpanHeaderMs() } else { msHdrPending = false; amSelesaiHeaderMs(false) }
+    }
   })
 }
 
@@ -1939,6 +2069,9 @@ function amMuatUlangMaster (kode, sesudah) {
 function amKunciMs (kunci) {
   msSimpan = kunci
   $('#buttonSimpanItemMs, #buttonAddItemMs, #msGridData .btn').prop('disabled', kunci)
+  // Simpan otomatis header yang tertahan selagi item disimpan. Ditunda satu tick: kalau kunci
+  // dipasang lagi (muat ulang setelah galat) amAutoSimpanHeaderMs akan menahannya lagi.
+  if (!kunci && msHdrPending && !msHdrBusy) { setTimeout(function () { amAutoSimpanHeaderMs() }, 0) }
 }
 
 // Galat dari simpan / hapus item. Pesan "dimuat ulang" berarti data di server sudah berubah:
@@ -2000,6 +2133,7 @@ function buttonKoreksiMaster (kode) {
 
 // Kembali ke halaman utama (tab Master), lalu muat ulang semua tabel.
 function amKembaliKeUtama () {
+  amResetHeaderMs()
   $('#msFormItem').hide()
   $('#pageMaster').hide()
   $('#pageUtama').show()
@@ -2023,13 +2157,31 @@ function amSnapItemMs () {
   ])
 }
 
-// Kembali / Close: bila header berbeda dari yang terakhir dimuat / disimpan, atau form item
-// terbuka dengan isian yang belum disimpan, minta konfirmasi dulu.
+// Kembali / Close. Master yang sudah ada: header yang tertunda (timer debounce / beda dari yang
+// tersimpan / sedang disimpan) disimpan dulu, lalu kembali; gagal = tetap di halaman. Form item
+// terbuka dengan isian belum tersimpan tetap minta konfirmasi. Master baru: header baru tersimpan
+// bersama item pertama, jadi perubahan header / item yang belum disimpan minta konfirmasi.
 function buttonKembaliMaster () {
-  let headerBerubah = amIsiHeaderMs() !== msHeaderSnap
   let itemBerubah = $('#msFormItem').is(':visible') && amSnapItemMs() !== msItemSnap
+
+  if ($('#ms_kode').val()) {
+    let lanjut = function () {
+      if (!itemBerubah) { amKembaliKeUtama(); return }
+      alertify.confirm('Perubahan Belum Disimpan', 'Isian item belum disimpan. Kembali tanpa menyimpan?',
+        function () { amKembaliKeUtama() },
+        function () {}
+      ).set('labels', { ok: 'Kembali', cancel: 'Tetap di sini' })
+    }
+    if (msHdrTimer === null && !msHdrBusy && !msHdrPending && amIsiHeaderMs() === msHeaderSnap) { lanjut(); return }
+    clearTimeout(msHdrTimer)
+    msHdrTimer = null
+    amAutoSimpanHeaderMs(function (berhasil) { if (berhasil) { lanjut() } })
+    return
+  }
+
+  let headerBerubah = amIsiHeaderMs() !== msHeaderSnap
   if (!headerBerubah && !itemBerubah) { amKembaliKeUtama(); return }
-  alertify.confirm('Perubahan Belum Disimpan', 'Perubahan belum disimpan (header tersimpan saat Simpan item). Kembali tanpa menyimpan?',
+  alertify.confirm('Perubahan Belum Disimpan', 'Perubahan belum disimpan. Master baru dan header-nya baru tersimpan saat item pertama disimpan. Kembali tanpa menyimpan?',
     function () { amKembaliKeUtama() },
     function () {}
   ).set('labels', { ok: 'Kembali', cancel: 'Tetap di sini' })
@@ -2117,9 +2269,12 @@ function submitItemMs () {
     alertify.warning('Rincian COA maksimal ' + AM_MAX_BARIS_MASTER + ' baris')
     return
   }
+  // Simpan header otomatis yang sedang berjalan harus selesai dulu (urutan tulis di server).
+  if (msHdrBusy) { alertify.warning('Header sedang disimpan, coba lagi sebentar'); return }
   let header = amHeaderUntukKirimMs()
   if (!header) { return }
 
+  msHeaderDikirim = amIsiHeaderMs()
   amKunciMs(true)
   $.ajax({
     url: "{!! url('amortisasispsimpanitemmaster') !!}",
@@ -2163,14 +2318,18 @@ function buttonHapusItemMs (i) {
   let it = msItems[i]
   let kode = $('#ms_kode').val()
   if (!it || !kode) { return }
+  if (msHdrBusy) { alertify.warning('Header sedang disimpan, coba lagi sebentar'); return }
   let terakhir = msItems.length === 1
   let teks = terakhir ? `Ini item terakhir. Master ${amEsc(kode)} akan dihapus. Lanjutkan?` : 'Hapus item ini dari rincian?'
 
   alertify.confirm('Hapus Item', teks,
     function () {
+      if (msSimpan) { return }
+      if (msHdrBusy) { alertify.warning('Header sedang disimpan, coba lagi sebentar'); return }
       let header = amHeaderUntukKirimMs()
       if (!header) { return }
 
+      msHeaderDikirim = amIsiHeaderMs()
       amKunciMs(true)
       $.ajax({
         url: "{!! url('amortisasisphapusitemmaster') !!}",
