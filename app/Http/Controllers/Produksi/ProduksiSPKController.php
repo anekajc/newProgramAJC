@@ -55,6 +55,14 @@ class ProduksiSPKController extends Controller
     } elseif ($req->input('otorisasi') === '1') {
       $kondisi[] = 'ISNULL(a.IsOtorisasi1, 0) = 1';
     }
+    // Filter Periode (rentang Tanggal SPK) -- pola sama dengan filter tanggal menu lain
+    // (mis. ProduksiHasilProduksiController::index()): akhir dibandingkan < hari berikutnya
+    // supaya SPK yang Tanggal-nya punya jam (bukan 00:00:00) tidak ikut terbuang.
+    if ($req->filled('tglawal') && $req->filled('tglakhir')) {
+      $kondisi[] = 'a.TANGGAL >= :tglawal AND a.TANGGAL < DATEADD(day, 1, CAST(:tglakhir AS datetime))';
+      $filterBindings['tglawal'] = $req->tglawal;
+      $filterBindings['tglakhir'] = $req->tglakhir;
+    }
     $where = $kondisi ? 'WHERE ' . implode(' AND ', $kondisi) : '';
 
     // Mesin sekarang disimpan di header (DBSPK.KodeMSN, diisi sp_SPKJD), jadi di-join langsung
@@ -326,12 +334,18 @@ class ProduksiSPKController extends Controller
   // (NoBukti/NoUrut/Tanggal/KodeMSN/flag), insert baris DBSPKJD (Urut dihitung ulang di SP,
   // SatJ/IsiJ juga diambil SP dari DBBARANG sesuai NosatJ), lalu OTOMATIS meledakkan DBBOMDET
   // milik @kodebom ke DBSPKDET (Bahan Baku): Qnt = Numerator / (Denominator, 0 dianggap 1) * QntJ,
-  // URUTSPK = Urut baris DBSPKJD ini. Choice='U' TIDAK menghitung ulang Bahan Baku. Choice='D'
-  // menghapus baris DBSPKJD + Bahan Baku-nya (URUTSPK sama), dan header kalau sudah tidak ada
-  // DBSPKJD tersisa. Flag pPotong/pProses/pHp02/pBJ/NoBeli/UrutBeli belum punya input di form,
-  // dikirim default (0/kosong).
+  // URUTSPK = Urut baris DBSPKJD ini. Choice='U' TIDAK menghitung ulang Bahan Baku lewat SP --
+  // di sini kita susulkan UPDATE langsung (sama pola dengan workaround SP lain di codebase ini)
+  // supaya baris Bahan Baku yang BERASAL dari ledakan BOM ini (dikenali dari KodeBrg+KodePrs yang
+  // cocok dengan DBBOMDET milik @kodebom) ikut disesuaikan ke Qty Barang Jadi yang baru. Baris
+  // Bahan Baku yang ditambah manual (tidak match ke DBBOMDET manapun dari BOM ini) tidak disentuh.
+  // Choice='D' menghapus baris DBSPKJD + Bahan Baku-nya (URUTSPK sama), dan header kalau sudah
+  // tidak ada DBSPKJD tersisa. Flag pPotong/pProses/pHp02/pBJ/NoBeli/UrutBeli belum punya input di
+  // form, dikirim default (0/kosong).
   public function spSPKJD(Request $req) {
-    DB::connection('SML')->statement('exec sp_SPKJD ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?', [
+    $db = DB::connection('SML');
+
+    $db->statement('exec sp_SPKJD ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?', [
       $req->choice,
       $req->nobukti,
       $req->nourut ?: '',
@@ -352,6 +366,17 @@ class ProduksiSPKController extends Controller
       0,
       0,
     ]);
+
+    if ($req->choice === 'U' && $req->kodebom) {
+      $db->update(
+        "UPDATE D
+         SET D.QNT = BD.Numerator / CASE WHEN BD.Denominator = 0 THEN 1 ELSE BD.Denominator END * :qntj
+         FROM DBSPKDET D
+         JOIN DBBOMDET BD ON BD.KodeBOM = :kodebom AND BD.KodeBrg = D.KODEBRG AND BD.KodePrs = D.KodePrs
+         WHERE D.NOBUKTI = :nobukti AND D.URUTSPK = :urut",
+        ['qntj' => $req->qnt ?: 0, 'kodebom' => $req->kodebom, 'nobukti' => $req->nobukti, 'urut' => $req->urut ?: 0]
+      );
+    }
 
     return response()->json(['success' => true]);
   }

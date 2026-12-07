@@ -358,20 +358,7 @@
       <input type="hidden" id="input_add_nourut" value="">
 
       <div class="row">
-        <div class="col-md-4">
-          <div class="row">
-            <div class="col-md-3" style="margin-top:5px;"><div class="form-group"><label for="input_add_tipe">WIP/BJ</label></div></div>
-            <div class="col-md-4">
-              <div class="form-group">
-                <select id="input_add_tipe" class="form-control text-left" onchange="hpUbahNoBukti()">
-                  <option value="WIP">WIP</option>
-                  <option value="BJ">BJ</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-4">
+        <div class="col-md-6">
           <div class="row">
             <div class="col-md-3" style="margin-top:5px;"><div class="form-group"><label>No Bukti</label></div></div>
             <div class="col-md-8">
@@ -381,7 +368,7 @@
             </div>
           </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-6">
           <div class="row">
             <div class="col-md-3" style="margin-top:5px;"><div class="form-group"><label for="input_add_tanggal">Tanggal</label></div></div>
             <div class="col-md-8">
@@ -409,29 +396,17 @@
         </div>
         <div class="col-md-4">
           <div class="row">
-            <div class="col-md-3" style="margin-top:5px;"><div class="form-group"><label for="input_add_kodemsn">Mesin</label></div></div>
+            <div class="col-md-3" style="margin-top:5px;"><div class="form-group"><label for="input_add_proses">Proses</label></div></div>
             <div class="col-md-8">
               <div class="form-group">
-                {{-- Terisi otomatis dari SPK yang dipilih (DBSPK.KodeMSN). --}}
-                <input type="text" class="form-control text-left" id="input_add_kodemsn" placeholder="Kode Mesin" disabled>
+                {{-- DBPRoses - Gudang panel item ikut terisi otomatis dari Proses ini (hpProsesUbah()). --}}
+                <select id="input_add_proses" class="form-control text-left" onchange="hpProsesUbah()">
+                  <option value="">Pilih Proses</option>
+                </select>
               </div>
             </div>
           </div>
         </div>
-        <div class="col-md-4">
-          <div class="row">
-            <div class="col-md-3" style="margin-top:5px;"><div class="form-group"><label for="input_add_namamsn" class="hp-nowrap">Nama Mesin</label></div></div>
-            <div class="col-md-8">
-              <div class="form-group">
-                {{-- Diisi otomatis setelah memilih mesin lewat browse (menyusul). --}}
-                <input type="text" class="form-control text-left" id="input_add_namamsn" placeholder="Nama Mesin" disabled>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="row">
         <div class="col-md-4">
           <div class="row">
             <div class="col-md-3" style="margin-top:5px;"><div class="form-group"><label for="input_add_shift">Shift</label></div></div>
@@ -447,7 +422,10 @@
             </div>
           </div>
         </div>
-        <div class="col-md-8" style="margin-top:8px;">
+      </div>
+
+      <div class="row">
+        <div class="col-md-12" style="margin-top:8px;">
           <small class="text-muted" id="hpInfoHeaderKunci" style="display:none;">
             <i class="bi bi-lock"></i> Header terkunci karena sudah ada item tersimpan.
           </small>
@@ -463,7 +441,7 @@
               <th scope="col">No. SPK</th>
               <th scope="col">Kode Barang</th>
               <th scope="col">Nama Barang</th>
-              <th scope="col" class="text-right">Hasil</th>
+              <th scope="col" class="text-right">Qty Hasil</th>
               <th scope="col" class="text-right">Reject</th>
               <th scope="col">Satuan</th>
               <th scope="col">Gudang</th>
@@ -626,19 +604,13 @@
   <div class="modal-body">
     <div class="container-fluid">
       <div class="row">
-        <div class="col-md-4">
-          <div class="row">
-            <div class="col-md-3" style="margin-top:5px;"><div class="form-group"><label>WIP/BJ</label></div></div>
-            <div class="col-md-4"><div class="form-group"><input type="text" class="form-control" id="input_detail_tipe" disabled></div></div>
-          </div>
-        </div>
-        <div class="col-md-4">
+        <div class="col-md-6">
           <div class="row">
             <div class="col-md-3" style="margin-top:5px;"><div class="form-group"><label>No Bukti</label></div></div>
             <div class="col-md-8"><div class="form-group"><input type="text" class="form-control" id="input_detail_nobukti" disabled></div></div>
           </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-6">
           <div class="row">
             <div class="col-md-3" style="margin-top:5px;"><div class="form-group"><label>Tanggal</label></div></div>
             <div class="col-md-8"><div class="form-group"><input type="date" class="form-control" id="input_detail_tanggal" disabled></div></div>
@@ -655,19 +627,10 @@
         </div>
         <div class="col-md-4">
           <div class="row">
-            <div class="col-md-3" style="margin-top:5px;"><div class="form-group"><label>Mesin</label></div></div>
-            <div class="col-md-8"><div class="form-group"><input type="text" class="form-control" id="input_detail_mesin" disabled></div></div>
+            <div class="col-md-3" style="margin-top:5px;"><div class="form-group"><label>Proses</label></div></div>
+            <div class="col-md-8"><div class="form-group"><input type="text" class="form-control" id="input_detail_proses" disabled></div></div>
           </div>
         </div>
-        <div class="col-md-4">
-          <div class="row">
-            <div class="col-md-3" style="margin-top:5px;"><div class="form-group"><label class="hp-nowrap">Nama Mesin</label></div></div>
-            <div class="col-md-8"><div class="form-group"><input type="text" class="form-control" id="input_detail_namamsn" disabled></div></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="row">
         <div class="col-md-4">
           <div class="row">
             <div class="col-md-3" style="margin-top:5px;"><div class="form-group"><label>Shift</label></div></div>
@@ -685,7 +648,7 @@
               <th scope="col">No. SPK</th>
               <th scope="col">Kode Barang</th>
               <th scope="col">Nama Barang</th>
-              <th scope="col" class="text-right">Hasil</th>
+              <th scope="col" class="text-right">Qty Hasil</th>
               <th scope="col" class="text-right">Reject</th>
               <th scope="col">Satuan</th>
               <th scope="col">Gudang</th>
@@ -1169,6 +1132,7 @@ $(document).ready(function() {
   hpInitReportTableSekali()
   loadAll()
   hpIsiGudang()
+  hpIsiProses()
 });
 
 // Dropdown Gudang (panel item) - DBGUDANG DBSMLNEW, dimuat sekali saat halaman dibuka.
@@ -1185,6 +1149,33 @@ function hpIsiGudang () {
     },
     error: function () { alertify.warning('Gagal memuat daftar gudang') }
   })
+}
+
+// Dropdown Proses (header) - DBPRoses, dimuat sekali saat halaman dibuka. KodeGdg per Proses
+// dipakai hpProsesUbah() mengisi Gudang panel item secara otomatis (tetap bisa diubah per item).
+let hpProsesList = []
+let hpProsesGudangDefault = ''
+
+function hpIsiProses () {
+  $.ajax({
+    url: "{!! url('produksihasilproduksilistproses') !!}",
+    type: "get",
+    success: function (res) {
+      hpProsesList = res || []
+      let html = '<option value="">Pilih Proses</option>'
+      hpProsesList.forEach(function (p) {
+        html += `<option value="${hpEsc(p.KodePrs)}">${hpEsc(p.KodePrs)} - ${hpEsc(p.Keterangan)}</option>`
+      })
+      $('#input_add_proses').html(html)
+    },
+    error: function () { alertify.warning('Gagal memuat daftar Proses') }
+  })
+}
+
+function hpProsesUbah () {
+  let kode = $('#input_add_proses').val()
+  let p = hpProsesList.find(function (x) { return x.KodePrs === kode })
+  hpProsesGudangDefault = p ? (p.KodeGdg || '') : ''
 }
 
 // Pilih gudang di dropdown; kalau kode lama tidak ada di DBGUDANG, tetap ditampilkan sebagai opsi.
@@ -1442,8 +1433,8 @@ let hpListSPK = []
 function hpIsiSPK (item) {
   $('#input_add_nospk').val(item ? item.nobukti : '')
   $('#input_add_urutspk').val(item ? (Number(item.urut) || 0) : 0)
-  $('#input_add_kodemsn').val(item ? (item.KodeMSN || '') : '')
-  $('#input_add_namamsn').val(item ? (item.NamaMesin || '') : '')
+  // WIP/BJ ikut akhiran No. SPK ini - lihat hpTipeDariNoSPK()/hpUbahNoBukti().
+  hpUbahNoBukti()
 }
 
 function buttonBrowseSPK () {
@@ -1592,20 +1583,26 @@ function hpPeriodeTerkunci () {
 }
 
 function hpKunciHeader (kunci) {
-  // Kode Mesin & Nama Mesin selalu disabled (terisi otomatis dari SPK), jadi tidak ikut di sini.
-  $('#input_add_tipe, #input_add_tanggal, #input_add_nospk, #input_add_shift')
+  $('#input_add_tanggal, #input_add_nospk, #input_add_proses, #input_add_shift')
     .prop('disabled', kunci)
   $('#buttonBrowseSPK').prop('disabled', kunci)
   $('#hpInfoHeaderKunci').toggle(kunci)
 }
 
-// No Bukti baru dihitung ulang dari WIP/BJ + bulan Tanggal, hanya selama header belum tersimpan.
+// WIP/BJ (tidak lagi dipilih manual) selalu ikut akhiran No. SPK (.../WIP atau .../BJ), sama
+// dengan pola produksipemakaianbahan.
+function hpTipeDariNoSPK (nospk) {
+  return /\/BJ$/.test(nospk || '') ? 'BJ' : 'WIP'
+}
+
+// No Bukti baru dihitung ulang dari WIP/BJ (ikut No. SPK) + bulan Tanggal, hanya selama header
+// belum tersimpan.
 function hpUbahNoBukti () {
   if (hpHeaderAda) { return }
   $.ajax({
     url: "{!! url('produksihasilproduksinextnobukti') !!}",
     type: "get",
-    data: { tipe: $('#input_add_tipe').val(), tanggal: $('#input_add_tanggal').val() },
+    data: { tipe: hpTipeDariNoSPK($('#input_add_nospk').val()), tanggal: $('#input_add_tanggal').val() },
     success: function (res) {
       $('#input_add_nobukti').val(res.nobukti)
       $('#input_add_nourut').val(res.nourut)
@@ -1626,15 +1623,15 @@ function buttonAdd () {
 
   hpHeaderAda = false
   hpItems = []
-  $('#input_add_tipe').val('WIP')
   $('#input_add_tanggal').val("{{ date('Y-m-d') }}")
+  $('#input_add_proses').val('')
+  hpProsesUbah()
   hpIsiSPK(null)
   $('#input_add_shift').val('')
   $('#input_add_nobukti, #input_add_nourut').val('')
   hpKunciHeader(false)
   hpRenderItemForm()
   closeShowHideAdd()
-  hpUbahNoBukti()
   hpTampilkanPage(2)
 }
 
@@ -1675,12 +1672,11 @@ function hpMuatForm (nobukti, selesai) {
 
       $('#input_add_nobukti').val(h.NOBUKTI)
       $('#input_add_nourut').val(h.NOURUT || '')
-      $('#input_add_tipe').val(/\/BJ$/.test(h.NOBUKTI) ? 'BJ' : 'WIP')
       $('#input_add_tanggal').val(hpTanggalInput(h.TANGGAL))
       $('#input_add_nospk').val(h.NoSPKHeader || '')
       $('#input_add_urutspk').val(Number(h.UrutSpk) || 0)
-      $('#input_add_kodemsn').val(h.KodeMSn || '')
-      $('#input_add_namamsn').val(h.NmMesin || '')
+      $('#input_add_proses').val(h.KodePrs || '')
+      hpProsesUbah()
       $('#input_add_shift').val(Number(h.Shift) ? String(Number(h.Shift)) : '')
       hpKunciHeader(true)
       hpRenderItemForm()
@@ -1788,7 +1784,7 @@ function buttonAddAddItem () {
   $('#input_item_isav').prop('checked', false)
   hpKosongkanBarang()
   $('#input_item_reject').val('0.00')
-  $('#input_item_kodegdg').val('')
+  hpPilihGudang(hpProsesGudangDefault)
   hpKunciItemKoreksi(false)
   $('#hpPanelItem').show()
 }
@@ -2064,7 +2060,8 @@ function submitItem () {
       // Urut baris SPK dari barang yang dipilih (bukan dari header - satu SPK bisa
       // punya beberapa barang). Avalan = 0.
       urutspk : $('#input_item_urutspk').val() || 0,
-      kodemsn : $.trim($('#input_add_kodemsn').val()),
+      kodemsn : '',
+      kodeprs : $('#input_add_proses').val() || '',
       shift   : $('#input_add_shift').val() || 0,
       urut    : $('#input_item_urut').val(),
       kodebrg : kodebrg,
@@ -2132,11 +2129,9 @@ function buttonDetail (nobukti) {
       let items = res.filter(function (r) { return r.URUT !== null && r.URUT !== undefined })
 
       $('#input_detail_nobukti').val(h.NOBUKTI)
-      $('#input_detail_tipe').val(/\/BJ$/.test(h.NOBUKTI) ? 'BJ' : 'WIP')
       $('#input_detail_tanggal').val(hpTanggalInput(h.TANGGAL))
       $('#input_detail_nospk').val(h.NoSPKHeader || '')
-      $('#input_detail_mesin').val(h.KodeMSn || '')
-      $('#input_detail_namamsn').val(h.NmMesin || '')
+      $('#input_detail_proses').val(h.NamaPrs || '')
       $('#input_detail_shift').val(Number(h.Shift) ? Number(h.Shift) : '-')
 
       $('#tabel_data_detail').html(items.length

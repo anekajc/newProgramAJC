@@ -37,6 +37,7 @@
               <th style="padding: 4px 12px;" scope="col">Actions</th>
               <th style="padding: 4px 12px;" scope="col">Proses</th>
               <th style="padding: 4px 12px;" scope="col">Nama Proses</th>
+              <th style="padding: 4px 12px;" scope="col">Gudang</th>
             </tr>
           </thead>
           <tbody id="tabel_data" class="text-left">
@@ -68,6 +69,11 @@
 
           <label for="input_add_nama">Nama Proses</label>
           <input type="text" class="form-control" id="input_add_nama" placeholder="Nama Proses">
+
+          <label for="input_add_kodegdg">Gudang</label>
+          <select class="form-control" id="input_add_kodegdg">
+            <option value="">Pilih Gudang</option>
+          </select>
         </div>
 
         </div>
@@ -104,6 +110,11 @@
 
           <label for="input_edit_nama">Nama Proses</label>
           <input type="text" class="form-control" id="input_edit_nama" placeholder="Nama Proses">
+
+          <label for="input_edit_kodegdg">Gudang</label>
+          <select class="form-control" id="input_edit_kodegdg">
+            <option value="">Pilih Gudang</option>
+          </select>
         </div>
 
 
@@ -125,6 +136,32 @@
 <script type="text/javascript">
 
 let dataRefresh = []
+let gudangList = []
+
+// Dropdown Gudang (Add/Edit) - DBGUDANG DBSMLNEW, dimuat sekali saat halaman dibuka.
+function mpIsiGudang () {
+  $.ajax({
+    url: "{!! url('masterproseslistgudang') !!}",
+    type: "get",
+    success: function (res) {
+      gudangList = res || []
+      let html = '<option value="">Pilih Gudang</option>'
+      gudangList.forEach(function (g) {
+        html += `<option value="${g.KODEGDG}">${g.KODEGDG} - ${g.NAMA}</option>`
+      })
+      $('#input_add_kodegdg, #input_edit_kodegdg').html(html)
+    },
+    error: function () { alertify.warning('Gagal memuat daftar Gudang') }
+  })
+}
+
+// Kalau kode gudang lama (Edit) tidak ada di DBGUDANG, tetap ditampilkan sebagai opsi.
+function mpPilihGudang (sel, kode) {
+  if (kode && !sel.find('option').filter(function () { return this.value === kode }).length) {
+    sel.append(`<option value="${kode}">${kode}</option>`)
+  }
+  sel.val(kode || '')
+}
 
 function loadAll () {
   console.log('asd')
@@ -159,6 +196,7 @@ function loadAll () {
     </td>
     <td>${item.KodePrs}</td>
     <td>${item.Keterangan}</td>
+    <td>${item.KodeGdg || ''}${item.NamaGdg ? ' - ' + item.NamaGdg : ''}</td>
     </tr>`
   });
 
@@ -179,6 +217,7 @@ function loadAll () {
 function buttonAdd () {
   document.getElementById("input_add_kode").value = ""
   document.getElementById("input_add_nama").value = ""
+  mpPilihGudang($('#input_add_kodegdg'), '')
 
   $("#form").modal('toggle')
 
@@ -200,6 +239,7 @@ function buttonEdit (kode) {
       console.log(res)
       document.getElementById("input_edit_kode").value = res[0].KodePrs
       document.getElementById("input_edit_nama").value = res[0].Keterangan
+      mpPilihGudang($('#input_edit_kodegdg'), res[0].KodeGdg)
 
     }})
     $("#formEdit").modal('toggle')
@@ -245,6 +285,7 @@ function submitEdit () {
   let _token = $("#_token").val();
   let kode = $("#input_edit_kode").val();
   let nama = $("#input_edit_nama").val();
+  let kodegdg = $("#input_edit_kodegdg").val();
   console.log(kode,nama)
   if (!kode) {
     alertify.warning("Kode  harus diisi");
@@ -256,6 +297,11 @@ function submitEdit () {
     return
   }
 
+  if (!kodegdg) {
+    alertify.warning("Gudang harus diisi");
+    return
+  }
+
   $.ajax({
     url: "{!! url('masterprosesspedit') !!}",
     type: "post",
@@ -263,7 +309,8 @@ function submitEdit () {
     data: {
       _token : _token,
       kode,
-      nama
+      nama,
+      kodegdg
     },
     success: function(res) {
 
@@ -286,6 +333,7 @@ function submitAdd () {
   let _token = $("#_token").val();
   let kode = $("#input_add_kode").val();
   let nama = $("#input_add_nama").val();
+  let kodegdg = $("#input_add_kodegdg").val();
 
   if (!kode) {
     alertify.warning("Kode harus diisi");
@@ -297,6 +345,11 @@ function submitAdd () {
     return
   }
 
+  if (!kodegdg) {
+    alertify.warning("Gudang harus diisi");
+    return
+  }
+
   $.ajax({
     url: "{!! url('masterprosesspadd') !!}",
     type: "post",
@@ -304,7 +357,8 @@ function submitAdd () {
     data: {
       _token : _token,
       kode,
-      nama
+      nama,
+      kodegdg
     },
     success: function(res) {
 
@@ -325,6 +379,7 @@ function submitAdd () {
 
 window.onload = function(){
   loadAll();
+  mpIsiGudang();
 };
 
 </script>

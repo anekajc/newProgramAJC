@@ -127,6 +127,7 @@ Route::post('/masterprosesspadd', [MasterProsesController::class, 'spAdd'])->mid
 Route::post('/masterprosesspedit', [MasterProsesController::class, 'spEdit'])->middleware('auth');
 Route::post('/masterprosesspdelete', [MasterProsesController::class, 'spDelete'])->middleware('auth');
 Route::get('/masterprosesspdetail', [MasterProsesController::class, 'spDetail'])->middleware('auth');
+Route::get('/masterproseslistgudang', [MasterProsesController::class, 'listGudang'])->middleware('auth');
 
 // MASTER MESIN ==========================================================
 Route::get('/mastermesin', [MasterMesinController::class, 'index'])->middleware('auth');

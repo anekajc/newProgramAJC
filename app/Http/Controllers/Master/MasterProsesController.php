@@ -22,7 +22,11 @@ class MasterProsesController extends Controller
 
     // $users = DB::connection("SML")->select('select * from new_users');
     $periode = NewPeriode::where('user_id' , \Auth::User()->username)->first();
-    $listData = DB::connection('SML')->select('SELECT KodePrs, Keterangan FROM DBPRoses');
+    $listData = DB::connection('SML')->select(
+      'SELECT A.KodePrs, A.Keterangan, A.KodeGdg, G.NAMA AS NamaGdg
+       FROM DBPRoses A
+       LEFT OUTER JOIN DBGUDANG G ON G.KODEGDG = A.KodeGdg'
+    );
 
 
     $menul0 = app('App\Http\Controllers\NewMenuController')->getMenuL0(2);
@@ -37,8 +41,18 @@ class MasterProsesController extends Controller
   }
 
   public function loadAll () {
-    $listData = DB::connection('SML')->select('SELECT KodePrs, Keterangan FROM DBPRoses');
+    $listData = DB::connection('SML')->select(
+      'SELECT A.KodePrs, A.Keterangan, A.KodeGdg, G.NAMA AS NamaGdg
+       FROM DBPRoses A
+       LEFT OUTER JOIN DBGUDANG G ON G.KODEGDG = A.KodeGdg'
+    );
     return $listData;
+  }
+
+  // Dropdown Gudang di form Add/Edit -- dipakai juga oleh Hasil Produksi untuk mengisi Gudang
+  // item secara otomatis dari Proses yang dipilih (DBPRoses.KodeGdg).
+  public function listGudang () {
+    return DB::connection('SML')->select('SELECT KODEGDG, NAMA FROM DBGUDANG ORDER BY KODEGDG');
   }
 
   public function spAdd (Request $req) {
@@ -47,7 +61,10 @@ class MasterProsesController extends Controller
     if ($check) {
       return 'Kode Proses sudah ada di database';
     }
-    $listData = DB::connection('SML')->update('insert into DBPRoses (KodePrs, Keterangan) values (:kode, :nama)' , ['kode' => $req->kode , 'nama' => $req->nama]);
+    $listData = DB::connection('SML')->update(
+      'insert into DBPRoses (KodePrs, Keterangan, KodeGdg) values (:kode, :nama, :kodegdg)' ,
+      ['kode' => $req->kode , 'nama' => $req->nama , 'kodegdg' => $req->kodegdg]
+    );
     return 1;
 
   }
@@ -76,13 +93,16 @@ class MasterProsesController extends Controller
   }
 
   public function spEdit (Request $req) {
-    $edit = DB::connection('SML')->update('update DBPRoses set Keterangan = :nama where KodePrs = :kode' , ['kode' => $req->kode , 'nama' => $req->nama ]);
+    $edit = DB::connection('SML')->update(
+      'update DBPRoses set Keterangan = :nama, KodeGdg = :kodegdg where KodePrs = :kode' ,
+      ['kode' => $req->kode , 'nama' => $req->nama , 'kodegdg' => $req->kodegdg]
+    );
 
     return $edit;
   }
 
   public function spDetail (Request $req) {
-    $detail = DB::connection('SML')->select('SELECT KodePrs, Keterangan FROM DBPRoses where KodePrs = :kode' , ['kode' => $req->kode]);
+    $detail = DB::connection('SML')->select('SELECT KodePrs, Keterangan, KodeGdg FROM DBPRoses where KodePrs = :kode' , ['kode' => $req->kode]);
     return $detail;
   }
 

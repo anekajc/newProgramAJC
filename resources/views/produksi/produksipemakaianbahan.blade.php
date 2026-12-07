@@ -212,32 +212,20 @@
   </div>
 
   <div class="modal-body" id="bpFormBody" style="padding-left:0; padding-right:0;">
+    <input type="hidden" id="input_bp_nourut">
     <div class="row">
-      <div class="col-md-2">
-        <div class="form-group">
-          <label>WIP/BJ</label>
-          <select class="form-control" id="input_bp_tipe" onchange="bpGenerateNoBukti()">
-            <option value="WIP">WIP</option>
-            <option value="BJ">BJ</option>
-          </select>
-        </div>
-      </div>
-      <input type="hidden" id="input_bp_nourut">
       <div class="col-md-3">
         <div class="form-group">
           <label>Nomor Bukti</label>
           <input type="text" class="form-control" id="input_bp_nobukti" disabled>
         </div>
       </div>
-      <div class="col-md-2">
+      <div class="col-md-3">
         <div class="form-group">
           <label>Tanggal</label>
           <input type="date" class="form-control" id="input_bp_tanggal">
         </div>
       </div>
-    </div>
-
-    <div class="row">
       <div class="col-md-3">
         <div class="form-group">
           <label>Gudang</label>
@@ -245,12 +233,6 @@
         </div>
       </div>
       <div class="col-md-3">
-        <div class="form-group">
-          <label>No. SPK</label>
-          <input type="text" class="form-control" id="input_bp_nospk" disabled>
-        </div>
-      </div>
-      <div class="col-md-2">
         <div class="form-group">
           <label>Shift</label>
           <select class="form-control" id="input_bp_shift">
@@ -260,6 +242,33 @@
             <option value="3">3</option>
             <option value="4">4</option>
           </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-md-3">
+        <div class="form-group">
+          <label>No. SPK</label>
+          <input type="text" class="form-control" id="input_bp_nospk" disabled>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="form-group">
+          <label>Nama Barang Jadi</label>
+          <input type="text" class="form-control" id="input_bp_namabarangjadi" disabled>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="form-group">
+          <label>Qty</label>
+          <input type="text" class="form-control text-right" id="input_bp_qtybarangjadi" disabled>
+        </div>
+      </div>
+      <div class="col-md-2">
+        <div class="form-group">
+          <label>Satuan</label>
+          <input type="text" class="form-control" id="input_bp_satbarangjadi" disabled>
         </div>
       </div>
       {{-- Tombol Ambil SPK DISEMBUNYIKAN sementara (d-none) -- bukan dihapus: Ambil SPK sudah berjalan
@@ -275,11 +284,15 @@
       <div class="col-12" style="overflow:auto;">
         <table class="bp-grid">
           <thead>
-            <tr><th>Kode Barang</th><th>Nama Barang</th><th class="text-right">QNT</th><th>Sat</th></tr>
+            <tr>
+              <th>Kode Barang</th><th>Nama Barang</th>
+              <th class="text-right">Qty SPK</th><th class="text-right">Qty Pakai</th><th class="text-right">Qty Sisa</th>
+              <th class="text-right">QNT</th><th>Sat</th>
+            </tr>
           </thead>
-          <tbody id="tabel_data_bpform"><tr><td colspan="4" class="text-center text-muted">Belum ada barang</td></tr></tbody>
+          <tbody id="tabel_data_bpform"><tr><td colspan="7" class="text-center text-muted">Belum ada barang</td></tr></tbody>
           <tfoot>
-            <tr><td colspan="2"></td><td class="text-right"><strong id="bpFormTotal">0.00</strong></td><td></td></tr>
+            <tr><td colspan="5"></td><td class="text-right"><strong id="bpFormTotal">0.00</strong></td><td></td></tr>
           </tfoot>
         </table>
       </div>
@@ -316,9 +329,7 @@ const OS_KOLOM = [
   ['KODEBRG',  'Kode Barang', 1, 'varchar', 0, 0],
   ['NAMABRG',  'Nama Barang', 1, 'varchar', 0, 0],
   ['Satuan',   'Sat',         1, 'varchar', 0, 0],
-  ['QntSPK',   'Qty SPK',     1, 'float',   0, 2],
-  ['QntPakai', 'Qty Pakai',   1, 'float',   0, 2],
-  ['QntSisa',  'Qty Sisa',    1, 'float',   0, 2],
+  ['Qty',      'Qty',         1, 'float',   0, 2],
 ]
 
 const BP_KOLOM = [
@@ -355,12 +366,14 @@ function renderTabelOS () {
   let cols = MasterList.kolomTampil('#tabel')
   document.getElementById('tabel_os_header').innerHTML = MasterList.headHtml(cols, '#tabel')
 
+  // Satu baris per SPK (loadOutstanding() sudah DISTINCT per NoBukti -- lihat controller). Rincian
+  // tiap Bahan Baku (Qty SPK/Pakai/Sisa per baris) tidak ditampilkan di sini -- itu muncul di grid
+  // form Tambah BP setelah tombol "+" diklik (bpAmbilSPK()).
   let rowTable = ''
   dataOS.forEach((item) => {
-    // Tombol "+" biru di kolom Actions -- buat BP dari baris SPK ini (belum tersedia, lihat buttonAddDariOS()).
     let aksi = `
       <div class="action-buttons-wrap">
-        <button title="Tambah" class="btn-action-sm btn-action-primary" type="button" onclick="buttonAddDariOS('${item.NOBUKTI}', ${item.URUT})"><i class="bi bi-plus"></i></button>
+        <button title="Tambah" class="btn-action-sm btn-action-primary" type="button" onclick="buttonAddDariOS('${item.NOBUKTI}')"><i class="bi bi-plus"></i></button>
       </div>`
     rowTable += MasterList.baris(item, cols, aksi, null)
   })
@@ -432,26 +445,31 @@ function buttonAddBP () {
   bpBukaForm('')
 }
 
-// Tombol "+" biru di tab OutStanding SPK -- form terisi No. SPK baris yang diklik; WIP/BJ ikut
-// akhiran No. SPK-nya (SPKS/.../WIP atau .../BJ).
-function buttonAddDariOS (nobukti, urut) {
+// Tombol "+" biru di tab OutStanding SPK -- form terisi No. SPK baris yang diklik; WIP/BJ (dropdown
+// sudah dihapus dari form) tetap ikut akhiran No. SPK-nya (SPKS/.../WIP atau .../BJ) lewat
+// bpTipeDariNoSPK().
+function buttonAddDariOS (nobukti) {
   bpBukaForm(nobukti)
 }
 
-// Buka form -- kalau No. SPK terisi (dari tombol "+"), WIP/BJ dikunci mengikuti SPK-nya, Nomor Bukti
-// dihitung, Gudang dimuat, dan "Ambil SPK" dijalankan OTOMATIS: baris SPK langsung masuk ke grid
-// (grid tidak bisa diisi manual, hanya lewat Ambil SPK).
+// WIP/BJ tidak lagi dipilih manual di form -- selalu ikut akhiran No. SPK (.../WIP atau .../BJ),
+// dipakai nextNoBukti() untuk menentukan pola Nomor Bukti BP (BP/<urut>/<MMYY>/MM/<WIP|BJ>).
+function bpTipeDariNoSPK (nospk) {
+  return /\/BJ$/.test(nospk || '') ? 'BJ' : 'WIP'
+}
+
+// Buka form -- kalau No. SPK terisi (dari tombol "+"), Nomor Bukti dihitung, Gudang dimuat, Barang
+// Jadi SPK itu dimuat (bpMuatBarangJadi()), dan "Ambil SPK" dijalankan OTOMATIS: baris Bahan Baku
+// langsung masuk ke grid (grid tidak bisa diisi manual, hanya lewat Ambil SPK).
 function bpBukaForm (nospk) {
   bpSetMode('tambah')
-  let tipeEl = document.getElementById('input_bp_tipe')
-  tipeEl.value = /\/BJ$/.test(nospk) ? 'BJ' : 'WIP'
-  tipeEl.disabled = nospk !== ''
   document.getElementById('input_bp_nobukti').value = ''
   document.getElementById('input_bp_nourut').value = ''
   document.getElementById('input_bp_tanggal').valueAsDate = new Date()
   document.getElementById('input_bp_nospk').value = nospk
   document.getElementById('input_bp_shift').value = '0'
   bpKosongkanGrid()
+  bpMuatBarangJadi(nospk)
 
   bpGenerateNoBukti()
   bpIsiGudang()
@@ -473,7 +491,6 @@ function bpSetMode (mode) {
   document.getElementById('input_bp_tanggal').disabled = kunci
   document.getElementById('input_bp_gudang').disabled = kunci
   document.getElementById('input_bp_shift').disabled = kunci
-  if (kunci) { document.getElementById('input_bp_tipe').disabled = true }
   $('#bpFormAksi').toggle(mode !== 'lihat')
 }
 
@@ -500,13 +517,13 @@ function bpMuatBP (nobukti, mode) {
       }
       let h = res[0]
       bpSetMode(mode)
-      document.getElementById('input_bp_tipe').value = /\/BJ$/.test(h.NoBukti) ? 'BJ' : 'WIP'
       document.getElementById('input_bp_nourut').value = h.NoUrut ?? ''
       document.getElementById('input_bp_nobukti').value = h.NoBukti
       document.getElementById('input_bp_tanggal').value = h.Tanggal ? String(h.Tanggal).substring(0, 10) : ''
       document.getElementById('input_bp_nospk').value = h.NoBPPB ?? ''
       document.getElementById('input_bp_shift').value = String(h.Shif ?? 0)
       bpIsiGudang(h.KodeGdg)
+      bpMuatBarangJadi(h.NoBPPB)
 
       // Baris tanpa Urut = BP tanpa detail (LEFT JOIN) -- grid dikosongkan.
       let rows = res.filter((r) => r.Urut !== null && r.Urut !== undefined)
@@ -516,10 +533,16 @@ function bpMuatBP (nobukti, mode) {
         let editable = mode === 'edit'
         let rowTable = ''
         rows.forEach((item) => {
+          // BP yang sudah tersimpan (Detail/Koreksi) dimuat dari loadDetailBP(), yang tidak punya
+          // info Qty SPK/Pakai/Sisa (itu cuma tersedia saat Tambah lewat ambilSPK(), lihat di bawah)
+          // -- kolomnya dikosongkan di sini.
           rowTable += `
             <tr>
               <td>${item.KodeBrg ?? ''}</td>
               <td>${item.NamaBrg ?? ''}</td>
+              <td class="text-right"></td>
+              <td class="text-right"></td>
+              <td class="text-right"></td>
               <td class="text-right"><input type="text" inputmode="decimal" class="form-control bp-qnt-input" data-urut="${item.Urut}" value="${formatAngkaBP(Number(item.Qnt ?? 0))}"${editable ? '' : ' disabled'}></td>
               <td>${item.Sat ?? ''}</td>
             </tr>`
@@ -672,8 +695,39 @@ function bpTutupForm () {
 }
 
 function bpKosongkanGrid () {
-  document.getElementById('tabel_data_bpform').innerHTML = '<tr><td colspan="4" class="text-center text-muted">Belum ada barang</td></tr>'
+  document.getElementById('tabel_data_bpform').innerHTML = '<tr><td colspan="7" class="text-center text-muted">Belum ada barang</td></tr>'
   document.getElementById('bpFormTotal').textContent = '0.00'
+}
+
+// Nama/Qty/Satuan Barang Jadi SPK ini -- cuma informasi (bukan dikirim ke simpanBP()), dimuat dari
+// DBSPKJD lewat endpoint yang sama dengan panel Barang Jadi di halaman SPK (ProduksiSPKController::
+// listBJ()); SPK kini dibatasi 1 Barang Jadi per NoBukti (lihat produksispk) jadi cukup baris pertama.
+function bpMuatBarangJadi (nospk) {
+  bpSetBarangJadiKosong()
+  if (!nospk) { return }
+
+  $.ajax({
+    url: "{!! url('produksispklistbj') !!}",
+    type: "get",
+    dataType: "json",
+    data: { nobukti: nospk },
+    success: function (res) {
+      let bj = Array.isArray(res) && res.length ? res[0] : null
+      if (!bj) { return }
+      document.getElementById('input_bp_namabarangjadi').value = bj.NamaBrg ?? ''
+      document.getElementById('input_bp_qtybarangjadi').value = formatAngkaBP(Number(bj.Qnt ?? 0))
+      document.getElementById('input_bp_satbarangjadi').value = bj.Satuan ?? ''
+    },
+    error: function () {
+      // Diam -- field ini cuma informasi tambahan, kegagalan tidak menghalangi Tambah/Koreksi/Detail BP.
+    }
+  })
+}
+
+function bpSetBarangJadiKosong () {
+  document.getElementById('input_bp_namabarangjadi').value = ''
+  document.getElementById('input_bp_qtybarangjadi').value = ''
+  document.getElementById('input_bp_satbarangjadi').value = ''
 }
 
 // Nomor Bukti BP/<urut>/<MMYY>/MM/<WIP|BJ> dihitung server (ProduksiPemakaianBahanController::
@@ -685,7 +739,7 @@ function bpGenerateNoBukti () {
     type: "get",
     dataType: "json",
     data: {
-      tipe: $('#input_bp_tipe').val(),
+      tipe: bpTipeDariNoSPK($('#input_bp_nospk').val()),
       bulan: $('#periode_bulan').val(),
       tahun: $('#periode_tahun').val(),
     },
@@ -752,11 +806,16 @@ function bpAmbilSPK () {
       let rowTable = ''
       res.forEach((item) => {
         // QNT bisa diedit langsung; data-urut = Urut baris SPK (sama dengan Urut baris BP di
-        // SP_INSPEMAKAI), dipakai bpSimpan() untuk mengirim nilai yang diubah.
+        // SP_INSPEMAKAI), dipakai bpSimpan() untuk mengirim nilai yang diubah. Qty SPK/Pakai/Sisa
+        // cuma informasi (dari vwOutSPK_Pakai, lihat ambilSPK() controller) -- bukan dikirim ke
+        // simpanBP().
         rowTable += `
           <tr>
             <td>${item.KODEBRG ?? ''}</td>
             <td>${item.NAMABRG ?? ''}</td>
+            <td class="text-right">${formatAngkaBP(Number(item.QntSPK ?? 0))}</td>
+            <td class="text-right">${formatAngkaBP(Number(item.QntPakai ?? 0))}</td>
+            <td class="text-right">${formatAngkaBP(Number(item.QntSisa ?? 0))}</td>
             <td class="text-right"><input type="text" inputmode="decimal" class="form-control bp-qnt-input" data-urut="${item.URUT}" value="${formatAngkaBP(Number(item.Qnt ?? 0))}"></td>
             <td>${item.Sat ?? ''}</td>
           </tr>`
