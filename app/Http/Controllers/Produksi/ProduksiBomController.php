@@ -178,6 +178,27 @@ class ProduksiBomController extends Controller
     return response()->json(['success' => true]);
   }
 
+  // Dipanggil blade (pbPilihBarang(), buttonAdd(), window.onload -- lihat pbBomDraftKosong di
+  // produksibom.blade.php) untuk membuang SATU Kode BOM tertentu yang baru saja dibuat
+  // nextKodeBom() tapi ditinggal begitu saja sebelum sempat dipilihkan Kode Proses apa pun
+  // (jadi belum punya baris DBBOMProses sama sekali). Dikunci KodeBOM persis + syarat belum
+  // ada DBBOMProses (sama seperti pola hapusBom() di atas, tapi di sini tidak perlu cascade ke
+  // DBBOMDET/DBBOMProses karena keduanya memang belum pernah terisi untuk Kode BOM ini) supaya
+  // tidak pernah salah menghapus Kode BOM yang sudah punya isi.
+  public function cleanupEmptyBom(Request $req) {
+    $kodebom = trim((string) $req->kodebom);
+    if ($kodebom === '') {
+      return response()->json(['success' => true]);
+    }
+
+    DB::connection('SML')->delete(
+      'DELETE FROM DBBOM WHERE KodeBOM = :kodebom AND NOT EXISTS (SELECT 1 FROM DBBOMProses WHERE KodeBOM = :kodebom2)',
+      ['kodebom' => $kodebom, 'kodebom2' => $kodebom]
+    );
+
+    return response()->json(['success' => true]);
+  }
+
   // Panel "Daftar BOM untuk Kode Barang" -- semua BOM milik satu item.
   public function listBom(Request $req) {
     return DB::connection('SML')->select(

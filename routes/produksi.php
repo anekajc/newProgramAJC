@@ -13,6 +13,7 @@ Route::get('/produksibomloadallbarang', [ProduksiBomController::class, 'loadAllB
 Route::get('/produksibomnextkodebom', [ProduksiBomController::class, 'nextKodeBom'])->middleware('auth');
 Route::post('/produksibomsetdefault', [ProduksiBomController::class, 'setDefault'])->middleware('auth');
 Route::post('/produksibomhapusbom', [ProduksiBomController::class, 'hapusBom'])->middleware('auth');
+Route::post('/produksibomcleanupemptybom', [ProduksiBomController::class, 'cleanupEmptyBom'])->middleware('auth');
 Route::get('/produksibomlistbom', [ProduksiBomController::class, 'listBom'])->middleware('auth');
 Route::get('/produksibombundle', [ProduksiBomController::class, 'bomBundle'])->middleware('auth');
 Route::get('/produksibomlistproses', [ProduksiBomController::class, 'listProses'])->middleware('auth');
@@ -50,6 +51,7 @@ Route::get('/produksihasilproduksilistspk', [ProduksiHasilProduksiController::cl
 Route::get('/produksihasilproduksilistbarangavalan', [ProduksiHasilProduksiController::class, 'listBarangAvalan'])->middleware('auth');
 Route::get('/produksihasilproduksilistbarangspk', [ProduksiHasilProduksiController::class, 'listBarangSPK'])->middleware('auth');
 Route::get('/produksihasilproduksilistgudang', [ProduksiHasilProduksiController::class, 'listGudang'])->middleware('auth');
+Route::get('/produksihasilproduksilistproses', [ProduksiHasilProduksiController::class, 'listProses'])->middleware('auth');
 Route::post('/produksihasilproduksispitem', [ProduksiHasilProduksiController::class, 'spItem'])->middleware('auth');
 Route::post('/produksihasilproduksihapusitem', [ProduksiHasilProduksiController::class, 'spHapusItem'])->middleware('auth');
 Route::post('/produksihasilproduksiotorisasi', [ProduksiHasilProduksiController::class, 'updateOtorisasi'])->middleware('auth');

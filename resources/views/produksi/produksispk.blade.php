@@ -36,8 +36,21 @@
     <div class="card-body" style="padding:0;">
 
       {{-- Tombol Filter hijau di toolbar (modal #modalFilterMaster, MasterList.filter): status otorisasi.
-           Nilainya dibaca loadAll() lewat #filterOtorisasi dan dikirim ke produksispkloadall. --}}
+           Nilainya dibaca loadAll() lewat #filterOtorisasi dan dikirim ke produksispkloadall.
+           $slotFilter = filter Periode (rentang Tanggal SPK), pola & nama id SAMA PERSIS dengan
+           so.blade.php (input_tanggalawal/input_tanggalakhir, class po-filter-wrap/po-filter-inp/
+           po-filter-sep dari po-table-header.css yang sudah dimuat halaman ini) -- default
+           awal/akhir bulan periode aktif. onchange-nya (onChangePeriodeSPK()) langsung reload
+           #tabel lewat loadAll(), lihat di bawah. --}}
       @include('master.partials.toolbarMaster', [
+        'slotFilter' => '
+          <div class="po-filter-wrap">
+            <label>Periode</label>
+            <input type="date" onchange="onChangePeriodeSPK()" class="po-filter-inp" id="input_tanggalawal" value="' . \Carbon\Carbon::now()->month((int) $periode->bulan)->startOfMonth()->format('Y-m-d') . '">
+            <span class="po-filter-sep">s/d</span>
+            <input type="date" onchange="onChangePeriodeSPK()" class="po-filter-inp" id="input_tanggalakhir" value="' . \Carbon\Carbon::now()->month((int) $periode->bulan)->endOfMonth()->format('Y-m-d') . '">
+          </div>
+        ',
         'filterJudul' => 'Filter SPK',
         'filterIsi' => '
           <label for="filterOtorisasi">Status Otorisasi</label>
@@ -444,7 +457,11 @@ function loadAll () {
     ajax: {
       url: "{!! url('produksispkloadall') !!}",
       type: "GET",
-      data: function (d) { d.otorisasi = $('#filterOtorisasi').val() },
+      data: function (d) {
+        d.otorisasi = $('#filterOtorisasi').val()
+        d.tglawal = $('#input_tanggalawal').val()
+        d.tglakhir = $('#input_tanggalakhir').val()
+      },
     },
     columns: MasterList.kolomServer(cols, function (data, type, row) {
       // Pola sama dengan menu lain: SPK yang sudah diotorisasi hanya bisa dilihat (Detail) atau
@@ -476,6 +493,26 @@ function loadAll () {
   }));
 
   MasterList.selesai('#tabel')
+}
+
+// Periode (rentang Tanggal SPK) berubah -> reload #tabel (DataTables serverSide:true cukup
+// .draw(), tidak perlu loadAll() ulang -- beda dari so.blade.php yang tabelnya bukan
+// serverSide). Didebounce 350ms sama seperti onChangePeriodeSO() (kalender SO memicu onchange
+// tiap langkah geser bulan/ketik per digit).
+let spkTimerPeriode = null
+
+function onChangePeriodeSPK () {
+  clearTimeout(spkTimerPeriode)
+  spkTimerPeriode = setTimeout(function () {
+    let awal = $('#input_tanggalawal').val()
+    let akhir = $('#input_tanggalakhir').val()
+    if (!awal || !akhir) { return }
+    if (awal > akhir) {
+      alertify.warning('Tanggal awal tidak boleh melebihi tanggal akhir')
+      return
+    }
+    $('#tabel').DataTable().draw()
+  }, 350)
 }
 
 // Otorisasi langsung dari baris tabel (tanpa membuka form, tanpa dialog konfirmasi) -- pola

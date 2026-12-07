@@ -27,35 +27,29 @@ class ProduksiPemakaianBahanController extends Controller
     ]);
   }
 
-  // Tab "OutStanding SPK" -- satu baris per baris Bahan Baku SPK (DBSPKDET) yang masih punya sisa:
-  // vwOutSPK_Pakai = Qnt SPK vs Qnt yang sudah diserahkan lewat BP (DBPenyerahanBhnDET), jadi
-  // QntSisa > 0 = masih outstanding. Satuan diambil dari DBBARANG sesuai NOSAT baris itu
-  // (NOSAT 0 -- baris manual/hasil ledak-BOM yang NoSat-nya belum diisi -- dianggap satuan 1).
-  // KODEBRG/NAMABRG yang ditampilkan adalah Barang Jadi SPK (DBSPKJD), bukan Bahan Baku baris ini --
-  // SPK kini dibatasi 1 Barang Jadi per NoBukti (lihat produksispk), jadi join ini tidak ambigu.
-  // Baris tetap diurutkan per NoBukti supaya baris-baris Bahan Baku milik SPK yang sama tetap
-  // berdekatan ("terkelompok") di tabel. Seluruh hasil dikirim sekaligus (tabel di blade
-  // client-side, pola sama dengan mastergiro).
+  // Tab "OutStanding SPK" -- satu baris per SPK (bukan per baris Bahan Baku): SPK yang masih punya
+  // Bahan Baku outstanding (vwOutSPK_Pakai.QntSisa > 0 -- Qnt SPK vs Qnt yang sudah diserahkan lewat
+  // BP, DBPenyerahanBhnDET). KODEBRG/NAMABRG/Satuan/Qty adalah Barang Jadi SPK (DBSPKJD, kini
+  // dibatasi 1 per NoBukti -- lihat produksispk -- jadi DISTINCT di sini aman, tidak melipatgandakan
+  // baris walau SPK itu punya banyak baris Bahan Baku outstanding). Rincian tiap Bahan Baku (Qty
+  // SPK/Pakai/Sisa per baris) tidak ada di sini -- itu muncul di grid form Tambah BP setelah tombol
+  // "+" diklik (lihat ambilSPK()). Seluruh hasil dikirim sekaligus (tabel di blade client-side, pola
+  // sama dengan mastergiro).
   public function loadOutstanding() {
-    // Query dari senior. Parameter aplikasi lama :0 (pPotong) dan :1 (pProses) diisi 0 dan 0 --
-    // SPK reguler (bukan potong, bukan proses), sama dengan nilai yang disimpan sp_SPKJD dari
-    // halaman SPK. Hanya baris yang belum pernah dipakai (QntPakai = 0) dan tahun > 2022.
-    // Satu penyimpangan dari query asli: Satuan memakai Sat1 juga untuk NoSat = 0 (asli: NoSat=1
-    // saja) -- baris Bahan Baku yang dibuat halaman SPK menyimpan NoSat 0, yang di query asli
-    // jatuh ke Sat2 (kosong/"0").
+    // Parameter aplikasi lama :0 (pPotong) dan :1 (pProses) diisi 0 dan 0 -- SPK reguler (bukan
+    // potong, bukan proses), sama dengan nilai yang disimpan sp_SPKJD dari halaman SPK. Hanya SPK
+    // dengan baris Bahan Baku yang belum pernah dipakai (QntPakai = 0) dan tahun > 2022.
     return DB::connection('SML')->select(
-      "SELECT A.NOBUKTI, B.TANGGAL, A.URUT, J.KodeBrg AS KODEBRG, BrJD.NAMABRG AS NAMABRG, A.NOSAT,
-              CASE WHEN A.NoSat IN (0, 1) THEN Br.Sat1 ELSE Br.Sat2 END AS Satuan,
-              A.QntSPK, A.QntPakai, A.QntSisa, B.pBJ
+      "SELECT DISTINCT A.NOBUKTI, B.TANGGAL, J.KodeBrg AS KODEBRG, BrJD.NAMABRG AS NAMABRG,
+              J.Satuan AS Satuan, J.Qnt AS Qty, B.pBJ
        FROM vwOutSPK_Pakai A
        LEFT OUTER JOIN DBSPK B ON B.NOBUKTI = A.NoBukti
-       LEFT OUTER JOIN DBBARANG Br ON Br.KODEBRG = A.KodeBrg
        LEFT OUTER JOIN DBSPKJD J ON J.NOBUKTI = A.NoBukti
        LEFT OUTER JOIN DBBARANG BrJD ON BrJD.KODEBRG = J.KodeBrg
        WHERE A.QntSisa > 0
          AND B.pPotong = 0
          AND B.pProses = 0 AND ISNULL(A.QntPakai, 0) = 0 AND YEAR(B.TANGGAL) > 2022
-       ORDER BY B.TANGGAL, A.NoBukti, A.Urut"
+       ORDER BY B.TANGGAL, A.NoBukti"
     );
   }
 
@@ -89,13 +83,18 @@ class ProduksiPemakaianBahanController extends Controller
   // SP_INSPEMAKAI: SEMUA baris DBSPKDET milik SPK itu (SP tidak memeriksa sisa/outstanding), Qnt yang
   // ditampilkan = A.QNT (SP: Qnt1 NoSat=1 ? QNT : QNT*ISI, Qnt2 = QNT/ISI-satuan; yang tampil di grid
   // desktop = NoSat=1 ? Qnt1 : Qnt2, ujungnya sama dengan QNT SPK). Satuan kosong di SPK (mis. dari
-  // BOM) ditampilkan dengan Sat1 barang. Hanya pratinjau -- tidak menyimpan apa pun.
+  // BOM) ditampilkan dengan Sat1 barang. QntSPK/QntPakai/QntSisa (dari vwOutSPK_Pakai, lihat
+  // loadOutstanding()) ikut dikirim di sini sebagai info per baris Bahan Baku -- kolom yang
+  // sebelumnya ada di tabel OutStanding SPK, kini cuma tampil di grid form ini. Hanya pratinjau --
+  // tidak menyimpan apa pun.
   public function ambilSPK(Request $req) {
     return DB::connection('SML')->select(
       "SELECT A.URUT, A.NOBUKTI AS NoSPK, A.KODEBRG, Br.NAMABRG, A.NOSAT,
-              ISNULL(NULLIF(A.SATUAN, ''), Br.SAT1) AS Sat, A.QNT AS Qnt
+              ISNULL(NULLIF(A.SATUAN, ''), Br.SAT1) AS Sat, A.QNT AS Qnt,
+              V.QntSPK, V.QntPakai, V.QntSisa
        FROM DBSPKDET A
        LEFT OUTER JOIN DBBARANG Br ON Br.KODEBRG = A.KODEBRG
+       LEFT OUTER JOIN vwOutSPK_Pakai V ON V.NoBukti = A.NOBUKTI AND V.Urut = A.URUT
        WHERE A.NOBUKTI = :nospk
        ORDER BY A.URUT",
       ['nospk' => $req->nospk]

@@ -244,6 +244,13 @@ class ProduksiHasilProduksiController extends Controller
     return DB::connection('SML')->select('SELECT KODEGDG, NAMA FROM DBGUDANG ORDER BY KODEGDG');
   }
 
+  // Dropdown "Proses" di header form -- DBPRoses. KodeGdg ikut dikirim supaya blade bisa
+  // mengisi Gudang panel item secara otomatis saat Proses dipilih (hpProsesUbah()), tanpa
+  // request tambahan.
+  public function listProses() {
+    return DB::connection('SML')->select('SELECT KodePrs, Keterangan, KodeGdg FROM DBPRoses ORDER BY KodePrs');
+  }
+
   private function angka($nilai) {
     $bersih = str_replace(',', '', trim((string) $nilai));
     return is_numeric($bersih) ? (float) $bersih : 0;
@@ -281,6 +288,7 @@ class ProduksiHasilProduksiController extends Controller
       'shift'    => 'nullable|integer|in:0,1,2,3',
       'nospk'    => 'nullable|string|max:30',
       'kodemsn'  => 'nullable|string|max:20',
+      'kodeprs'  => 'nullable|string|max:15',
       'urut'     => 'nullable|integer',
       'urutspk'  => 'nullable|integer',
       'isav'     => 'nullable|in:0,1',
@@ -383,6 +391,15 @@ class ProduksiHasilProduksiController extends Controller
           $reject,
           $isav,
         ]
+      );
+
+      // Sp_HasilPrd tidak punya parameter header untuk Proses (insert dbHasilPrd-nya tidak
+      // menyertakan KodePrs sama sekali) -- disimpan langsung di sini, sama seperti IsAv/UrutSPK
+      // di bawah. Header (dbHasilPrd) sudah pasti ada di titik ini, baik baru dibuat SP (Choice
+      // 'I') maupun sudah ada sebelumnya (Choice 'U').
+      $c->update(
+        'UPDATE dbHasilPrd SET KodePrs = :kodeprs WHERE NOBUKTI = :nobukti',
+        ['kodeprs' => (string) $req->kodeprs, 'nobukti' => $req->nobukti]
       );
 
       // Sp_HasilPrd Choice='U' tidak menyentuh IsAv dan UrutSPK -- disimpan langsung di sini

@@ -473,16 +473,13 @@
         </button>
       </div>
       <div class="modal-body">
-        <div class="container-fluid mt-2">
-          <div class="row">
-            <div class="col-12">
-              <input type="text" class="form-control" id="input_cari_pilihbarangdetail" placeholder="Ketik Kode/Nama Barang lalu Enter&hellip; (kosongkan untuk Barang Jadi/WIP)">
-            </div>
-          </div>
-        </div>
+        {{-- Kotak cari BAWAAN DataTables, kecil & pojok kanan atas kaya picker lain (lihat
+             formPilihBahanBaku di produksispk.blade.php) -- kosong = Barang Jadi/WIP (KODEGRP
+             WIP/BB/BP), diisi = cari seluruh DBBARANG, lihat
+             ProduksiBomController::listKodeBarang(). --}}
         <div class="container-fluid mt-4">
           <div class="row">
-            <div class="col-12" style="overflow:auto; margin-top:-30px;">
+            <div class="col-12" style="overflow:auto;">
               <table id="tabel_pilihbarangdetail" class="data-table">
                 <thead><tr><th style="padding: 4px 12px;" scope="col">Kode</th><th style="padding: 4px 12px;" scope="col">Nama</th></tr></thead>
                 <tbody id="tabel_data_pilihbarangdetail" class="text-left"><tr><td>-</td><td>-</td></tr></tbody>
@@ -586,6 +583,48 @@ let pbDetMainEditState = null // null | 'new' | <urut> -- baris mana (kalau ada)
 // pbHitungDetail()), tidak request lagi ke server. Lihat komentar lengkap di
 // ProduksiBomController::bomBundle(). null sebelum ada Barang yang dipilih.
 let pbBundle = null
+
+// Kode BOM yang baru saja dibuat buttonAdd() (lihat ProduksiBomController::nextKodeBom(),
+// header DBBOM langsung di-INSERT begitu tombol "+" diklik) tapi belum sempat diisi Kode
+// Proses apa pun -- { kodebom, kodebrg } (kodebrg = pemiliknya, dipakai pbPilihBarang() supaya
+// tahu ini "ditinggal" atau tidak), disimpan juga ke localStorage supaya tetap "ingat" lewat
+// refresh halaman (variabel JS biasa hilang begitu halaman di-reload). Dibersihkan
+// (pbBersihkanBomDraftKosong()) begitu: (1) draft ini akhirnya dapat Kode Proses pertamanya
+// (pbDetMainSimpanBaris()), (2) user pindah ke baris Barang LAIN (pbPilihBarang()), atau (3)
+// halaman ini dibuka lagi/direfresh (window.onload) -- lihat ProduksiBomController::cleanupEmptyBom().
+let pbBomDraftKosong = null
+try {
+  let pbBomDraftKosongRaw = localStorage.getItem('pbBomDraftKosong')
+  pbBomDraftKosong = pbBomDraftKosongRaw ? JSON.parse(pbBomDraftKosongRaw) : null
+} catch (e) { pbBomDraftKosong = null }
+
+function pbSetBomDraftKosong (kodebom, kodebrg) {
+  // Draft lama (kalau ada, mis. user klik "+" dua kali tanpa pernah memilih Kode Proses untuk
+  // draft pertama) dibuang dulu sebelum menyimpan yang baru -- supaya cuma 1 draft kosong yang
+  // "diingat" dan tidak ada yang nyangkut selamanya.
+  if (pbBomDraftKosong && pbBomDraftKosong.kodebom !== kodebom) {
+    pbHapusBomDraftKosong(pbBomDraftKosong.kodebom)
+  }
+  pbBomDraftKosong = { kodebom: kodebom, kodebrg: kodebrg }
+  localStorage.setItem('pbBomDraftKosong', JSON.stringify(pbBomDraftKosong))
+}
+
+function pbBersihkanBomDraftKosong () {
+  pbBomDraftKosong = null
+  localStorage.removeItem('pbBomDraftKosong')
+}
+
+// Minta server membuang satu Kode BOM INI kalau memang masih belum punya Kode Proses sama
+// sekali (dicek ulang di server, lihat ProduksiBomController::cleanupEmptyBom() -- tidak asal
+// percaya ke state client). Fire-and-forget: tidak ada UI yang menunggu hasilnya.
+function pbHapusBomDraftKosong (kodebom) {
+  if (!kodebom) { return }
+  $.ajax({
+    url: "{!! url('produksibomcleanupemptybom') !!}",
+    type: "post",
+    data: { _token: $('#_token').val(), kodebom: kodebom },
+  })
+}
 
 // Tabel kiri (#tabel): server-side karena DBBARANG grup BJ/WIP bisa belasan ribu baris.
 // Hanya 3 kolom (Actions, Kode Barang, Nama Barang) -- di bawah ambang MasterList.kolom()
@@ -791,6 +830,15 @@ $(document).on('click', '#tabel tbody tr', function (e) {
 // sekali, makanya semua fungsi/variabel baru di bawah pakai nama beda (pbDetMain*, dst.) biar
 // tidak tabrakan sama punya modal itu yang scriptnya tetap ikut ter-load.
 function pbPilihBarang (kodebrg, namabrg) {
+  // Pindah ke Barang LAIN (bukan pemilik draft ini) -- draft Kode BOM kosong punya Barang yang
+  // DITINGGALKAN (kalau ada, belum sempat dikasih Kode Proses) dibuang di sini (lihat
+  // pbBomDraftKosong di atas). Kalau draft itu justru milik Barang yang SEDANG dituju (mis.
+  // baru saja dibuat buttonAdd() lalu auto-pindah ke baris ini), biarkan -- bukan "ditinggal".
+  if (pbBomDraftKosong && pbBomDraftKosong.kodebrg !== kodebrg) {
+    pbHapusBomDraftKosong(pbBomDraftKosong.kodebom)
+    pbBersihkanBomDraftKosong()
+  }
+
   pbKodeBarangAktif = kodebrg
   pbKodeBomAktif = null
   pbKodePrsAktif = null
@@ -1069,7 +1117,7 @@ function pbDetMainBarisInlineHtml (item) {
         <div class="input-group input-group-sm">
           <input type="text" class="form-control" id="input_detmain_inline_kodebrg" value="${kodebrg}" readonly>
           <div class="input-group-append">
-            <button type="button" class="btn btn-chip-biru btn-select" onclick="buttonKodeBarangDetailMain($('#input_detmain_inline_kodebrg').val())" title="Cari Kode Barang"><i class="bi bi-search"></i></button>
+            <button type="button" class="btn btn-chip-biru btn-select" onclick="buttonKodeBarangDetailMain()" title="Cari Kode Barang"><i class="bi bi-search"></i></button>
           </div>
         </div>
       </td>
@@ -1142,6 +1190,9 @@ function pbDetMainSimpanBaris (urut) {
     success: function () {
       alertify.success(choice === 'U' ? 'Detail BOM berhasil diubah' : 'Detail BOM berhasil ditambahkan')
       if (choice === 'I' && !pbKodePrsSudah) { pbKodePrsSudah = true }
+      // Draft ini baru saja benar-benar dapat Kode Proses (DBBOMProses-nya dibuat server di
+      // spBOM() Choice='I') -- bukan draft kosong lagi, batalkan rencana hapusnya.
+      if (pbBomDraftKosong && kodebomAktif === pbBomDraftKosong.kodebom) { pbBersihkanBomDraftKosong() }
       // Detail/status Proses baru saja berubah di server -- bundle ditarik ulang (kodebrg aktif
       // tetap sama), BOM+Proses yang lagi dipilih disorot lagi lewat autoPilih* supaya user
       // tidak perlu klik ulang dari atas.
@@ -1190,9 +1241,7 @@ function pbDetMainHapusBaris (urut, namabrg) {
 // dipakai itu.
 let tabelKodeBarangMainDT = null
 
-function buttonKodeBarangDetailMain (initialFilter) {
-  document.getElementById('input_cari_pilihbarangdetail').value = initialFilter || ''
-
+function buttonKodeBarangDetailMain () {
   if (!tabelKodeBarangMainDT) {
     document.getElementById('tabel_data_pilihbarangdetail').innerHTML = ''
     tabelKodeBarangMainDT = $('#tabel_pilihbarangdetail').DataTable({
@@ -1200,7 +1249,10 @@ function buttonKodeBarangDetailMain (initialFilter) {
       processing: true,
       searching: true,
       ordering: false,
-      dom: 'ltip',
+      // Kotak Search bawaan DataTables, kecil & pojok kanan atas seperti picker lain (lihat
+      // formPilihBahanBaku/spkPilihBarangJadi di produksispk.blade.php). searchDelay 400ms
+      // supaya tidak nembak request tiap ketikan.
+      searchDelay: 400,
       ajax: {
         url: "{!! url('produksibomlistkodebarang') !!}",
         type: 'GET',
@@ -1221,21 +1273,16 @@ function buttonKodeBarangDetailMain (initialFilter) {
         $(row).addClass('pick-row').on('click', function () {
           document.getElementById('input_detmain_inline_kodebrg').value = data.KODEBRG
           document.getElementById('input_detmain_inline_namabrg').value = data.NAMABRG
+          document.getElementById('input_detmain_inline_sat').value = data.SAT1 || ''
           $('#formPilihBarangDetail').modal('hide')
         })
       }
     })
   }
 
-  tabelKodeBarangMainDT.search(initialFilter || '').draw()
+  tabelKodeBarangMainDT.search('').draw()
   $('#formPilihBarangDetail').modal('show')
 }
-
-$(document).on('keyup', '#input_cari_pilihbarangdetail', function (e) {
-  if (e.key === 'Enter' && tabelKodeBarangMainDT) {
-    tabelKodeBarangMainDT.search($(this).val()).draw()
-  }
-});
 
 // Tambah BOM -- dipicu tombol "+" di kolom Actions tabel kiri, langsung bawa KodeBrg+NamaBrg
 // baris yang diklik (lewat render() di loadAll()) -- TIDAK butuh baris itu diklik/dipilih
@@ -1253,6 +1300,7 @@ function buttonAdd (kodebrg, namabrg) {
     data: { kodebrg: kodebrg },
     success: function (res) {
       alertify.success('Kode BOM ' + res.kodebom + ' dibuat')
+      pbSetBomDraftKosong(res.kodebom, kodebrg)
 
       if (kodebrg !== pbKodeBarangAktif) {
         $('#tabel tbody tr').removeClass('pb-row-selected')
@@ -1283,6 +1331,15 @@ function submitPrint (kodebrg) {
 }
 
 window.onload = function () {
+  // Halaman ini baru dibuka/direfresh -- draft Kode BOM kosong yang nyangkut dari kunjungan
+  // SEBELUMNYA (localStorage, lihat pbBomDraftKosong di atas) dibuang di sini; tidak ada
+  // barang/BOM yang sedang aktif lagi di state baru ini jadi tidak perlu dicek "ditinggal atau
+  // tidak" seperti di pbPilihBarang().
+  if (pbBomDraftKosong) {
+    pbHapusBomDraftKosong(pbBomDraftKosong.kodebom)
+    pbBersihkanBomDraftKosong()
+  }
+
   // Default "Tampilkan" halaman ini 25 baris (bawaan toolbarMaster = 10) -- dropdown disetel
   // SEBELUM loadAll() supaya MasterList.opsi() (pageLength: panjangHalaman()) langsung
   // membaca 25. Cuma saat halaman dibuka; loadAll() yang dipanggil ulang tidak mereset pilihan.
