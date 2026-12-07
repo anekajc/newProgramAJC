@@ -91,6 +91,8 @@
 #tabel3 td:first-child .btn-am-aktif { color: #2563eb; border-color: #cfdcff; background: #e8edff; }
 /* Tombol lihat rincian (baris master yang sudah diproses) di tab Jadwal. */
 #tabel2 td:first-child .btn-am-lihat { color: #2563eb; border-color: #cfdcff; background: #e8edff; }
+/* Tombol batal rincian (baris master yang sudah diproses) di tab Jadwal. */
+#tabel2 td:first-child .btn-am-batal { color: #a16207; border-color: #fde68a; background: #fef9c3; }
 
 /* Baris tabel pemilih COA bisa diklik (sama seperti girodibuka). */
 .pick-row { cursor: pointer; }
@@ -1359,9 +1361,10 @@ function renderDaftar (rows) {
   if (cari) { $('#tabel').DataTable().search(cari).draw() }
 }
 
-// Tab Jadwal Amortisasi. Tombol centang / silang hanya pada baris Belum.
-// Baris Jenis 'A' (Daftar) memakai buttonEksekusi / buttonBatal; baris Jenis 'M' (master)
-// memakai buttonEksekusiMaster / buttonBatalMaster dengan indeks ke amJadwal.
+// Tab Jadwal Amortisasi. Tombol centang / silang hanya pada baris Belum; tombol panah putar
+// (batalkan proses) hanya pada baris Tereksekusi / Batal.
+// Baris Jenis 'A' (Daftar) memakai buttonEksekusi / buttonBatal / buttonBatalProses; baris Jenis 'M'
+// (master) memakai buttonEksekusiMaster / buttonBatalMaster / buttonBatalProsesMaster dengan indeks ke amJadwal.
 function renderJadwal (rows) {
   if ($.fn.DataTable.isDataTable('#tabel2')) { $('#tabel2').DataTable().destroy() }
 
@@ -1384,6 +1387,12 @@ function renderJadwal (rows) {
     // Baris master yang sudah diproses: tombol lihat rincian (snapshot), tanpa hak khusus.
     if (master && status !== 0) {
       aksi += `<button class="btn btn-am-lihat btn-sm" type="button" title="Lihat rincian" onclick="buttonLihatMaster(${idx})"><i class="bi bi-eye"></i></button>`
+    }
+    // Baris yang sudah diproses (Tereksekusi / Batal): tombol batalkan proses -> kembali ke Belum.
+    // Hak sama dengan Eksekusi.
+    if (status !== 0 && hak.eksekusi) {
+      let klik = master ? `buttonBatalProsesMaster(${idx})` : `buttonBatalProses('${kode}','${tgl}')`
+      aksi += `<button class="btn btn-am-batal btn-sm" type="button" title="Batalkan proses (kembali ke Belum)" onclick="${klik}"><i class="bi bi-arrow-counterclockwise"></i></button>`
     }
 
     // Master dengan tepat 1 COA menampilkan COA-nya; selain itu "N COA".
@@ -1904,7 +1913,7 @@ function amIsiHeaderMs () {
 function amSetKodeMs (kode) {
   $('#ms_kode').val(kode)
   modeFormMaster = 'edit'
-  $('#msJudul').text('Koreksi Master Amortisasi')
+  $('#msJudul').text('Master Amortisasi')
 }
 
 // Muat ulang header + item dari server (spDetailMaster) sebagai sumber kebenaran; kunci
@@ -2500,6 +2509,47 @@ function buttonBatalMaster (idx) {
     },
     function () {}
   ).set('labels', { ok: 'Batalkan', cancel: 'Tutup' })
+}
+
+/* ==========================================================================
+   Batalkan proses: baris Tereksekusi / Batal kembali ke Belum (Daftar dan master)
+   ========================================================================== */
+function amKirimBatalProses (url, data) {
+  $.ajax({
+    url,
+    type: 'post',
+    data: Object.assign({ _token: $('#_token').val() }, data),
+    success: function (res) {
+      if (res && res.ok == 1) {
+        alertify.success('Jadwal telah dikembalikan ke Belum')
+        muatSemua()
+      }
+    },
+    error: amError
+  })
+}
+
+function buttonBatalProses (kode, tanggal) {
+  let r = amJadwal.find((x) => x.Jenis === 'A' && x.Kode === kode && x.Tanggal === tanggal)
+  let statusTeks = r ? AM_STATUS[Number(r.Status)] : 'Tereksekusi / Batal'
+  let dlgBatal = alertify.confirm('Batalkan Proses',
+    `Kembalikan jadwal ${amEsc(kode)} tanggal ${amFormatTanggal(tanggal)} (${statusTeks}) ke Belum?`,
+    function () { amKirimBatalProses("{!! url('amortisasispbatalproses') !!}", { kode, tanggal }) },
+    function () {}
+  ).set('labels', { ok: 'Batal', cancel: 'Tutup' })
+  dlgBatal.elements.root.classList.add('ajs-app-buttons', 'is-danger')
+}
+
+function buttonBatalProsesMaster (idx) {
+  let r = amJadwal[idx]
+  if (!r) { return }
+  let kode = r.Kode
+  let tanggal = r.Tanggal
+  let teks = `Kembalikan jadwal ${amEsc(kode)} tanggal ${amFormatTanggal(tanggal)} (${AM_STATUS[Number(r.Status)]}) ke Belum?`
+  alertify.confirm('Batalkan Proses', teks,
+    function () { amKirimBatalProses("{!! url('amortisasispbatalprosesmaster') !!}", { kode, tanggal }) },
+    function () {}
+  ).set('labels', { ok: 'Kembalikan', cancel: 'Tutup' })
 }
 
 </script>
