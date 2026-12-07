@@ -1512,6 +1512,46 @@ class AmortisasiController extends Controller
         }
     }
 
+    // Simpan header master yang SUDAH ada saja (Keterangan, Tanggal Awal), dipakai simpan otomatis
+    // saat header diubah. Tanggal Awal terkunci setelah ada baris EKS. Hasil: {ok, keterangan, tanggalawal}.
+    public function spSimpanHeaderMaster(Request $req)
+    {
+        if (! $this->punyaHak('ISKOREKSI')) {
+            return $this->gagal('Anda tidak punya hak koreksi', 403);
+        }
+
+        $kode = trim((string) $req->input('kode'));
+        if ($kode === '') {
+            return $this->gagal('Master belum tersimpan');
+        }
+
+        [$header, $pesan] = $this->validasiHeaderMaster($req);
+        if ($pesan) {
+            return $this->gagal($pesan);
+        }
+
+        return DB::connection('SML')->transaction(function () use ($kode, $header) {
+            $ada = DB::connection('SML')->select(
+                'select convert(varchar(10), TanggalAwal, 23) as TanggalAwal
+                 from DBMASTERAMORTISASI with (updlock) where Kode = :kode', ['kode' => $kode]
+            );
+            if (! $ada) {
+                return $this->gagal('Data master amortisasi tidak ditemukan. Data dimuat ulang.', 404);
+            }
+
+            $pesan = $this->perbaruiHeaderMaster($kode, $header, $ada[0]->TanggalAwal);
+            if ($pesan) {
+                return $this->gagal($pesan);
+            }
+
+            return [
+                'ok' => 1,
+                'keterangan' => $header['keterangan'],
+                'tanggalawal' => $header['tanggalawal']->format('Y-m-d'),
+            ];
+        });
+    }
+
     // Hapus SATU item rincian master beserta simpan header (Keterangan, Tanggal Awal). Bila itu item
     // TERAKHIR, seluruh master dihapus (butuh ISHAPUS) dan ditolak jika sudah ada baris EKS.
     // Urut item lain tidak di-renumber. Hasil: {ok, kode, masterDihapus 0|1}.

@@ -370,6 +370,7 @@ Route::controller(AmortisasiController::class)->group(function () {
     Route::post('/amortisasispdetailmaster', 'spDetailMaster');
     Route::post('/amortisasispdeletemaster', 'spDeleteMaster');
     Route::post('/amortisasispsimpanitemmaster', 'spSimpanItemMaster');
+    Route::post('/amortisasispsimpanheadermaster', 'spSimpanHeaderMaster');
     Route::post('/amortisasisphapusitemmaster', 'spHapusItemMaster');
     Route::post('/amortisasispaktifmaster', 'spAktifMaster');
     Route::post('/amortisasispeksekusimaster', 'spEksekusiMaster');
