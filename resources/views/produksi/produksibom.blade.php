@@ -902,7 +902,20 @@ function pbRenderDaftarBom (kodebrg, autoPilihKodeBom, autoPilihKodePrs, autoTam
 
   if (autoPilihKodeBom) {
     let tr = document.querySelector('#tabel_data_bom tr[data-kodebom="' + autoPilihKodeBom + '"]')
-    if (tr) { pbPilihBom(autoPilihKodeBom, tr, autoPilihKodePrs, autoTambah) }
+    if (tr) {
+      pbPilihBom(autoPilihKodeBom, tr, autoPilihKodePrs, autoTambah)
+    } else if (pbKodeBomAktif === autoPilihKodeBom) {
+      // KodeBOM yang lagi aktif barusan hilang dari daftar -- ProduksiBomController::spBOM()
+      // ikut menghapus KodeBOM ini sendiri karena baru saja kehabisan Kode Proses sama sekali
+      // (lihat catatan di sana). Reset panel Daftar Proses/Detail BOM, sama seperti pbBomHapus().
+      pbKodeBomAktif = null
+      pbKodePrsAktif = null
+      pbKodePrsSudah = false
+      document.getElementById('pbJudulBom').textContent = '-'
+      document.getElementById('pbJudulPrs').textContent = '-'
+      document.getElementById('tabel_data_proses').innerHTML = '<tr><td colspan="3" class="text-center text-muted">Pilih BOM di atas</td></tr>'
+      document.getElementById('tabel_data_detail').innerHTML = '<tr><td colspan="7" class="text-center text-muted">Pilih Kode Proses di atas</td></tr>'
+    }
   }
 }
 

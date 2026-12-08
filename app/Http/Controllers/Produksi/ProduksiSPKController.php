@@ -106,14 +106,23 @@ class ProduksiSPKController extends Controller
   // BEDA dari loadAll() yang cuma ambil satu representatif per SPK buat listing).
   public function listDetail(Request $req) {
     return DB::connection('SML')->select(
+      // BD.Numerator/BD.Denominator (lihat spkBJQntPreview() di produksispk.blade.php) cuma
+      // terisi untuk baris Bahan Baku yang memang berasal dari ledakan BOM Barang Jadi SPK ini
+      // (JOIN by KodeBOM+KodeBrg+KodePrs, sama persis dengan join follow-up UPDATE di
+      // spSPKJD() Choice='U') -- dipakai browser buat preview lokal qty se-real-time Qty
+      // Barang Jadi diketik, SEBELUM Simpan; baris Bahan Baku manual (bukan dari BOM) tidak
+      // dapat Numerator/Denominator jadi tidak ikut di-preview.
       "SELECT B.NOBUKTI, a.TANGGAL, B.URUT, B.URUTSPK, B.KODEBRG, H.NamaBrg, B.QNT, COALESCE(NULLIF(B.SATUAN, ''), H.SAT1) as SATUAN, B.ISI,
               B.KodePrs, pr.Keterangan as NamaPrs,
-              msn.KodeMsn, msn.Ket, 1 as Tipe, 'Bahan Baku' as KetTipe
+              msn.KodeMsn, msn.Ket, 1 as Tipe, 'Bahan Baku' as KetTipe,
+              BD.Numerator, BD.Denominator
        FROM dbSPKDet B
        LEFT OUTER JOIN DBSPK a ON a.NOBUKTI = B.NOBUKTI
        LEFT OUTER JOIN DBMesin msn ON msn.KodeMsn = a.KodeMSN
        LEFT OUTER JOIN DBBARANG H ON H.KODEBRG = B.KODEBRG
        LEFT OUTER JOIN DBPRoses pr ON pr.KodePrs = B.KodePrs
+       LEFT OUTER JOIN DBSPKJD JD ON JD.NOBUKTI = B.NOBUKTI
+       LEFT OUTER JOIN DBBOMDET BD ON BD.KodeBOM = JD.KodeBOM AND BD.KodeBrg = B.KODEBRG AND BD.KodePrs = B.KodePrs
        WHERE B.NOBUKTI = :nobukti
        ORDER BY B.URUTSPK, B.KodePrs, B.URUT",
       ['nobukti' => $req->nobukti]
