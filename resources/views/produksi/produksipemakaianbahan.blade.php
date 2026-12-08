@@ -145,6 +145,17 @@
               <div class="col-md-12">
                 <div class="container-fluid col-sm-12" style="padding:0; margin:0; width:100%;">
                   <div class="po-toolbar">
+                    {{-- Periode (rentang Tanggal BP) -- pola sama dengan SO/SPK (so.blade.php /
+                         produksispk.blade.php): default satu bulan Periode aktif, onchange
+                         debounce lewat onChangePeriodeBP(). Menggantikan filter tahun/bulan tetap
+                         (dari periode_tahun/periode_bulan) yang sebelumnya tidak bisa diubah user
+                         sama sekali di tab ini. --}}
+                    <div class="po-filter-wrap">
+                      <label>Periode</label>
+                      <input type="date" onchange="onChangePeriodeBP()" class="po-filter-inp" id="input_tanggalawal" value="{!! \Carbon\Carbon::now()->month((int) $periode->bulan)->startOfMonth()->format('Y-m-d') !!}">
+                      <span class="po-filter-sep">s/d</span>
+                      <input type="date" onchange="onChangePeriodeBP()" class="po-filter-inp" id="input_tanggalakhir" value="{!! \Carbon\Carbon::now()->month((int) $periode->bulan)->endOfMonth()->format('Y-m-d') !!}">
+                    </div>
                     <input type="search" id="bpSearch" class="po-search-inp" placeholder="Cari data">
                     <div class="po-len-wrap">
                       <label for="bpLen">Tampilkan</label>
@@ -156,9 +167,9 @@
                         <option value="-1">Semua</option>
                       </select>
                     </div>
-                    <div class="po-toolbar-act">
+                    {{-- <div class="po-toolbar-act">
                       <button id="AddVisibility" class="btn btn-dpp-utama" type="button" onclick="buttonAddBP()">Tambah</button>
-                    </div>
+                    </div> --}}
                   </div>
                   <div id="rtBarBP"></div>
                   <table id="tabel7" class="data-table">
@@ -287,7 +298,7 @@
             <tr>
               <th>Kode Barang</th><th>Nama Barang</th>
               <th class="text-right">Qty SPK</th><th class="text-right">Qty Pakai</th><th class="text-right">Qty Sisa</th>
-              <th class="text-right">QNT</th><th>Sat</th>
+              <th class="text-right">Qty</th><th>Sat</th>
             </tr>
           </thead>
           <tbody id="tabel_data_bpform"><tr><td colspan="7" class="text-center text-muted">Belum ada barang</td></tr></tbody>
@@ -963,7 +974,7 @@ function loadBP () {
   $.ajax({
     url: "{!! url('produksipemakaianbahanloadbp') !!}",
     type: "get",
-    data: { tahun: $('#periode_tahun').val(), bulan: $('#periode_bulan').val() },
+    data: { tglawal: $('#input_tanggalawal').val(), tglakhir: $('#input_tanggalakhir').val() },
     success: function (res) {
       dataBP = res
       renderTabelBP()
@@ -972,6 +983,22 @@ function loadBP () {
       alertify.error('Gagal memuat BP')
     }
   })
+}
+
+let bpTimerPeriode = null
+
+function onChangePeriodeBP () {
+  clearTimeout(bpTimerPeriode)
+  bpTimerPeriode = setTimeout(function () {
+    let awal = $('#input_tanggalawal').val()
+    let akhir = $('#input_tanggalakhir').val()
+    if (!awal || !akhir) { return }
+    if (awal > akhir) {
+      alertify.warning('Tanggal awal tidak boleh melebihi tanggal akhir')
+      return
+    }
+    loadBP()
+  }, 350)
 }
 
 window.onload = function () {

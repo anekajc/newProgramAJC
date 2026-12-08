@@ -377,6 +377,28 @@ class ProduksiBomController extends Controller
       1,
     ]);
 
+    // Choice='D': sp_bom cuma hapus baris DBBOMDET-nya, tidak pernah menyentuh
+    // DBBOMProses -- jadi kalau itu detail terakhir untuk KodeBOM+KodePrs ini, baris
+    // DBBOMProses-nya tetap ada dan status "Sudah" di listProsesFlagged() tidak pernah
+    // balik ke "Belum". Dikunci KodeBOM+KodePrs persis (bukan sweep), sama pola dengan
+    // cleanupEmptyBom() di atas.
+    if ($req->choice === 'D') {
+      DB::connection('SML')->delete(
+        'DELETE FROM DBBOMProses
+         WHERE KodeBOM = :kodebom AND KodePrs = :kodeprs
+           AND NOT EXISTS (SELECT 1 FROM DBBOMDET WHERE KodeBOM = :kodebom2 AND KodePrs = :kodeprs2)',
+        ['kodebom' => $req->kodebom, 'kodeprs' => $req->kodeprs, 'kodebom2' => $req->kodebom, 'kodeprs2' => $req->kodeprs]
+      );
+
+      // Kalau Kode Proses barusan itu yang terakhir (KodeBOM ini sekarang tidak punya
+      // DBBOMProses sama sekali), KodeBOM-nya sendiri sudah tidak berguna -- hapus juga.
+      // Dikunci KodeBOM persis (satu baris, bukan sweep), pola sama dengan cleanupEmptyBom().
+      DB::connection('SML')->delete(
+        'DELETE FROM DBBOM WHERE KodeBOM = :kodebom AND NOT EXISTS (SELECT 1 FROM DBBOMProses WHERE KodeBOM = :kodebom2)',
+        ['kodebom' => $req->kodebom, 'kodebom2' => $req->kodebom]
+      );
+    }
+
     return response()->json(['success' => true]);
   }
 

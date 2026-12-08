@@ -168,7 +168,7 @@
             </div>
             <div class="col-md-2">
               <label>QTY</label>
-              <input type="text" inputmode="decimal" class="form-control" id="input_spkbj_qnt" value="0.00" oninput="formatAngkaKetik(this)" onblur="formatAngkaInput(this)">
+              <input type="text" inputmode="decimal" class="form-control" id="input_spkbj_qnt" value="0.00" oninput="formatAngkaKetik(this); spkBJQntPreviewDebounced()" onblur="formatAngkaInput(this); spkBJQntPreviewDebounced()">
             </div>
             <div class="col-md-2">
               <label>Satuan</label>
@@ -1043,12 +1043,17 @@ function spkRefreshDet () {
     success: function (res) {
       let rowTable = ''
       res.forEach((item) => {
+        // data-num/data-den cuma ditaruh kalau Numerator ada (baris ini dari ledakan BOM) --
+        // dipakai spkBJQntPreview() buat preview lokal, lihat catatan di atasnya.
+        let attrBom = (item.Numerator !== null && item.Numerator !== undefined)
+          ? ` data-num="${item.Numerator}" data-den="${item.Denominator ?? 0}"`
+          : ''
         rowTable += `
-          <tr>
+          <tr${attrBom}>
             <td>${item.KODEBRG ?? ''}</td>
             <td>${item.NamaBrg ?? ''}</td>
             <td>${item.KodePrs ? item.KodePrs + (item.NamaPrs ? ' - ' + item.NamaPrs : '') : '-'}</td>
-            <td>${formatAngka(Number(item.QNT ?? 0).toFixed(2))}</td>
+            <td class="spk-det-qty">${formatAngka(Number(item.QNT ?? 0).toFixed(2))}</td>
             <td>${item.SATUAN ?? ''}</td>
             <td class="text-center spk-aksi">
               <button class="btn-action-sm btn-action-success" type="button" onclick="spkDetEdit(${item.URUT}, '${item.KODEBRG}', ${item.QNT ?? 0}, '${item.SATUAN ?? ''}', '${item.KodePrs ?? ''}')"><i class="bi bi-pen"></i></button>
@@ -1065,6 +1070,30 @@ function spkRefreshDet () {
     error: function () {
       alertify.error('Gagal memuat Bahan Baku')
     }
+  });
+}
+
+let spkTimerBJQnt = null
+
+function spkBJQntPreviewDebounced () {
+  clearTimeout(spkTimerBJQnt)
+  spkTimerBJQnt = setTimeout(spkBJQntPreview, 250)
+}
+
+// Preview lokal (BELUM tersimpan ke server) -- begitu Qty Barang Jadi diketik, baris Bahan
+// Baku yang berasal dari ledakan BOM (punya data-num/data-den, lihat spkRefreshDet()) langsung
+// dihitung ulang di browser pakai rumus yang sama dengan follow-up UPDATE server
+// (ProduksiSPKController::spSPKJD() Choice='U'): Qty = Numerator / (Denominator, 0 dianggap 1)
+// * Qty Barang Jadi. Baris Bahan Baku manual (bukan dari BOM) tidak ikut berubah. Nilai asli
+// dari server dimuat ulang lagi oleh spkRefreshDet() sesudah Simpan, jadi preview yang salah
+// ketik tidak pernah ikut tersimpan.
+function spkBJQntPreview () {
+  let qntj = unformatAngka($('#input_spkbj_qnt').val()) || 0
+  document.querySelectorAll('#tabel_data_spkdet tr[data-num]').forEach(function (tr) {
+    let num = parseFloat(tr.getAttribute('data-num')) || 0
+    let den = parseFloat(tr.getAttribute('data-den')) || 1
+    let td = tr.querySelector('.spk-det-qty')
+    if (td) { td.textContent = formatAngka((num / den * qntj).toFixed(2)) }
   });
 }
 

@@ -332,7 +332,20 @@ class ProduksiPemakaianBahanController extends Controller
   // aktif). Query dari senior; parameter aplikasi lama :0 (PBHN) dan :1 (PAlat) diisi 0 dan 0 untuk
   // sementara (sama dengan yang disimpan simpanBP()). Baris lama yang PBHN-nya masih NULL (mis.
   // nomor 'SML/...') tidak tampil di sini.
+  // Periode (rentang Tanggal BP) -- pola sama dengan menu lain yang punya filter tanggal
+  // (mis. ProduksiSPKController::loadAll()/ProduksiHasilProduksiController::index()): akhir
+  // dibandingkan < hari berikutnya supaya BP yang Tanggal-nya punya jam (bukan 00:00:00) tidak
+  // ikut terbuang. Menggantikan filter YEAR/MONTH tetap yang sebelumnya tidak bisa diubah user.
   public function loadBP(Request $req) {
+    $kondisi = ['A.PBHN = ?', 'ISNULL(A.PAlat, 0) = ?'];
+    $bindings = [0, 0];
+    if ($req->filled('tglawal') && $req->filled('tglakhir')) {
+      $kondisi[] = 'A.Tanggal >= ? AND A.Tanggal < DATEADD(day, 1, CAST(? AS datetime))';
+      $bindings[] = $req->tglawal;
+      $bindings[] = $req->tglakhir;
+    }
+    $where = implode(' AND ', $kondisi);
+
     return DB::connection('SML')->select(
       "SELECT A.NoBukti, A.Tanggal, A.KodeGdg,
               A.IsOtorisasi1, A.OtoUser1, A.TglOto1, A.IsOtorisasi2, A.OtoUser2, A.TglOto2,
@@ -346,9 +359,9 @@ class ProduksiPemakaianBahanController extends Controller
                         ELSE 1
                    END AS BIT) NeedOtorisasi
        FROM DBPenyerahanBhn A
-       WHERE YEAR(A.Tanggal) = ? AND MONTH(A.Tanggal) = ? AND A.PBHN = ? AND ISNULL(A.PAlat, 0) = ?
+       WHERE {$where}
        ORDER BY A.pBJ, A.NoBukti",
-      [(int) $req->tahun, (int) $req->bulan, 0, 0]
+      $bindings
     );
   }
 }
