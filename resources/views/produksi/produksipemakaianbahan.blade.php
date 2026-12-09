@@ -297,13 +297,13 @@
           <thead>
             <tr>
               <th>Kode Barang</th><th>Nama Barang</th>
-              <th class="text-right">Qty SPK</th><th class="text-right">Qty Pakai</th><th class="text-right">Qty Sisa</th>
+              <th class="text-right">Qty SPK</th><th class="text-right">Qty Pakai</th>
               <th class="text-right">Qty</th><th>Sat</th>
             </tr>
           </thead>
-          <tbody id="tabel_data_bpform"><tr><td colspan="7" class="text-center text-muted">Belum ada barang</td></tr></tbody>
+          <tbody id="tabel_data_bpform"><tr><td colspan="6" class="text-center text-muted">Belum ada barang</td></tr></tbody>
           <tfoot>
-            <tr><td colspan="5"></td><td class="text-right"><strong id="bpFormTotal">0.00</strong></td><td></td></tr>
+            <tr><td colspan="4"></td><td class="text-right"><strong id="bpFormTotal">0.00</strong></td><td></td></tr>
           </tfoot>
         </table>
       </div>
@@ -545,13 +545,12 @@ function bpMuatBP (nobukti, mode) {
         let rowTable = ''
         rows.forEach((item) => {
           // BP yang sudah tersimpan (Detail/Koreksi) dimuat dari loadDetailBP(), yang tidak punya
-          // info Qty SPK/Pakai/Sisa (itu cuma tersedia saat Tambah lewat ambilSPK(), lihat di bawah)
-          // -- kolomnya dikosongkan di sini.
+          // info Qty SPK/Pakai (itu cuma tersedia saat Tambah lewat ambilSPK(), lihat di bawah) --
+          // kolomnya dikosongkan di sini.
           rowTable += `
             <tr>
               <td>${item.KodeBrg ?? ''}</td>
               <td>${item.NamaBrg ?? ''}</td>
-              <td class="text-right"></td>
               <td class="text-right"></td>
               <td class="text-right"></td>
               <td class="text-right"><input type="text" inputmode="decimal" class="form-control bp-qnt-input" data-urut="${item.Urut}" value="${formatAngkaBP(Number(item.Qnt ?? 0))}"${editable ? '' : ' disabled'}></td>
@@ -706,7 +705,7 @@ function bpTutupForm () {
 }
 
 function bpKosongkanGrid () {
-  document.getElementById('tabel_data_bpform').innerHTML = '<tr><td colspan="7" class="text-center text-muted">Belum ada barang</td></tr>'
+  document.getElementById('tabel_data_bpform').innerHTML = '<tr><td colspan="6" class="text-center text-muted">Belum ada barang</td></tr>'
   document.getElementById('bpFormTotal').textContent = '0.00'
 }
 
@@ -817,16 +816,17 @@ function bpAmbilSPK () {
       let rowTable = ''
       res.forEach((item) => {
         // QNT bisa diedit langsung; data-urut = Urut baris SPK (sama dengan Urut baris BP di
-        // SP_INSPEMAKAI), dipakai bpSimpan() untuk mengirim nilai yang diubah. Qty SPK/Pakai/Sisa
-        // cuma informasi (dari vwOutSPK_Pakai, lihat ambilSPK() controller) -- bukan dikirim ke
-        // simpanBP().
+        // SP_INSPEMAKAI), dipakai bpSimpan() untuk mengirim nilai yang diubah. Qty SPK/Pakai cuma
+        // informasi (dari vwOutSPK_Pakai, lihat ambilSPK() controller) -- bukan dikirim ke
+        // simpanBP(). Qty Sisa TIDAK ditampilkan lagi di sini -- satu-satunya aturan Qty Pakai
+        // adalah bertambah (+=) sebesar Qty yang baru disimpan (lihat vwOutSPK_Pakai), jadi Sisa
+        // cuma pengurangan sederhana (QntSPK - QntPakai) yang tidak perlu kolom sendiri.
         rowTable += `
           <tr>
             <td>${item.KODEBRG ?? ''}</td>
             <td>${item.NAMABRG ?? ''}</td>
             <td class="text-right">${formatAngkaBP(Number(item.QntSPK ?? 0))}</td>
             <td class="text-right">${formatAngkaBP(Number(item.QntPakai ?? 0))}</td>
-            <td class="text-right">${formatAngkaBP(Number(item.QntSisa ?? 0))}</td>
             <td class="text-right"><input type="text" inputmode="decimal" class="form-control bp-qnt-input" data-urut="${item.URUT}" value="${formatAngkaBP(Number(item.Qnt ?? 0))}"></td>
             <td>${item.Sat ?? ''}</td>
           </tr>`
