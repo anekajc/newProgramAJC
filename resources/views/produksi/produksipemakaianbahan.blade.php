@@ -204,7 +204,7 @@
 <div id="formBsGrid">
   <div class="row">
     <div class="col-6 text-left">
-      <h5 id="bpFormJudul" style="margin:0; font-weight:700;">Tambah BP</h5>
+      <h5 id="bpFormJudul" style="margin:0; font-weight:700;"></h5>
     </div>
     <div class="col-6 text-right">
       <button type="button" class="btn btn-danger btn-lg" style="
@@ -498,7 +498,6 @@ let bpMode = 'tambah'
 function bpSetMode (mode) {
   bpMode = mode
   let kunci = mode !== 'tambah'
-  document.getElementById('bpFormJudul').textContent = mode === 'edit' ? 'Koreksi BP' : (mode === 'lihat' ? 'Detail BP' : 'Tambah BP')
   document.getElementById('input_bp_tanggal').disabled = kunci
   document.getElementById('input_bp_gudang').disabled = kunci
   document.getElementById('input_bp_shift').disabled = kunci
@@ -544,16 +543,19 @@ function bpMuatBP (nobukti, mode) {
         let editable = mode === 'edit'
         let rowTable = ''
         rows.forEach((item) => {
-          // BP yang sudah tersimpan (Detail/Koreksi) dimuat dari loadDetailBP(), yang tidak punya
-          // info Qty SPK/Pakai (itu cuma tersedia saat Tambah lewat ambilSPK(), lihat di bawah) --
-          // kolomnya dikosongkan di sini.
+          // BP yang sudah tersimpan (Detail/Koreksi) dimuat dari loadDetailBP(), yang kini juga
+          // membawa QntSPK/QntPakai/Sisa (lihat controller) -- QntPakai di sini TOTAL apa adanya
+          // (termasuk kontribusi baris ini sendiri, sama seperti tampilan Tambah BP/OutStanding SPK),
+          // sedangkan Sisa (batas maksimum Qty yang boleh diedit) sudah menghitung balik kontribusi
+          // baris ini sendiri supaya tidak kebentur batas 0 gara-gara memakai dirinya sendiri.
+          let sisa = Number(item.Sisa ?? 0)
           rowTable += `
             <tr>
               <td>${item.KodeBrg ?? ''}</td>
               <td>${item.NamaBrg ?? ''}</td>
-              <td class="text-right"></td>
-              <td class="text-right"></td>
-              <td class="text-right"><input type="text" inputmode="decimal" class="form-control bp-qnt-input" data-urut="${item.Urut}" value="${formatAngkaBP(Number(item.Qnt ?? 0))}"${editable ? '' : ' disabled'}></td>
+              <td class="text-right">${formatAngkaBP(Number(item.QntSPK ?? 0))}</td>
+              <td class="text-right">${formatAngkaBP(Number(item.QntPakai ?? 0))}</td>
+              <td class="text-right"><input type="text" inputmode="decimal" class="form-control bp-qnt-input" data-urut="${item.Urut}" data-sisa="${sisa}" value="${formatAngkaBP(Number(item.Qnt ?? 0))}"${editable ? '' : ' disabled'}></td>
               <td>${item.Sat ?? ''}</td>
             </tr>`
         })
@@ -691,6 +693,9 @@ function bpSimpanKoreksi () {
       alertify.success('Koreksi BP ' + res.nobukti + ' berhasil disimpan')
       bpTutupForm()
       loadBP()
+      // Qty yang dikoreksi bisa mengubah sisa SPK (mis. jadi habis) -- OutStanding SPK ikut dimuat
+      // ulang supaya tidak nyangkut data basi (SPK yang sebenarnya sudah tidak outstanding).
+      loadOutstanding()
     },
     error: function (xhr) {
       alertify.error(xhr.responseJSON?.message || 'Gagal menyimpan koreksi BP')
@@ -820,14 +825,19 @@ function bpAmbilSPK () {
         // informasi (dari vwOutSPK_Pakai, lihat ambilSPK() controller) -- bukan dikirim ke
         // simpanBP(). Qty Sisa TIDAK ditampilkan lagi di sini -- satu-satunya aturan Qty Pakai
         // adalah bertambah (+=) sebesar Qty yang baru disimpan (lihat vwOutSPK_Pakai), jadi Sisa
-        // cuma pengurangan sederhana (QntSPK - QntPakai) yang tidak perlu kolom sendiri.
+        // cuma pengurangan sederhana (QntSPK - QntPakai) yang tidak perlu kolom sendiri. data-sisa =
+        // batas maksimum Qty (lihat handler blur bp-qnt-input) -- ditegakkan juga di server (simpanBP()).
+        // Qty diisi OTOMATIS = sisa (QntSPK - QntPakai), bukan QntSPK penuh -- baris di sini sudah
+        // dijamin masih ada sisanya (ambilSPK() mengecualikan baris yang sudah habis), jadi sisa ini
+        // selalu > 0 dan langsung jadi nilai Qty yang masuk akal dipakai tanpa diedit manual dulu.
+        let sisa = Number(item.QntSPK ?? 0) - Number(item.QntPakai ?? 0)
         rowTable += `
           <tr>
             <td>${item.KODEBRG ?? ''}</td>
             <td>${item.NAMABRG ?? ''}</td>
             <td class="text-right">${formatAngkaBP(Number(item.QntSPK ?? 0))}</td>
             <td class="text-right">${formatAngkaBP(Number(item.QntPakai ?? 0))}</td>
-            <td class="text-right"><input type="text" inputmode="decimal" class="form-control bp-qnt-input" data-urut="${item.URUT}" value="${formatAngkaBP(Number(item.Qnt ?? 0))}"></td>
+            <td class="text-right"><input type="text" inputmode="decimal" class="form-control bp-qnt-input" data-urut="${item.URUT}" data-sisa="${sisa}" value="${formatAngkaBP(sisa)}"></td>
             <td>${item.Sat ?? ''}</td>
           </tr>`
       })
@@ -873,9 +883,16 @@ $(document).on('input', '#tabel_data_bpform .bp-qnt-input', function () {
   bpHitungTotal()
 })
 
+// Qnt tidak boleh melebihi sisa SPK (QntSPK - QntPakai, lihat data-sisa di atas) -- kalau user
+// mengetik lebih dari itu, nilainya dipotong (clamp) turun ke sisa saat keluar kolom.
 $(document).on('blur', '#tabel_data_bpform .bp-qnt-input', function () {
   let n = angkaBP(this.value)
   if (isNaN(n)) { this.classList.add('is-invalid-qnt'); return }
+  let sisa = this.dataset.sisa !== undefined ? Number(this.dataset.sisa) : null
+  if (sisa !== null && !isNaN(sisa) && n > sisa) {
+    n = Math.max(sisa, 0)
+    alertify.warning('Qty tidak boleh melebihi sisa SPK (' + formatAngkaBP(sisa) + ')')
+  }
   this.value = formatAngkaBP(n)
   this.classList.toggle('is-invalid-qnt', n <= 0)
   bpHitungTotal()
