@@ -28,8 +28,11 @@ class ProduksiPemakaianBahanController extends Controller
   }
 
   // Tab "OutStanding SPK" -- satu baris per SPK (bukan per baris Bahan Baku): SPK yang masih punya
-  // Bahan Baku outstanding (vwOutSPK_Pakai.QntSisa > 0 -- Qnt SPK vs Qnt yang sudah diserahkan lewat
-  // BP, DBPenyerahanBhnDET). KODEBRG/NAMABRG/Satuan/Qty adalah Barang Jadi SPK (DBSPKJD, kini
+  // Bahan Baku outstanding (vwOutSPK_Pakai.QntSPK - QntPakai > 0 -- Qnt SPK vs Qnt yang sudah
+  // diserahkan lewat BP, DBPenyerahanBhnDET, SEMUA BP yang pernah tersimpan terhadap baris itu, bukan
+  // cuma "belum pernah dipakai sama sekali" -- SPK yang sudah SEBAGIAN diambil tetap tampil selama
+  // masih ada sisa; begitu SEMUA baris Bahan Baku-nya habis (QntPakai >= QntSPK di semua baris), SPK
+  // itu hilang dari daftar ini. KODEBRG/NAMABRG/Satuan/Qty adalah Barang Jadi SPK (DBSPKJD, kini
   // dibatasi 1 per NoBukti -- lihat produksispk -- jadi DISTINCT di sini aman, tidak melipatgandakan
   // baris walau SPK itu punya banyak baris Bahan Baku outstanding). Rincian tiap Bahan Baku (Qty
   // SPK/Pakai/Sisa per baris) tidak ada di sini -- itu muncul di grid form Tambah BP setelah tombol
@@ -37,18 +40,23 @@ class ProduksiPemakaianBahanController extends Controller
   // sama dengan mastergiro).
   public function loadOutstanding() {
     // Parameter aplikasi lama :0 (pPotong) dan :1 (pProses) diisi 0 dan 0 -- SPK reguler (bukan
-    // potong, bukan proses), sama dengan nilai yang disimpan sp_SPKJD dari halaman SPK. Hanya SPK
-    // dengan baris Bahan Baku yang belum pernah dipakai (QntPakai = 0) dan tahun > 2022.
+    // potong, bukan proses), sama dengan nilai yang disimpan sp_SPKJD dari halaman SPK. Subquery
+    // meng-agregasi vwOutSPK_Pakai per NoBukti+Urut (abaikan KodePrs) -- lihat catatan di ambilSPK()
+    // soal view ini pecah dua baris per NoBukti+Urut begitu SPK sudah punya BP tersimpan, yang kalau
+    // tidak diagregasi bikin baris "hantu" QntPakai=0 selalu lolos filter walau sudah habis dipakai.
     return DB::connection('SML')->select(
       "SELECT DISTINCT A.NOBUKTI, B.TANGGAL, J.KodeBrg AS KODEBRG, BrJD.NAMABRG AS NAMABRG,
               J.Satuan AS Satuan, J.Qnt AS Qty, B.pBJ
-       FROM vwOutSPK_Pakai A
+       FROM (
+         SELECT NoBukti, Urut, SUM(QntSPK) AS QntSPK, SUM(QntPakai) AS QntPakai
+         FROM vwOutSPK_Pakai GROUP BY NoBukti, Urut
+       ) A
        LEFT OUTER JOIN DBSPK B ON B.NOBUKTI = A.NoBukti
        LEFT OUTER JOIN DBSPKJD J ON J.NOBUKTI = A.NoBukti
        LEFT OUTER JOIN DBBARANG BrJD ON BrJD.KODEBRG = J.KodeBrg
-       WHERE A.QntSisa > 0
+       WHERE (A.QntSPK - A.QntPakai) > 0.005
          AND B.pPotong = 0
-         AND B.pProses = 0 AND ISNULL(A.QntPakai, 0) = 0 AND YEAR(B.TANGGAL) > 2022
+         AND B.pProses = 0 AND YEAR(B.TANGGAL) > 2022
        ORDER BY B.TANGGAL, A.NoBukti"
     );
   }
@@ -80,22 +88,31 @@ class ProduksiPemakaianBahanController extends Controller
   }
 
   // "Ambil SPK" -- baris yang akan diambil BP dari satu SPK. Isi & rumus sama dengan SELECT di
-  // SP_INSPEMAKAI: SEMUA baris DBSPKDET milik SPK itu (SP tidak memeriksa sisa/outstanding), Qnt yang
-  // ditampilkan = A.QNT (SP: Qnt1 NoSat=1 ? QNT : QNT*ISI, Qnt2 = QNT/ISI-satuan; yang tampil di grid
-  // desktop = NoSat=1 ? Qnt1 : Qnt2, ujungnya sama dengan QNT SPK). Satuan kosong di SPK (mis. dari
-  // BOM) ditampilkan dengan Sat1 barang. QntSPK/QntPakai/QntSisa (dari vwOutSPK_Pakai, lihat
-  // loadOutstanding()) ikut dikirim di sini sebagai info per baris Bahan Baku -- kolom yang
-  // sebelumnya ada di tabel OutStanding SPK, kini cuma tampil di grid form ini. Hanya pratinjau --
+  // SP_INSPEMAKAI: Qnt yang ditampilkan = A.QNT (SP: Qnt1 NoSat=1 ? QNT : QNT*ISI, Qnt2 = QNT/ISI-
+  // satuan; yang tampil di grid desktop = NoSat=1 ? Qnt1 : Qnt2, ujungnya sama dengan QNT SPK).
+  // Satuan kosong di SPK (mis. dari BOM) ditampilkan dengan Sat1 barang. QntSPK/QntPakai/QntSisa
+  // (dari vwOutSPK_Pakai, lihat loadOutstanding()) ikut dikirim di sini sebagai info per baris Bahan
+  // Baku -- kolom yang sebelumnya ada di tabel OutStanding SPK, kini cuma tampil di grid form ini.
+  // Baris yang sisanya sudah habis (QntPakai >= QntSPK, mis. sudah diambil penuh lewat BP lain)
+  // DIKECUALIKAN di sini -- tidak ada gunanya ditawarkan lagi di form Tambah BP. Hanya pratinjau --
   // tidak menyimpan apa pun.
   public function ambilSPK(Request $req) {
+    // vwOutSPK_Pakai di-GROUP BY sampai ke KodePrs, dan KodePrs di DBPenyerahanBhn (header BP) tidak
+    // pernah diisi SP_INSPEMAKAI (selalu NULL) sementara DBSPKDET.KodePrs terisi -- begitu SPK ini
+    // sudah punya BP tersimpan, baris di view jadi PECAH dua per NoBukti+Urut (KodePrs beda).
+    // Di-agregasi ulang di sini (abaikan KodePrs) supaya JOIN tidak melipatgandakan baris.
     return DB::connection('SML')->select(
       "SELECT A.URUT, A.NOBUKTI AS NoSPK, A.KODEBRG, Br.NAMABRG, A.NOSAT,
               ISNULL(NULLIF(A.SATUAN, ''), Br.SAT1) AS Sat, A.QNT AS Qnt,
               V.QntSPK, V.QntPakai, V.QntSisa
        FROM DBSPKDET A
        LEFT OUTER JOIN DBBARANG Br ON Br.KODEBRG = A.KODEBRG
-       LEFT OUTER JOIN vwOutSPK_Pakai V ON V.NoBukti = A.NOBUKTI AND V.Urut = A.URUT
+       LEFT OUTER JOIN (
+         SELECT NoBukti, Urut, SUM(QntSPK) AS QntSPK, SUM(QntPakai) AS QntPakai, SUM(QntSisa) AS QntSisa
+         FROM vwOutSPK_Pakai GROUP BY NoBukti, Urut
+       ) V ON V.NoBukti = A.NOBUKTI AND V.Urut = A.URUT
        WHERE A.NOBUKTI = :nospk
+         AND (ISNULL(V.QntSPK, A.QNT) - ISNULL(V.QntPakai, 0)) > 0.005
        ORDER BY A.URUT",
       ['nospk' => $req->nospk]
     );
@@ -130,13 +147,31 @@ class ProduksiPemakaianBahanController extends Controller
     // SPK apa adanya, jadi nilai yang diubah diterapkan ke baris BP SETELAH SP jalan, dalam transaksi
     // yang sama. Tiap Urut harus baris SPK ini dan nilainya angka > 0.
     $qnt = is_array($req->qnt) ? $req->qnt : [];
+    if (!$qnt) {
+      return response()->json(['message' => 'Pilih setidaknya satu Bahan Baku'], 422);
+    }
     $urutSPK = array_map(fn ($r) => (int) $r->URUT, $db->select('SELECT URUT FROM DBSPKDET WHERE NOBUKTI = ?', [$nospk]));
+
+    // Batas Qnt per baris = QntSPK - QntPakai (vwOutSPK_Pakai) -- baris ini belum pernah diambil BP
+    // sebelumnya (NOSPK/URUT belum ada di DBPenyerahanBhnDET untuk NoBukti BP yang baru ini), jadi
+    // QntPakai di sini murni dari BP lain yang sudah tersimpan lebih dulu, bukan kontribusi sendiri.
+    // Diagregasi per Urut (abaikan KodePrs) -- lihat catatan di ambilSPK() soal vwOutSPK_Pakai
+    // pecah dua baris per NoBukti+Urut begitu SPK ini sudah punya BP tersimpan sebagian.
+    $sisaPerUrut = [];
+    foreach ($db->select('SELECT Urut, SUM(QntSPK) AS QntSPK, SUM(QntPakai) AS QntPakai FROM vwOutSPK_Pakai WHERE NoBukti = ? GROUP BY Urut', [$nospk]) as $r) {
+      $sisaPerUrut[(int) $r->Urut] = (float) $r->QntSPK - (float) $r->QntPakai;
+    }
+
     foreach ($qnt as $urut => $q) {
       if (!in_array((int) $urut, $urutSPK, true)) {
         return response()->json(['message' => 'Baris SPK tidak dikenal: ' . $urut], 422);
       }
       if (!is_numeric($q) || (float) $q <= 0) {
         return response()->json(['message' => 'Qnt harus berupa angka lebih dari 0'], 422);
+      }
+      $sisa = $sisaPerUrut[(int) $urut] ?? 0;
+      if ((float) $q > $sisa + 0.005) {
+        return response()->json(['message' => 'Qnt baris ' . $urut . ' melebihi sisa SPK (' . number_format($sisa, 2) . ')'], 422);
       }
     }
 
@@ -175,6 +210,19 @@ class ProduksiPemakaianBahanController extends Controller
             [$q, $q, $q, $no['nobukti'], (int) $urut]
           );
         }
+
+        // SP_INSPEMAKAI menyalin SEMUA baris DBSPKDET milik SPK ini ke BP yang baru dibuat, dengan Qnt
+        // penuh apa adanya -- SP tidak tahu soal Bahan Baku mana yang sebenarnya dipilih user di grid
+        // Tambah BP (ambilSPK() sudah menyembunyikan baris yang sisanya habis dari grid, tapi SP tetap
+        // menyisipkannya). Baris yang Urut-nya TIDAK ada di $qnt (tidak dipilih/ditampilkan user) harus
+        // dibuang di sini -- kalau tidak, baris itu diam-diam memakai lagi jatah Bahan Baku yang
+        // sebenarnya tidak dimaksudkan masuk BP ini (dobel pakai).
+        $urutDipilih = array_map('intval', array_keys($qnt));
+        $placeholder = implode(',', array_fill(0, count($urutDipilih), '?'));
+        $db->delete(
+          "DELETE FROM DBPenyerahanBhnDET WHERE Nobukti = ? AND Urut NOT IN ({$placeholder})",
+          array_merge([$no['nobukti']], $urutDipilih)
+        );
       });
     } catch (\Throwable $e) {
       return response()->json(['message' => 'Gagal menyimpan BP: ' . $e->getMessage()], 422);
@@ -198,6 +246,14 @@ class ProduksiPemakaianBahanController extends Controller
   // Query pemuatan dari senior (header di-join ke baris, tidak ada baris = BP tidak ditemukan);
   // kolom placeholder Stok/QntBppB/QntBP/sisa (selalu 0) dan Isi2/NFix tidak dibawa. Qnt = yang
   // tampil di grid (NoSat=1 -> Qnt, selain itu Qnt2). Satuan kosong ditampilkan dengan Sat1 barang.
+  // QntSPK/QntPakai ikut dikirim (dari vwOutSPK_Pakai, join NoSPK/UrutSPK) supaya Koreksi bisa
+  // menampilkan & membatasi Qnt sama seperti Tambah BP (lihat ambilSPK()) -- QntPakai di sini TOTAL
+  // apa adanya (termasuk kontribusi baris ini sendiri), sama persis dengan yang tampil di tab
+  // OutStanding SPK/Tambah BP, supaya tidak terlihat seperti "belum pernah dipakai" padahal baris ini
+  // sendiri yang memakainya. Batas maksimum Qty yang BOLEH diedit beda dari angka yang ditampilkan --
+  // itu dikirim terpisah lewat Sisa (QntSPK - QntPakai baris lain + kontribusi baris ini sendiri),
+  // supaya baris ini tetap bisa dikoreksi sampai batas SPK-nya sendiri, bukan "sisa setelah dirinya
+  // sendiri" yang akan selalu 0 kalau baris ini sudah memakai semuanya.
   public function loadDetailBP(Request $req) {
     return DB::connection('SML')->select(
       "SELECT A.NoBukti, A.NoUrut, A.Tanggal, A.KodeGdg, A.NoBPPB, A.Shif, A.IsOtorisasi1,
@@ -205,10 +261,17 @@ class ProduksiPemakaianBahanController extends Controller
               CASE WHEN B.NoSat = 1 THEN B.Qnt ELSE B.Qnt2 END AS Qnt,
               B.Qnt AS Qnt1, B.Qnt2, B.Isi, B.NoSat,
               ISNULL(NULLIF(B.Sat, ''), D.SAT1) AS Sat,
-              D.NamaBrg, B.UrutSPK, B.NoSatSPK
+              D.NamaBrg, B.UrutSPK, B.NoSatSPK,
+              V.QntSPK,
+              V.QntPakai,
+              V.QntSPK - V.QntPakai + CASE WHEN B.NoSat = 1 THEN B.Qnt ELSE B.Qnt2 END AS Sisa
        FROM DBPenyerahanBhn A
        LEFT OUTER JOIN DBPenyerahanBhnDET B ON B.NoBukti = A.NoBukti
        LEFT OUTER JOIN DBBARANG D ON D.KodeBrg = B.KodeBrg
+       LEFT OUTER JOIN (
+         SELECT NoBukti, Urut, SUM(QntSPK) AS QntSPK, SUM(QntPakai) AS QntPakai
+         FROM vwOutSPK_Pakai GROUP BY NoBukti, Urut
+       ) V ON V.NoBukti = B.NoSPK AND V.Urut = B.UrutSPK
        WHERE A.NoBukti = ?
        ORDER BY B.Urut",
       [$req->nobukti]
@@ -237,13 +300,35 @@ class ProduksiPemakaianBahanController extends Controller
     if (!$qnt) {
       return response()->json(['message' => 'Tidak ada Qnt yang dikirim'], 422);
     }
-    $urutBP = array_map(fn ($r) => (int) $r->Urut, $db->select('SELECT Urut FROM DBPenyerahanBhnDET WHERE Nobukti = ?', [$nobukti]));
+    $baris = $db->select(
+      "SELECT Urut, NoSPK, UrutSPK, CASE WHEN NoSat = 1 THEN Qnt ELSE Qnt2 END AS QntOwn
+       FROM DBPenyerahanBhnDET WHERE Nobukti = ?",
+      [$nobukti]
+    );
+    $urutBP = array_map(fn ($r) => (int) $r->Urut, $baris);
+
+    // Batas Qnt per baris = QntSPK - QntPakai + kontribusi baris ini sendiri (QntOwn) -- QntPakai dari
+    // vwOutSPK_Pakai sudah menghitung QntOwn baris ini (belum diubah), jadi ditambahkan balik supaya
+    // baris ini boleh dikoreksi sampai batas SPK-nya sendiri, bukan sisa setelah dirinya sendiri.
+    $baseByUrut = [];
+    foreach ($baris as $r) {
+      $baseByUrut[(int) $r->Urut] = $r;
+    }
     foreach ($qnt as $urut => $q) {
       if (!in_array((int) $urut, $urutBP, true)) {
         return response()->json(['message' => 'Baris BP tidak dikenal: ' . $urut], 422);
       }
       if (!is_numeric($q) || (float) $q <= 0) {
         return response()->json(['message' => 'Qnt harus berupa angka lebih dari 0'], 422);
+      }
+      $r = $baseByUrut[(int) $urut];
+      $v = $db->selectOne(
+        'SELECT SUM(QntSPK) AS QntSPK, SUM(QntPakai) AS QntPakai FROM vwOutSPK_Pakai WHERE NoBukti = ? AND Urut = ?',
+        [$r->NoSPK, $r->UrutSPK]
+      );
+      $sisa = ((float) ($v->QntSPK ?? 0)) - ((float) ($v->QntPakai ?? 0)) + (float) $r->QntOwn;
+      if ((float) $q > $sisa + 0.005) {
+        return response()->json(['message' => 'Qnt baris ' . $urut . ' melebihi sisa SPK (' . number_format($sisa, 2) . ')'], 422);
       }
     }
 
