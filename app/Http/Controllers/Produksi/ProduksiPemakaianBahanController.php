@@ -162,17 +162,28 @@ class ProduksiPemakaianBahanController extends Controller
       $sisaPerUrut[(int) $r->Urut] = (float) $r->QntSPK - (float) $r->QntPakai;
     }
 
+    // Qnt = 0 berarti Bahan Baku ini sengaja TIDAK dipakai untuk BP ini (lihat tombol "Isi 0
+    // Semua"/"Isi Sisa Semua" di grid) -- bukan nilai tidak valid, jadi batas sisa SPK cuma berlaku
+    // untuk baris yang Qnt-nya > 0. Baris Qnt = 0 nanti ikut dibuang di bawah (sama seperti baris yang
+    // tidak dikirim sama sekali).
     foreach ($qnt as $urut => $q) {
       if (!in_array((int) $urut, $urutSPK, true)) {
         return response()->json(['message' => 'Baris SPK tidak dikenal: ' . $urut], 422);
       }
-      if (!is_numeric($q) || (float) $q <= 0) {
-        return response()->json(['message' => 'Qnt harus berupa angka lebih dari 0'], 422);
+      if (!is_numeric($q) || (float) $q < 0) {
+        return response()->json(['message' => 'Qnt harus berupa angka 0 atau lebih'], 422);
       }
-      $sisa = $sisaPerUrut[(int) $urut] ?? 0;
-      if ((float) $q > $sisa + 0.005) {
-        return response()->json(['message' => 'Qnt baris ' . $urut . ' melebihi sisa SPK (' . number_format($sisa, 2) . ')'], 422);
+      if ((float) $q > 0) {
+        $sisa = $sisaPerUrut[(int) $urut] ?? 0;
+        if ((float) $q > $sisa + 0.005) {
+          return response()->json(['message' => 'Qnt baris ' . $urut . ' melebihi sisa SPK (' . number_format($sisa, 2) . ')'], 422);
+        }
       }
+    }
+
+    $qntPositif = array_filter($qnt, fn ($q) => (float) $q > 0);
+    if (!$qntPositif) {
+      return response()->json(['message' => 'Pilih setidaknya satu Bahan Baku (Qty lebih dari 0)'], 422);
     }
 
     // Shift: '-' (atau kosong) = 0, selain itu 1-4 (kolom DBPenyerahanBhn.Shif bertipe tinyint).
@@ -186,7 +197,7 @@ class ProduksiPemakaianBahanController extends Controller
     $no =$this->hitungNoBuktiBP($tipe, $req->bulan, $req->tahun);
 
     try {
-      $db->transaction(function () use ($db, $no, $nospk, $req, $kodegdg, $qnt, $shift) {
+      $db->transaction(function () use ($db, $no, $nospk, $req, $kodegdg, $qntPositif, $shift) {
         $db->statement('exec SP_INSPEMAKAI ?,?,?,?,?,?,?,?,?', [
           $no['nobukti'],
           $no['nourut'],
@@ -201,7 +212,7 @@ class ProduksiPemakaianBahanController extends Controller
 
         // Rumus Qnt/Qnt2 sama dengan SP_INSPEMAKAI untuk qty yang ditampilkan di grid: NoSat=1 ->
         // Qnt = q; satuan lain -> Qnt = q * Isi; Qnt2 = q.
-        foreach ($qnt as $urut => $q) {
+        foreach ($qntPositif as $urut => $q) {
           $q = round((float) $q, 2);
           $db->update(
             'UPDATE DBPenyerahanBhnDET
@@ -214,10 +225,10 @@ class ProduksiPemakaianBahanController extends Controller
         // SP_INSPEMAKAI menyalin SEMUA baris DBSPKDET milik SPK ini ke BP yang baru dibuat, dengan Qnt
         // penuh apa adanya -- SP tidak tahu soal Bahan Baku mana yang sebenarnya dipilih user di grid
         // Tambah BP (ambilSPK() sudah menyembunyikan baris yang sisanya habis dari grid, tapi SP tetap
-        // menyisipkannya). Baris yang Urut-nya TIDAK ada di $qnt (tidak dipilih/ditampilkan user) harus
-        // dibuang di sini -- kalau tidak, baris itu diam-diam memakai lagi jatah Bahan Baku yang
-        // sebenarnya tidak dimaksudkan masuk BP ini (dobel pakai).
-        $urutDipilih = array_map('intval', array_keys($qnt));
+        // menyisipkannya). Baris yang Urut-nya TIDAK ada di $qntPositif (tidak dipilih/ditampilkan user,
+        // atau sengaja diisi 0) harus dibuang di sini -- kalau tidak, baris itu diam-diam memakai lagi
+        // jatah Bahan Baku yang sebenarnya tidak dimaksudkan masuk BP ini (dobel pakai).
+        $urutDipilih = array_map('intval', array_keys($qntPositif));
         $placeholder = implode(',', array_fill(0, count($urutDipilih), '?'));
         $db->delete(
           "DELETE FROM DBPenyerahanBhnDET WHERE Nobukti = ? AND Urut NOT IN ({$placeholder})",
@@ -314,27 +325,37 @@ class ProduksiPemakaianBahanController extends Controller
     foreach ($baris as $r) {
       $baseByUrut[(int) $r->Urut] = $r;
     }
+    // Qnt = 0 berarti Bahan Baku ini sengaja dihapus dari BP (lihat tombol "Isi 0 Semua"/"Isi Sisa
+    // Semua" di grid) -- bukan nilai tidak valid. Baris Qnt = 0 dihapus dari DBPenyerahanBhnDET di
+    // bawah (batas sisa SPK cuma berlaku untuk baris yang masih dipakai, Qnt > 0).
     foreach ($qnt as $urut => $q) {
       if (!in_array((int) $urut, $urutBP, true)) {
         return response()->json(['message' => 'Baris BP tidak dikenal: ' . $urut], 422);
       }
-      if (!is_numeric($q) || (float) $q <= 0) {
-        return response()->json(['message' => 'Qnt harus berupa angka lebih dari 0'], 422);
+      if (!is_numeric($q) || (float) $q < 0) {
+        return response()->json(['message' => 'Qnt harus berupa angka 0 atau lebih'], 422);
       }
-      $r = $baseByUrut[(int) $urut];
-      $v = $db->selectOne(
-        'SELECT SUM(QntSPK) AS QntSPK, SUM(QntPakai) AS QntPakai FROM vwOutSPK_Pakai WHERE NoBukti = ? AND Urut = ?',
-        [$r->NoSPK, $r->UrutSPK]
-      );
-      $sisa = ((float) ($v->QntSPK ?? 0)) - ((float) ($v->QntPakai ?? 0)) + (float) $r->QntOwn;
-      if ((float) $q > $sisa + 0.005) {
-        return response()->json(['message' => 'Qnt baris ' . $urut . ' melebihi sisa SPK (' . number_format($sisa, 2) . ')'], 422);
+      if ((float) $q > 0) {
+        $r = $baseByUrut[(int) $urut];
+        $v = $db->selectOne(
+          'SELECT SUM(QntSPK) AS QntSPK, SUM(QntPakai) AS QntPakai FROM vwOutSPK_Pakai WHERE NoBukti = ? AND Urut = ?',
+          [$r->NoSPK, $r->UrutSPK]
+        );
+        $sisa = ((float) ($v->QntSPK ?? 0)) - ((float) ($v->QntPakai ?? 0)) + (float) $r->QntOwn;
+        if ((float) $q > $sisa + 0.005) {
+          return response()->json(['message' => 'Qnt baris ' . $urut . ' melebihi sisa SPK (' . number_format($sisa, 2) . ')'], 422);
+        }
       }
     }
 
+    $qntPositif = array_filter($qnt, fn ($q) => (float) $q > 0);
+    if (!$qntPositif) {
+      return response()->json(['message' => 'BP harus punya setidaknya satu Bahan Baku (Qty lebih dari 0) -- gunakan Hapus BP untuk menghapus semuanya'], 422);
+    }
+
     try {
-      $db->transaction(function () use ($db, $nobukti, $qnt) {
-        foreach ($qnt as $urut => $q) {
+      $db->transaction(function () use ($db, $nobukti, $qntPositif) {
+        foreach ($qntPositif as $urut => $q) {
           $q = round((float) $q, 2);
           $db->update(
             'UPDATE DBPenyerahanBhnDET
@@ -343,6 +364,15 @@ class ProduksiPemakaianBahanController extends Controller
             [$q, $q, $q, $nobukti, (int) $urut]
           );
         }
+
+        // Baris yang diisi 0 (atau tidak dikirim sama sekali) berarti sengaja dikeluarkan dari BP ini --
+        // dihapus supaya tidak lagi menghitung sebagai pemakaian Bahan Baku (lihat catatan di atas).
+        $urutDipilih = array_map('intval', array_keys($qntPositif));
+        $placeholder = implode(',', array_fill(0, count($urutDipilih), '?'));
+        $db->delete(
+          "DELETE FROM DBPenyerahanBhnDET WHERE Nobukti = ? AND Urut NOT IN ({$placeholder})",
+          array_merge([$nobukti], $urutDipilih)
+        );
       });
     } catch (\Throwable $e) {
       return response()->json(['message' => 'Gagal menyimpan koreksi BP: ' . $e->getMessage()], 422);

@@ -59,6 +59,20 @@
     border-color: #dc3545;
     background: #fff5f5;
   }
+
+  .btn-pill-pastel-green {
+    background: #e6f7ee;
+    border: 1px solid #c3ead6;
+    color: #2f8a5b;
+    font-size: 11px;
+    padding: 2px 10px;
+  }
+  .btn-pill-pastel-green:hover,
+  .btn-pill-pastel-green:focus {
+    background: #d6f0e3;
+    border-color: #b0e0c6;
+    color: #256f49;
+  }
 </style>
 
 @include('marketing.partials.tampilan-purchasing-css')
@@ -292,6 +306,10 @@
     </div>
 
     <div class="row mt-2">
+      <div class="col-12 d-flex justify-content-end gap-2 mb-1" id="bpFormSwitcherQty">
+        <button type="button" id="bpBtnIsiNolAtauReset" class="btn btn-sm rounded-pill btn-pill-pastel-green" onclick="bpIsiSemuaQty(0)">Isi 0 Semua</button>
+        <button type="button" class="btn btn-sm rounded-pill btn-pill-pastel-green" onclick="bpIsiSemuaQty('sisa')">Isi Sisa Semua</button>
+      </div>
       <div class="col-12" style="overflow:auto;">
         <table class="bp-grid">
           <thead>
@@ -502,6 +520,19 @@ function bpSetMode (mode) {
   document.getElementById('input_bp_gudang').disabled = kunci
   document.getElementById('input_bp_shift').disabled = kunci
   $('#bpFormAksi').toggle(mode !== 'lihat')
+  $('#bpFormSwitcherQty').toggle(mode !== 'lihat')
+
+  // Di Koreksi ("edit"), "Isi 0 Semua" diganti "Reset QTY" -- bukan mengosongkan, tapi mengembalikan
+  // tiap Qty ke nilai asli BP ini sebelum dikoreksi (data-asli, lihat bpMuatBP()/bpResetQty()). Di
+  // Tambah BP tidak ada nilai "asli" buat dikembalikan (BP belum ada), jadi tetap "Isi 0 Semua".
+  let btnNolAtauReset = document.getElementById('bpBtnIsiNolAtauReset')
+  if (mode === 'edit') {
+    btnNolAtauReset.textContent = 'Reset QTY'
+    btnNolAtauReset.setAttribute('onclick', 'bpResetQty()')
+  } else {
+    btnNolAtauReset.textContent = 'Isi 0 Semua'
+    btnNolAtauReset.setAttribute('onclick', 'bpIsiSemuaQty(0)')
+  }
 }
 
 // Tombol Detail/Edit di baris tab BP -- form yang sama dengan Tambah, diisi dari BP yang sudah ada.
@@ -554,8 +585,8 @@ function bpMuatBP (nobukti, mode) {
               <td>${item.KodeBrg ?? ''}</td>
               <td>${item.NamaBrg ?? ''}</td>
               <td class="text-right">${formatAngkaBP(Number(item.QntSPK ?? 0))}</td>
-              <td class="text-right">${formatAngkaBP(Number(item.QntPakai ?? 0))}</td>
-              <td class="text-right"><input type="text" inputmode="decimal" class="form-control bp-qnt-input" data-urut="${item.Urut}" data-sisa="${sisa}" value="${formatAngkaBP(Number(item.Qnt ?? 0))}"${editable ? '' : ' disabled'}></td>
+              <td class="text-right">${formatAngkaBP(Number(item.QntPakai ?? 0) - Number(item.Qnt ?? 0))}</td>
+              <td class="text-right"><input type="text" inputmode="decimal" class="form-control bp-qnt-input" data-urut="${item.Urut}" data-sisa="${sisa}" data-asli="${Number(item.Qnt ?? 0)}" value="${formatAngkaBP(Number(item.Qnt ?? 0))}"${editable ? '' : ' disabled'}></td>
               <td>${item.Sat ?? ''}</td>
             </tr>`
         })
@@ -663,24 +694,36 @@ function buttonBatalOtorisasi (nobukti) {
 // Simpan Koreksi BP -- hanya Qnt per baris (ProduksiPemakaianBahanController::updateBP()).
 function bpSimpanKoreksi () {
   let inputs = $('#tabel_data_bpform .bp-qnt-input')
-  let qnt = {}
-  let salah = null
-  inputs.each(function () {
-    let n = angkaBP(this.value)
-    if (isNaN(n) || n <= 0) {
-      this.classList.add('is-invalid-qnt')
-      if (!salah) { salah = this }
-    } else {
-      qnt[$(this).data('urut')] = n
-    }
-  })
   if (!inputs.length) {
     alertify.warning('BP ini tidak punya barang')
     return
   }
+
+  // Qnt = 0 berarti Bahan Baku ini sengaja DIHAPUS dari BP (lihat bpIsiSemuaQty() dan updateBP()) --
+  // bukan tidak valid, cuma tidak dikirim (updateBP() membuang baris BP yang Urut-nya tidak ada di qnt).
+  let qnt = {}
+  let salah = null
+  let adaYangDipakai = false
+  inputs.each(function () {
+    let n = angkaBP(this.value)
+    if (isNaN(n) || n < 0) {
+      this.classList.add('is-invalid-qnt')
+      if (!salah) { salah = this }
+    } else {
+      this.classList.remove('is-invalid-qnt')
+      if (n > 0) {
+        qnt[$(this).data('urut')] = n
+        adaYangDipakai = true
+      }
+    }
+  })
   if (salah) {
-    alertify.warning('Qnt harus berupa angka lebih dari 0')
+    alertify.warning('Qnt harus berupa angka 0 atau lebih')
     salah.focus()
+    return
+  }
+  if (!adaYangDipakai) {
+    alertify.warning('BP harus punya setidaknya satu Bahan Baku (Qty lebih dari 0) -- gunakan Hapus BP untuk menghapus semuanya')
     return
   }
 
@@ -860,6 +903,31 @@ function angkaBP (teks) {
   return t === '' ? NaN : Number(t)
 }
 
+// Switcher di atas grid: isi SEMUA baris Qty sekaligus jadi 0 (artinya Bahan Baku itu sengaja tidak
+// dipakai sama sekali -- lihat simpanBP()/updateBP() yang membuang baris Qty = 0) atau jadi sisa penuh
+// (QntSPK - QntPakai, data-sisa, sama seperti nilai default bpAmbilSPK()/bpMuatBP()).
+function bpIsiSemuaQty (mode) {
+  $('#tabel_data_bpform .bp-qnt-input').each(function () {
+    if (this.disabled) { return }
+    let n = mode === 0 ? 0 : Math.max(this.dataset.sisa !== undefined ? Number(this.dataset.sisa) : 0, 0)
+    this.value = formatAngkaBP(n)
+    this.classList.remove('is-invalid-qnt')
+  })
+  bpHitungTotal()
+}
+
+// Tombol "Reset QTY" (cuma di Koreksi, lihat bpSetMode()) -- kembalikan tiap Qty ke nilai asli BP ini
+// (data-asli, diisi dari item.Qnt saat bpMuatBP() memuat grid), bukan ke 0.
+function bpResetQty () {
+  $('#tabel_data_bpform .bp-qnt-input').each(function () {
+    if (this.disabled) { return }
+    let asli = this.dataset.asli !== undefined ? Number(this.dataset.asli) : 0
+    this.value = formatAngkaBP(Math.max(asli, 0))
+    this.classList.remove('is-invalid-qnt')
+  })
+  bpHitungTotal()
+}
+
 function bpHitungTotal () {
   let total = 0
   $('#tabel_data_bpform .bp-qnt-input').each(function () {
@@ -884,7 +952,9 @@ $(document).on('input', '#tabel_data_bpform .bp-qnt-input', function () {
 })
 
 // Qnt tidak boleh melebihi sisa SPK (QntSPK - QntPakai, lihat data-sisa di atas) -- kalau user
-// mengetik lebih dari itu, nilainya dipotong (clamp) turun ke sisa saat keluar kolom.
+// mengetik lebih dari itu, nilainya dipotong (clamp) turun ke sisa saat keluar kolom. Qnt = 0 valid
+// (artinya Bahan Baku ini sengaja tidak dipakai, lihat simpanBP()/updateBP()) -- cuma negatif/bukan
+// angka yang ditandai merah.
 $(document).on('blur', '#tabel_data_bpform .bp-qnt-input', function () {
   let n = angkaBP(this.value)
   if (isNaN(n)) { this.classList.add('is-invalid-qnt'); return }
@@ -894,7 +964,7 @@ $(document).on('blur', '#tabel_data_bpform .bp-qnt-input', function () {
     alertify.warning('Qty tidak boleh melebihi sisa SPK (' + formatAngkaBP(sisa) + ')')
   }
   this.value = formatAngkaBP(n)
-  this.classList.toggle('is-invalid-qnt', n <= 0)
+  this.classList.toggle('is-invalid-qnt', n < 0)
   bpHitungTotal()
 })
 
@@ -928,21 +998,32 @@ function bpSimpan () {
     return
   }
 
-  // Semua QNT harus angka > 0; yang diubah user ikut dikirim (per Urut baris SPK).
+  // Semua QNT harus angka >= 0 (0 = Bahan Baku ini sengaja tidak dipakai, lihat bpIsiSemuaQty() dan
+  // simpanBP()); yang diubah user ikut dikirim (per Urut baris SPK). Baris Qnt = 0 TIDAK dikirim --
+  // simpanBP() membuang baris SPK yang Urut-nya tidak ada di qnt.
   let qnt = {}
   let salah = null
+  let adaYangDipakai = false
   inputs.each(function () {
     let n = angkaBP(this.value)
-    if (isNaN(n) || n <= 0) {
+    if (isNaN(n) || n < 0) {
       this.classList.add('is-invalid-qnt')
       if (!salah) { salah = this }
     } else {
-      qnt[$(this).data('urut')] = n
+      this.classList.remove('is-invalid-qnt')
+      if (n > 0) {
+        qnt[$(this).data('urut')] = n
+        adaYangDipakai = true
+      }
     }
   })
   if (salah) {
-    alertify.warning('Qnt harus berupa angka lebih dari 0')
+    alertify.warning('Qnt harus berupa angka 0 atau lebih')
     salah.focus()
+    return
+  }
+  if (!adaYangDipakai) {
+    alertify.warning('Pilih setidaknya satu Bahan Baku (Qty lebih dari 0)')
     return
   }
 
