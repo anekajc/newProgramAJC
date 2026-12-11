@@ -358,7 +358,7 @@
       <input type="hidden" id="input_add_nourut" value="">
 
       <div class="row">
-        <div class="col-md-6">
+        <div class="col-md-4">
           <div class="row">
             <div class="col-md-3" style="margin-top:5px;"><div class="form-group"><label>No Bukti</label></div></div>
             <div class="col-md-8">
@@ -368,7 +368,7 @@
             </div>
           </div>
         </div>
-        <div class="col-md-6">
+        <div class="col-md-4">
           <div class="row">
             <div class="col-md-3" style="margin-top:5px;"><div class="form-group"><label for="input_add_tanggal">Tanggal</label></div></div>
             <div class="col-md-8">
@@ -481,12 +481,13 @@
       <input type="hidden" id="input_item_urutspk" value="0">
       <div class="row">
         <div class="col-md-6">
-          <div class="row">
+          {{-- Disembunyikan: centang diisi otomatis dari Reject (hpSinkronAvalan) dan hanya menjadi flag isav yang disimpan. --}}
+          <div class="row" style="display:none;">
             <div class="col-md-3"></div>
             <div class="col-md-8">
               <div class="form-group">
                 <label class="hp-cek-avalan" for="input_item_isav">
-                  <input type="checkbox" id="input_item_isav" onchange="hpUbahAvalan()"> Avalan / Reject?
+                  <input type="checkbox" id="input_item_isav"> Avalan / Reject?
                 </label>
               </div>
             </div>
@@ -532,7 +533,7 @@
             <div class="col-md-3" style="margin-top:5px;"><div class="form-group"><label for="input_item_reject">Reject</label></div></div>
             <div class="col-md-3">
               <div class="form-group">
-                <input type="text" class="form-control text-right" id="input_item_reject" value="0.00" inputmode="decimal" autocomplete="off" onfocus="this.select()" oninput="hpFormatRibuanLive(this)" onblur="hpRapikanAngka(this)">
+                <input type="text" class="form-control text-right" id="input_item_reject" value="0.00" inputmode="decimal" autocomplete="off" onfocus="this.select()" oninput="hpFormatRibuanLive(this); hpSinkronAvalan()" onblur="hpRapikanAngka(this); hpSinkronAvalan()">
               </div>
             </div>
           </div>
@@ -1726,8 +1727,21 @@ function closeShowHideAdd () {
 // Batas Qty + Reject untuk barang dari SPK (tanpa avalan); null = tanpa batas (avalan).
 let hpMaxQty = null
 
+// Mode avalan (barang bebas, tanpa batas SPK, No Satuan bisa diubah) HANYA untuk item lama
+// yang tersimpan sebagai avalan murni (IsAv = 1 dan UrutSpk = 0), saat Koreksi Item.
+// Item baru selalu dari SPK. Centang #input_item_isav (tersembunyi) hanya flag isav yang
+// disimpan: otomatis tercentang kalau Reject > 0 (hpSinkronAvalan), tidak mengubah mode.
+let hpModeAvalan = false
+
 function hpIsAvalan () {
-  return $('#input_item_isav').is(':checked')
+  return hpModeAvalan
+}
+
+// Tambah Item: centang flag isav mengikuti Reject (> 0 dicentang, selain itu tidak).
+// Koreksi Item: flag item yang tersimpan tidak diubah (server juga memakai nilai tersimpan).
+function hpSinkronAvalan () {
+  if (hpTipeFormItem !== 'add') { return }
+  $('#input_item_isav').prop('checked', hpAngka($('#input_item_reject').val()) > 0)
 }
 
 function hpKosongkanBarang () {
@@ -1737,14 +1751,6 @@ function hpKosongkanBarang () {
   hpMaxQty = null
 }
 
-// Reset seluruh isian item (dipakai saat centang Avalan diganti).
-function hpResetSemuaItem () {
-  hpKosongkanBarang()
-  $('#input_item_reject').val('0.00')
-  $('#input_item_nosat').val('1')
-  $('#input_item_kodegdg').val('')
-}
-
 // No Satuan hanya bisa diubah kalau avalan dicentang; tanpa avalan selalu 1.
 function hpAturNoSatuan () {
   if (hpIsAvalan()) {
@@ -1752,13 +1758,6 @@ function hpAturNoSatuan () {
   } else {
     $('#input_item_nosat').val('1').prop('disabled', true)
   }
-}
-
-// Ganti centang avalan = sumber barang berubah, jadi SEMUA isian item dikosongkan
-// (barang, qty, reject, no satuan, gudang).
-function hpUbahAvalan () {
-  hpResetSemuaItem()
-  hpAturNoSatuan()
 }
 
 // Mode Koreksi Item: hanya Qty & Reject yang boleh diubah - Avalan, Kode Barang (+ tombol cari),
@@ -1781,6 +1780,7 @@ function buttonAddAddItem () {
   hpTipeFormItem = 'add'
   $('#hpJudulPanelItem').text('Tambah Item')
   $('#input_item_urut').val(0)
+  hpModeAvalan = false
   $('#input_item_isav').prop('checked', false)
   hpKosongkanBarang()
   $('#input_item_reject').val('0.00')
@@ -1796,6 +1796,7 @@ function buttonAddEditItem (i) {
   $('#hpJudulPanelItem').text('Koreksi Item')
   $('#input_item_urut').val(item.URUT)
   $('#input_item_isav').prop('checked', Number(item.IsAv) === 1)
+  hpModeAvalan = Number(item.IsAv) === 1 && !(Number(item.UrutSpk) > 0)
   $('#input_item_kodebrg').val(item.KODEBRG || '')
   $('#input_item_namabrg').val(item.NAMABRG || '')
   $('#input_item_urutspk').val(Number(item.UrutSpk) || 0)
@@ -2030,6 +2031,7 @@ function submitItem () {
   let kodegdg = $.trim($('#input_item_kodegdg').val())
   let qnt = hpAngka($('#input_item_qnt').val())
   let reject = hpAngka($('#input_item_reject').val())
+  hpSinkronAvalan()
 
   if (!kodebrg) { alertify.warning('Kode Barang harus dipilih'); return }
   if (!$.trim($('#input_item_namabrg').val())) {
