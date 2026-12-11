@@ -342,12 +342,14 @@ class ProduksiHasilProduksiController extends Controller
       return response()->json(['success' => false, 'message' => 'Kode gudang ' . $req->kodegdg . ' tidak ditemukan'], 422);
     }
 
-    // Tanpa avalan: barang harus dari baris SPK di header, No Satuan selalu 1, dan
-    // (Qty + Reject) x Isi tidak boleh melebihi sisa SPK. Avalan tidak dibatasi (permintaan user).
+    // Barang dari SPK (urutspk > 0, atau isav = 0): barang harus dari baris SPK di header, No Satuan
+    // selalu 1, dan (Qty + Reject) x Isi tidak boleh melebihi sisa SPK. isav = 1 di sini hanya
+    // flag "ada reject" - tautan SPK dan batasnya tetap berlaku. Avalan murni (isav = 1 dan
+    // urutspk = 0, data lama) tidak dibatasi (permintaan user).
     $isav = (int) $req->isav;
     $nosat = (int) $req->nosat;
     $urutspk = (int) $req->urutspk;
-    if ($isav === 0) {
+    if ($isav === 0 || $urutspk > 0) {
       $nosat = 1;
       if (!$req->filled('nospk') || $urutspk <= 0) {
         return response()->json(['success' => false, 'message' => 'Pilih No SPK di header dan pilih barang dari SPK itu'], 422);
@@ -383,8 +385,8 @@ class ProduksiHasilProduksiController extends Controller
           $nosat,
           (string) $req->nospk,
           // Urut baris DBSPKJD barang yang dipilih (browse Kode Barang tanpa avalan) - dipakai
-          // query sisa SPK (join NoSPK + UrutSPK). Avalan = 0.
-          $isav === 0 ? $urutspk : 0,
+          // query sisa SPK (join NoSPK + UrutSPK). Avalan murni = 0.
+          $urutspk,
           (int) $req->urut,
           (int) $req->shift,
           (string) $req->kodemsn,
@@ -407,7 +409,7 @@ class ProduksiHasilProduksiController extends Controller
       if ($req->choice === 'U') {
         $c->update(
           'UPDATE DBHASILPRDDET SET IsAv = :isav, UrutSPK = :urutspk WHERE NOBUKTI = :nobukti AND URUT = :urut',
-          ['isav' => $isav, 'urutspk' => $isav === 0 ? $urutspk : 0, 'nobukti' => $req->nobukti, 'urut' => (int) $req->urut]
+          ['isav' => $isav, 'urutspk' => $urutspk, 'nobukti' => $req->nobukti, 'urut' => (int) $req->urut]
         );
       }
 

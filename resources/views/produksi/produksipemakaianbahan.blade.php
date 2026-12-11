@@ -308,7 +308,7 @@
     <div class="row mt-2">
       <div class="col-12 d-flex justify-content-end gap-2 mb-1" id="bpFormSwitcherQty">
         <button type="button" id="bpBtnIsiNolAtauReset" class="btn btn-sm rounded-pill btn-pill-pastel-green" onclick="bpIsiSemuaQty(0)">Isi 0 Semua</button>
-        <button type="button" class="btn btn-sm rounded-pill btn-pill-pastel-green" onclick="bpIsiSemuaQty('sisa')">Isi Sisa Semua</button>
+        <button type="button" id="bpBtnIsiSisaSemua" class="btn btn-sm rounded-pill btn-pill-pastel-green" onclick="bpIsiSemuaQty('sisa')">Isi Sisa Semua</button>
       </div>
       <div class="col-12" style="overflow:auto;">
         <table class="bp-grid">
@@ -402,6 +402,7 @@ function renderTabelOS () {
   dataOS.forEach((item) => {
     let aksi = `
       <div class="action-buttons-wrap">
+        <button title="Detail" class="btn-action-sm btn-action-warning" type="button" onclick="buttonDetailDariOS('${item.NOBUKTI}')"><i class="bi bi-info"></i></button>
         <button title="Tambah" class="btn-action-sm btn-action-primary" type="button" onclick="buttonAddDariOS('${item.NOBUKTI}')"><i class="bi bi-plus"></i></button>
       </div>`
     rowTable += MasterList.baris(item, cols, aksi, null)
@@ -478,7 +479,14 @@ function buttonAddBP () {
 // sudah dihapus dari form) tetap ikut akhiran No. SPK-nya (SPKS/.../WIP atau .../BJ) lewat
 // bpTipeDariNoSPK().
 function buttonAddDariOS (nobukti) {
-  bpBukaForm(nobukti)
+  bpBukaForm(nobukti, 'tambah')
+}
+
+// Tombol "Detail" di tab OutStanding SPK -- buka form yang sama, isi gridnya dari "Ambil SPK" juga,
+// tapi read-only (mode 'lihat'): cuma lihat baris Bahan Baku yang masih outstanding, tidak bisa
+// mengubah apa pun atau menyimpan BP baru dari sini.
+function buttonDetailDariOS (nobukti) {
+  bpBukaForm(nobukti, 'lihat')
 }
 
 // WIP/BJ tidak lagi dipilih manual di form -- selalu ikut akhiran No. SPK (.../WIP atau .../BJ),
@@ -490,8 +498,8 @@ function bpTipeDariNoSPK (nospk) {
 // Buka form -- kalau No. SPK terisi (dari tombol "+"), Nomor Bukti dihitung, Gudang dimuat, Barang
 // Jadi SPK itu dimuat (bpMuatBarangJadi()), dan "Ambil SPK" dijalankan OTOMATIS: baris Bahan Baku
 // langsung masuk ke grid (grid tidak bisa diisi manual, hanya lewat Ambil SPK).
-function bpBukaForm (nospk) {
-  bpSetMode('tambah')
+function bpBukaForm (nospk, mode) {
+  bpSetMode(mode || 'tambah')
   document.getElementById('input_bp_nobukti').value = ''
   document.getElementById('input_bp_nourut').value = ''
   document.getElementById('input_bp_tanggal').valueAsDate = new Date()
@@ -520,12 +528,16 @@ function bpSetMode (mode) {
   document.getElementById('input_bp_gudang').disabled = kunci
   document.getElementById('input_bp_shift').disabled = kunci
   $('#bpFormAksi').toggle(mode !== 'lihat')
-  $('#bpFormSwitcherQty').toggle(mode !== 'lihat')
 
-  // Di Koreksi ("edit"), "Isi 0 Semua" diganti "Reset QTY" -- bukan mengosongkan, tapi mengembalikan
-  // tiap Qty ke nilai asli BP ini sebelum dikoreksi (data-asli, lihat bpMuatBP()/bpResetQty()). Di
-  // Tambah BP tidak ada nilai "asli" buat dikembalikan (BP belum ada), jadi tetap "Isi 0 Semua".
+  // Switcher di atas grid -- disembunyikan semua di Detail (mode 'lihat', read-only, tidak ada yang
+  // bisa diubah). Di Koreksi ("edit"), tombol pertama jadi "Reset QTY" (kembalikan tiap Qty ke nilai
+  // asli BP ini sebelum dikoreksi, data-asli -- lihat bpMuatBP()/bpResetQty()). Di Tambah BP tombol
+  // pertama ("Isi 0 Semua"/mengosongkan) disembunyikan -- BP belum ada, jadi "Isi 0 Semua" cuma akan
+  // membuat grid kosong semua, bukan sesuatu yang berguna di sini (beda dengan Koreksi yang punya
+  // nilai asli buat "Reset QTY" kembali).
   let btnNolAtauReset = document.getElementById('bpBtnIsiNolAtauReset')
+  $(btnNolAtauReset).toggle(mode === 'edit')
+  $('#bpBtnIsiSisaSemua').toggle(mode !== 'lihat')
   if (mode === 'edit') {
     btnNolAtauReset.textContent = 'Reset QTY'
     btnNolAtauReset.setAttribute('onclick', 'bpResetQty()')
@@ -880,7 +892,7 @@ function bpAmbilSPK () {
             <td>${item.NAMABRG ?? ''}</td>
             <td class="text-right">${formatAngkaBP(Number(item.QntSPK ?? 0))}</td>
             <td class="text-right">${formatAngkaBP(Number(item.QntPakai ?? 0))}</td>
-            <td class="text-right"><input type="text" inputmode="decimal" class="form-control bp-qnt-input" data-urut="${item.URUT}" data-sisa="${sisa}" value="${formatAngkaBP(sisa)}"></td>
+            <td class="text-right"><input type="text" inputmode="decimal" class="form-control bp-qnt-input" data-urut="${item.URUT}" data-sisa="${sisa}" value="${formatAngkaBP(sisa)}"${bpMode === 'lihat' ? ' disabled' : ''}></td>
             <td>${item.Sat ?? ''}</td>
           </tr>`
       })
