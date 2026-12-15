@@ -866,7 +866,10 @@ function bpAmbilSPK () {
     url: "{!! url('produksipemakaianbahanambilspk') !!}",
     type: "get",
     dataType: "json",
-    data: { nospk },
+    // Detail dari tab OutStanding SPK (bpMode 'lihat') minta SEMUA Bahan Baku SPK ini, dipakai
+    // atau belum, supaya user bisa lihat barang mana yang sudah dipakai -- bukan cuma sisa yang
+    // masih bisa diambil (itu saja cukup untuk Tambah BP, mode 'tambah').
+    data: { nospk, semua: bpMode === 'lihat' ? 1 : 0 },
     success: function (res) {
       if (!Array.isArray(res) || !res.length) {
         bpKosongkanGrid()
@@ -882,10 +885,12 @@ function bpAmbilSPK () {
         // adalah bertambah (+=) sebesar Qty yang baru disimpan (lihat vwOutSPK_Pakai), jadi Sisa
         // cuma pengurangan sederhana (QntSPK - QntPakai) yang tidak perlu kolom sendiri. data-sisa =
         // batas maksimum Qty (lihat handler blur bp-qnt-input) -- ditegakkan juga di server (simpanBP()).
-        // Qty diisi OTOMATIS = sisa (QntSPK - QntPakai), bukan QntSPK penuh -- baris di sini sudah
-        // dijamin masih ada sisanya (ambilSPK() mengecualikan baris yang sudah habis), jadi sisa ini
-        // selalu > 0 dan langsung jadi nilai Qty yang masuk akal dipakai tanpa diedit manual dulu.
-        let sisa = Number(item.QntSPK ?? 0) - Number(item.QntPakai ?? 0)
+        // Qty diisi OTOMATIS = sisa (QntSPK - QntPakai), bukan QntSPK penuh -- di mode 'tambah'
+        // (semua=0) baris di sini sudah dijamin masih ada sisanya (ambilSPK() mengecualikan baris
+        // yang sudah habis), jadi sisa selalu > 0. Di mode 'lihat' (semua=1, buttonDetailDariOS)
+        // baris yang SUDAH HABIS ikut ditampilkan juga -- sisa bisa 0 (atau sedikit negatif karena
+        // pembulatan), ditahan ke 0 supaya tidak tampil minus; cuma kosmetik karena inputnya disabled.
+        let sisa = Math.max(Number(item.QntSPK ?? 0) - Number(item.QntPakai ?? 0), 0)
         rowTable += `
           <tr>
             <td>${item.KODEBRG ?? ''}</td>

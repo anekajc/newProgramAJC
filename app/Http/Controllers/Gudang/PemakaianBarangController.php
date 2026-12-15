@@ -79,6 +79,7 @@ and year(D.tanggal)>2022
                  ) OS ON B.NOPRPB=OS.NOPRPB AND B.URUTPRPB=OS.URUTPRPB
 
                  where a.Tanggal >= :date1 and a.Tanggal < :date2plus1
+                 and not (isnull(A.PBHN, 1) = 0 and isnull(A.PAlat, 0) = 0)
         order by A.NoBukti, B.Urut
 
 ", ["date1" => $date1, "date2plus1" => $date2plus1]);
