@@ -94,13 +94,16 @@ class ProduksiPemakaianBahanController extends Controller
   // (dari vwOutSPK_Pakai, lihat loadOutstanding()) ikut dikirim di sini sebagai info per baris Bahan
   // Baku -- kolom yang sebelumnya ada di tabel OutStanding SPK, kini cuma tampil di grid form ini.
   // Baris yang sisanya sudah habis (QntPakai >= QntSPK, mis. sudah diambil penuh lewat BP lain)
-  // DIKECUALIKAN di sini -- tidak ada gunanya ditawarkan lagi di form Tambah BP. Hanya pratinjau --
-  // tidak menyimpan apa pun.
+  // DIKECUALIKAN di sini -- tidak ada gunanya ditawarkan lagi di form Tambah BP. $req->semua=1
+  // (dipakai Detail dari tab OutStanding SPK, buttonDetailDariOS) MEMATIKAN pengecualian itu supaya
+  // user bisa melihat SEMUA Bahan Baku SPK ini, dipakai atau belum -- cuma pratinjau, tidak menyimpan
+  // apa pun baik dengan maupun tanpa semua=1.
   public function ambilSPK(Request $req) {
     // vwOutSPK_Pakai di-GROUP BY sampai ke KodePrs, dan KodePrs di DBPenyerahanBhn (header BP) tidak
     // pernah diisi SP_INSPEMAKAI (selalu NULL) sementara DBSPKDET.KodePrs terisi -- begitu SPK ini
     // sudah punya BP tersimpan, baris di view jadi PECAH dua per NoBukti+Urut (KodePrs beda).
     // Di-agregasi ulang di sini (abaikan KodePrs) supaya JOIN tidak melipatgandakan baris.
+    $semua = $req->boolean('semua');
     return DB::connection('SML')->select(
       "SELECT A.URUT, A.NOBUKTI AS NoSPK, A.KODEBRG, Br.NAMABRG, A.NOSAT,
               ISNULL(NULLIF(A.SATUAN, ''), Br.SAT1) AS Sat, A.QNT AS Qnt,
@@ -111,8 +114,8 @@ class ProduksiPemakaianBahanController extends Controller
          SELECT NoBukti, Urut, SUM(QntSPK) AS QntSPK, SUM(QntPakai) AS QntPakai, SUM(QntSisa) AS QntSisa
          FROM vwOutSPK_Pakai GROUP BY NoBukti, Urut
        ) V ON V.NoBukti = A.NOBUKTI AND V.Urut = A.URUT
-       WHERE A.NOBUKTI = :nospk
-         AND (ISNULL(V.QntSPK, A.QNT) - ISNULL(V.QntPakai, 0)) > 0.005
+       WHERE A.NOBUKTI = :nospk"
+         . ($semua ? '' : ' AND (ISNULL(V.QntSPK, A.QNT) - ISNULL(V.QntPakai, 0)) > 0.005') . "
        ORDER BY A.URUT",
       ['nospk' => $req->nospk]
     );

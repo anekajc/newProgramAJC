@@ -6,6 +6,7 @@ use App\Http\Controllers\Produksi\ProduksiSPKController;
 use App\Http\Controllers\Produksi\ProduksiHasilProduksiController;
 use App\Http\Controllers\Produksi\ProduksiPemakaianBahanController;
 use App\Http\Controllers\Produksi\ProduksiPemakaianTambahanController;
+use App\Http\Controllers\Produksi\ProduksiPermintaanTambahanController;
 
 // BOM ==========================================================
 Route::get('/produksibom', [ProduksiBomController::class, 'index'])->middleware('auth');
@@ -72,16 +73,24 @@ Route::post('/produksipemakaianbahanhapusbp', [ProduksiPemakaianBahanController:
 Route::post('/produksipemakaianbahanspotorisasi', [ProduksiPemakaianBahanController::class, 'spOtorisasi'])->middleware('auth');
 Route::post('/produksipemakaianbahanspbatalotorisasi', [ProduksiPemakaianBahanController::class, 'spBatalOtorisasi'])->middleware('auth');
 
-// PEMAKAIAN TAMBAHAN
+// PEMAKAIAN TAMBAHAN -- sisi otorisasi Permintaan Tambahan (tab Outstanding PTB/Pemakaian Tambahan).
+// Versi BP-level lama diarsipkan di ProduksiPemakaianTambahanControllerOldVer15Des2026.php /
+// produksipemakaiantambahanOldVer15Des2026.blade.php (tidak dirutekan).
 Route::get('/produksipemakaiantambahan', [ProduksiPemakaianTambahanController::class, 'index'])->middleware('auth');
-Route::get('/produksipemakaiantambahanloadbp', [ProduksiPemakaianTambahanController::class, 'loadBP'])->middleware('auth');
-Route::get('/produksipemakaiantambahanlistgudang', [ProduksiPemakaianTambahanController::class, 'listGudang'])->middleware('auth');
-Route::get('/produksipemakaiantambahanlistbarang', [ProduksiPemakaianTambahanController::class, 'listBarang'])->middleware('auth');
-Route::get('/produksipemakaiantambahanloaddetailbp', [ProduksiPemakaianTambahanController::class, 'loadDetailBP'])->middleware('auth');
-Route::post('/produksipemakaiantambahantambahitem', [ProduksiPemakaianTambahanController::class, 'tambahItem'])->middleware('auth');
-Route::post('/produksipemakaiantambahanhapusitem', [ProduksiPemakaianTambahanController::class, 'hapusItem'])->middleware('auth');
-Route::post('/produksipemakaiantambahanupdatebp', [ProduksiPemakaianTambahanController::class, 'updateBP'])->middleware('auth');
-Route::post('/produksipemakaiantambahanspotorisasi', [ProduksiPemakaianTambahanController::class, 'spOtorisasi'])->middleware('auth');
-Route::post('/produksipemakaiantambahanspbatalotorisasi', [ProduksiPemakaianTambahanController::class, 'spBatalOtorisasi'])->middleware('auth');
+Route::get('/produksipemakaiantambahanlistoutstanding', [ProduksiPemakaianTambahanController::class, 'listOutstanding'])->middleware('auth');
+Route::get('/produksipemakaiantambahanlistapproved', [ProduksiPemakaianTambahanController::class, 'listApproved'])->middleware('auth');
+Route::get('/produksipemakaiantambahandetail', [ProduksiPemakaianTambahanController::class, 'detail'])->middleware('auth');
+Route::post('/produksipemakaiantambahanotorisasi', [ProduksiPemakaianTambahanController::class, 'otorisasi'])->middleware('auth');
+
+// PERMINTAAN TAMBAHAN -- request murni (CRUD), tidak lagi menyentuh SPK langsung.
+Route::get('/produksipermintaantambahan', [ProduksiPermintaanTambahanController::class, 'index'])->middleware('auth');
+Route::get('/produksipermintaantambahanlistall', [ProduksiPermintaanTambahanController::class, 'listAll'])->middleware('auth');
+Route::get('/produksipermintaantambahanlistspk', [ProduksiPermintaanTambahanController::class, 'listSPK'])->middleware('auth');
+Route::get('/produksipermintaantambahanloaditemspk', [ProduksiPermintaanTambahanController::class, 'loadItemSPK'])->middleware('auth');
+Route::get('/produksipermintaantambahanlistbarang', [ProduksiPermintaanTambahanController::class, 'listBarang'])->middleware('auth');
+Route::get('/produksipermintaantambahandetail', [ProduksiPermintaanTambahanController::class, 'detail'])->middleware('auth');
+Route::post('/produksipermintaantambahansimpan', [ProduksiPermintaanTambahanController::class, 'simpan'])->middleware('auth');
+Route::post('/produksipermintaantambahanupdate', [ProduksiPermintaanTambahanController::class, 'update'])->middleware('auth');
+Route::post('/produksipermintaantambahanhapus', [ProduksiPermintaanTambahanController::class, 'hapus'])->middleware('auth');
 
 //========================================================================================================================================
