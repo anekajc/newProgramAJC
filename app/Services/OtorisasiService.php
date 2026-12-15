@@ -42,8 +42,8 @@ class OtorisasiService
     /**
      * Handler bertingkat: permintaan level N hanya untuk user yang level TERTINGGI-nya N (punya IsOtorisasiN dan tidak
      * punya level di atasnya) - mis. PO sampai 200 jt hanya untuk approver level 1, bukan direktur yang juga punya
-     * level 2. Permintaan batal ikut aturan yang sama: haknya IsBatal, ditambah level tertinggi yang sesuai nilai
-     * dokumen. Untuk handler satu level (Kas, Bank, PR): tidak ada pembatasan tambahan.
+     * level 2. Permintaan batal ikut aturan yang sama: haknya IsBatal, ditambah level tertinggi yang ditentukan
+     * handler (requiredLevel dengan tipe 'B'). Untuk handler satu level (Kas, Bank, PR): tidak ada pembatasan tambahan.
      */
     private function hanyaLevel(string $menuPath, string $tipe, int $level): string
     {
@@ -61,12 +61,12 @@ class OtorisasiService
         return $sql;
     }
 
-    /** Level yang menerima permintaan otorisasi dokumen ini: ditentukan handler bertingkat per dokumen, selain itu 1. */
-    public function requiredLevel(string $menuPath, string $nobukti): int
+    /** Level yang menerima permintaan jenis $tipe untuk dokumen ini: ditentukan handler bertingkat per dokumen, selain itu 1. */
+    public function requiredLevel(string $menuPath, string $nobukti, string $tipe = self::OTORISASI): int
     {
         $handler = $this->handler($menuPath);
 
-        return $handler instanceof LeveledOtorisasiHandler ? $handler->approverLevel($nobukti) : 1;
+        return $handler instanceof LeveledOtorisasiHandler ? $handler->approverLevel($nobukti, $tipe === self::BATAL) : 1;
     }
 
     public function isSupported(string $menuPath): bool
@@ -192,7 +192,7 @@ class OtorisasiService
         // Tanpa approver, permintaan tidak akan pernah diproses dan tidak ada yang diberi tahu -
         // jangan disimpan (kalau disimpan, ia menggantung 'P' sampai ada yang diberi hak).
         // Handler bertingkat (PO): level penerima ditentukan handler per dokumen (mis. berdasarkan nilai PO), juga untuk batal.
-        $level = $this->requiredLevel($menuPath, $nobukti);
+        $level = $this->requiredLevel($menuPath, $nobukti, $tipe);
         $approvers = array_values(array_diff($this->approvers($menuPath, $tipe, $level), [$username]));
         if (! $approvers) {
             return ['status' => 'noapprover', 'request' => null];
