@@ -720,8 +720,13 @@ class POController extends Controller
 
     $rows = [];
     if ($totalCari > 0) {
+      // NilaiOto = nilai PO menurut aturan otorisasi (SUM NNetRp, bukan TotNetRp), hanya untuk baris
+      // halaman ini yang level 2-nya terisi - dipakai tandaiBisaBatal(), tidak dikirim ke browser.
       $rows = DB::connection("SML")->select("$deklarasi
-        select Y.* from (
+        select Y.*,
+          case when isnull(Y.IsOtorisasi2,0) = 1
+               then (select sum(d.NNetRp) from DBPODET d WITH(NOLOCK) where d.NoBukti = Y.NoBukti) end as NilaiOto
+        from (
           select ROW_NUMBER() over (order by $orderBy) as NoBaris, X.*
           from ( $sql ) X
           where $where and $whereCari
@@ -729,7 +734,10 @@ class POController extends Controller
         $batasBaris
         order by Y.NoBaris
       ", $bind);
-      foreach ($rows as $r) { unset($r->NoBaris); }
+      // BisaBatal: 0 = batal otorisasi pasti ditolak untuk user ini (level 2 terisi, di atas plafon, bukan
+      // direktur) - tombolnya disembunyikan. Aturannya sama dengan PurchaseOrderOtorisasi::cancelRefusal().
+      (new PurchaseOrderOtorisasi())->tandaiBisaBatal($rows, Auth::user()->username);
+      foreach ($rows as $r) { unset($r->NoBaris, $r->NilaiOto); }
     }
 
     return [
@@ -1146,6 +1154,10 @@ class POController extends Controller
     // otorisasi itemnya bisa diedit/dihapus, padahal DBBELIDET/DBUMJUAL masih menunjuk PO ini.
     if ($blocker = $handler->cancelBlocker($req->nobukti)) {
       return $this->tolak($blocker);
+    }
+    // Batal dari level tertinggi: level 2 sudah terisi -> hanya direktur yang boleh membatalkannya dulu.
+    if ($refusal = $handler->cancelRefusal($req->nobukti, $username)) {
+      return $this->tolak($refusal);
     }
     if ($handler->cancelApproval($req->nobukti, $username, $pket) === 0) {
       return $this->tolak('Jabatan/plafon otorisasi PO untuk user ' . $username . ' belum diatur.');

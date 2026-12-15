@@ -210,26 +210,54 @@ class PurchaseOrderOtorisasi implements BatalOtorisasiHandler, BatalPreviewHandl
     }
 
     /**
-     * Jabatan, plafon otorisasi PO, nilai PO (Rp) dan level otorisasi pertama yang dimiliki user - dari tabel menu lama
-     * (dbmenu/dbflmenu/DBJABATAN), sama dengan POController. Null kalau user belum punya baris/jabatan di sana.
-     * Dipakai approveWithRules() dan batal otorisasi.
+     * Jabatan dan plafon otorisasi PO user - dari tabel menu lama (dbmenu/dbflmenu/DBJABATAN), sama dengan POController.
+     * Null kalau user belum punya baris/jabatan di sana. PO Non Stock memakai baris menu 'purchaseorder' yang sama.
      */
-    private function infoPlafon(string $nobukti, string $username): ?object
+    private function plafonUser(string $username): ?object
     {
         return DB::connection('SML')->selectOne("
-            select b.USERID, c.KodeJab, isnull(d.PlafonOtoPO, 0) PlafonOtoPO, e.nnet,
-                   case when b.IsOtorisasi1 = 1 then 1
-                        when b.IsOtorisasi2 = 1 then 2
-                        when b.IsOtorisasi3 = 1 then 3
-                        when b.IsOtorisasi4 = 1 then 4
-                        when b.IsOtorisasi5 = 1 then 5 end leveloto
+            select b.USERID, c.KodeJab, isnull(d.PlafonOtoPO, 0) PlafonOtoPO
             from dbmenu a
             join dbflmenu b on a.kodemenu = b.l1
             join DBFLPASS c on b.USERID = c.USERID
             join DBJABATAN d on c.KodeJab = d.KODEJAB
-            left outer join (select nobukti, SUM(nnetrp) nnet from DBPODET where NOBUKTI = :nobukti group by nobukti) e on 1 = 1
             where a.href = 'purchaseorder' and b.USERID = :username
-        ", ['nobukti' => $nobukti, 'username' => $username]);
+        ", ['username' => $username]);
+    }
+
+    /** plafonUser() ditambah nnet = nilai PO (SUM NNetRp). Dipakai approveWithRules() dan batal otorisasi. */
+    private function infoPlafon(string $nobukti, string $username): ?object
+    {
+        $u = $this->plafonUser($username);
+        if ($u) {
+            $u->nnet = $this->nilaiPO($nobukti);
+        }
+
+        return $u;
+    }
+
+    /**
+     * Aturan urutan batal (satu sumber untuk cancelRefusal() dan kolom BisaBatal daftar PO): di atas plafon user, level 2
+     * yang sudah terisi hanya boleh dibatalkan direktur - batal dari level tertinggi.
+     */
+    private static function batalDitolak(?string $kodeJab, float $plafon, float $nnet, bool $level2): bool
+    {
+        return $nnet > $plafon && $level2 && $kodeJab != 'DIR';
+    }
+
+    /**
+     * Isi kolom BisaBatal (1/0) tiap baris daftar PO (POController::daftarPO) untuk $username: 0 = batal otorisasi pasti
+     * ditolak cancelRefusal(), tombolnya disembunyikan. Baris harus membawa IsOtorisasi2 dan NilaiOto (SUM NNetRp).
+     * User tanpa jabatan/plafon: 1 (sama dengan cancelRefusal() yang tidak menolak mereka).
+     *
+     * @param  array<int, object>  $rows
+     */
+    public function tandaiBisaBatal(array $rows, string $username): void
+    {
+        $u = $rows ? $this->plafonUser($username) : null;
+        foreach ($rows as $r) {
+            $r->BisaBatal = $u && self::batalDitolak($u->KodeJab, (float) $u->PlafonOtoPO, (float) ($r->NilaiOto ?? 0), (int) $r->IsOtorisasi2 === 1) ? 0 : 1;
+        }
     }
 
     public function cancelBlocker(string $nobukti): ?string
@@ -250,9 +278,51 @@ class PurchaseOrderOtorisasi implements BatalOtorisasiHandler, BatalPreviewHandl
     }
 
     /**
-     * Sama dengan POController::updateBatalOtorisasi (yang kini memanggil ini): nilai PO di atas plafon $username - hanya
-     * otorisasi yang dihapus (level 1 saja kalau level pertama user level 1, selain itu keduanya); dalam plafon -
-     * otorisasi dihapus dan PO ikut dibatalkan (isbatal = 1). Nilai PO memakai NNetRp, sama dengan aturan otorisasinya.
+     * Rencana batal otorisasi untuk $u (hasil infoPlafon). Sama dengan sisi otorisasi, level ditentukan jabatan (bukan flag
+     * IsOtorisasiN di dbflmenu): DIR = level 2, selain itu level 1.
+     *  - 'void'   : nilai PO dalam plafon - kedua level dihapus dan PO ikut dibatalkan (isbatal = 1).
+     *  - 'level2' : di atas plafon, level 2 terisi - hanya level 2 (direktur) yang dihapus, level 1 tetap.
+     *  - 'level1' : di atas plafon, level 2 belum terisi - hanya level 1 yang dihapus.
+     *  - 'refuse' : di atas plafon, level 2 terisi tetapi user bukan direktur - level 2 harus dibatalkan dulu (dari level tertinggi).
+     *
+     * @return array{mode: string, message?: string}
+     */
+    private function rencanaBatal(string $nobukti, object $u): array
+    {
+        if ((float) $u->nnet <= (float) $u->PlafonOtoPO) {
+            return ['mode' => 'void'];
+        }
+
+        $st = $this->statusOtorisasi($nobukti);
+        if (! $st) {
+            return ['mode' => 'refuse', 'message' => 'PO '.$nobukti.' tidak ditemukan.'];
+        }
+        if ((int) $st->o2 === 1) {
+            return self::batalDitolak($u->KodeJab, (float) $u->PlafonOtoPO, (float) $u->nnet, true)
+                ? ['mode' => 'refuse', 'message' => 'PO '.$nobukti.' sudah diotorisasi level 2 (direktur). Otorisasi level 2 harus dibatalkan terlebih dahulu oleh direktur.']
+                : ['mode' => 'level2'];
+        }
+
+        return ['mode' => 'level1'];
+    }
+
+    /** Alasan batal otorisasi ditolak untuk user ini (urutan level), atau null kalau boleh. Dipakai halaman sebelum cancelApproval(). */
+    public function cancelRefusal(string $nobukti, string $username): ?string
+    {
+        $u = $this->infoPlafon($nobukti, $username);
+        if (! $u) {
+            return null;
+        }
+        $plan = $this->rencanaBatal($nobukti, $u);
+
+        return $plan['mode'] === 'refuse' ? $plan['message'] : null;
+    }
+
+    /**
+     * Sama dengan POController::updateBatalOtorisasi (yang kini memanggil ini): dalam plafon $username - otorisasi dihapus
+     * dan PO ikut dibatalkan (isbatal = 1); di atas plafon - hanya otorisasi yang dihapus, dari level tertinggi yang terisi
+     * (level 2 oleh direktur dulu, baru level 1). Nilai PO memakai NNetRp, sama dengan aturan otorisasinya.
+     * Mengembalikan 0 kalau tidak ada yang diubah (user belum diatur, atau ditolak - lihat cancelRefusal()).
      */
     public function cancelApproval(string $nobukti, string $username, string $alasan): int
     {
@@ -260,27 +330,35 @@ class PurchaseOrderOtorisasi implements BatalOtorisasiHandler, BatalPreviewHandl
         if (! $u) {
             return 0;
         }
+        $plan = $this->rencanaBatal($nobukti, $u);
+        if ($plan['mode'] === 'refuse') {
+            return 0;
+        }
 
         $db = DB::connection('SML');
         $log = fn (string $aktivitas) => app('App\Http\Controllers\GlobalController')->LoggingData($aktivitas, 'PO', $nobukti, $alasan, 0, 'DBPO');
         $clear1 = "update dbpo set isOtorisasi1 = 0, maxol = -1, OtoUser1 = '', TglOto1 = NULL";
-        $clear2 = "update dbpo set isOtorisasi2 = 0, maxol = -1, OtoUser2 = '', TglOto2 = NULL";
+        $where = ' where nobukti = cast(:nobukti as varchar(50))';
 
-        if ((float) $u->nnet > (float) $u->PlafonOtoPO) {
-            if ((int) $u->leveloto === 1) {
-                $res = $db->update($clear1.' where nobukti = cast(:nobukti as varchar(50))', ['nobukti' => $nobukti]);
-                $log('btloto');
-            } else {
-                $res = $db->update($clear1.' where nobukti = cast(:nobukti as varchar(50))', ['nobukti' => $nobukti]);
-                $res = $db->update($clear2.' where nobukti = cast(:nobukti as varchar(50))', ['nobukti' => $nobukti]);
-                $log('btloto');
+        if ($plan['mode'] === 'level2') {
+            // maxol tetap kalau level 1 masih terisi (sama dengan keadaan setelah dept head saja yang otorisasi).
+            $res = $db->update("update dbpo set isOtorisasi2 = 0, maxol = case when isnull(IsOtorisasi1, 0) = 1 then maxol else -1 end, OtoUser2 = '', TglOto2 = NULL".$where.' and isnull(IsOtorisasi2, 0) = 1', ['nobukti' => $nobukti]);
+            if ($res > 0) {
                 $log('btloto2');
             }
 
             return $res;
         }
 
-        $batal = ', isbatal = 1, Userbatal = :username, tglbatal = getDate() where nobukti = cast(:nobukti as varchar(50))';
+        if ($plan['mode'] === 'level1') {
+            $res = $db->update($clear1.$where, ['nobukti' => $nobukti]);
+            $log('btloto');
+
+            return $res;
+        }
+
+        $clear2 = "update dbpo set isOtorisasi2 = 0, maxol = -1, OtoUser2 = '', TglOto2 = NULL";
+        $batal = ', isbatal = 1, Userbatal = :username, tglbatal = getDate()'.$where;
         $res = $db->update($clear1.$batal, ['username' => $username, 'nobukti' => $nobukti]);
         $res = $db->update($clear2.$batal, ['username' => $username, 'nobukti' => $nobukti]);
         $log('btloto');
@@ -298,10 +376,14 @@ class PurchaseOrderOtorisasi implements BatalOtorisasiHandler, BatalPreviewHandl
 
         $nilai = 'Rp '.number_format((float) $u->nnet, 2, ',', '.');
         $plafon = 'Rp '.number_format((float) $u->PlafonOtoPO, 2, ',', '.');
+        $plan = $this->rencanaBatal($nobukti, $u);
 
-        return (float) $u->nnet > (float) $u->PlafonOtoPO
-            ? 'Nilai PO '.$nilai.' di atas plafon Anda ('.$plafon.'): hanya otorisasinya yang dihapus, PO tetap bisa diedit dan diotorisasi ulang.'
-            : 'Nilai PO '.$nilai.' dalam plafon Anda ('.$plafon.'): otorisasi dihapus DAN PO ikut dibatalkan (ditandai batal).';
+        return match ($plan['mode']) {
+            'void' => 'Nilai PO '.$nilai.' dalam plafon Anda ('.$plafon.'): otorisasi dihapus DAN PO ikut dibatalkan (ditandai batal).',
+            'level2' => 'Nilai PO '.$nilai.' di atas plafon Anda ('.$plafon.'): hanya otorisasi level 2 (direktur) yang dihapus. Otorisasi level 1 tetap, PO menunggu otorisasi direktur lagi.',
+            'level1' => 'Nilai PO '.$nilai.' di atas plafon Anda ('.$plafon.'): hanya otorisasi level 1 yang dihapus, PO tetap bisa diedit dan diotorisasi ulang.',
+            default => $plan['message'],
+        };
     }
 
     /**
