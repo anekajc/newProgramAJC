@@ -212,11 +212,11 @@
         if (lastRows.length) { applyFilters(); } else { renderRows([], currentGroupby); }
       },
       views: {
-        label: 'Tampilan',
-        options: [
-          { value: '1', label: 'Rp',    desc: 'Detail rupiah' },
-          { value: '2', label: 'Valas', desc: 'Rekap valas' }
-        ],
+        // label: 'Tampilan',
+        // options: [
+        //   { value: '1', label: 'Rp',    desc: 'Detail rupiah' },
+        //   { value: '2', label: 'Valas', desc: 'Rekap valas' }
+        // ],
         get: function () { return globalReportMode; },
         set: function (v) {
           setReportMode(String(v));

@@ -60,7 +60,7 @@ and year(D.tanggal)>2022
         	A.IsOtorisasi1, A.OtoUser1, A.TglOto1,
 
                 case when b.NOSAT=1 then c.SAT1 when b.NOSAT=2 then C.SAT2 end Satuan,
-                case when b.NOSAT=1 then B.QNT when b.NOSAT=2 then b.QNT2 end Qntx , b.NOPRPB NooutBRg
+                case when b.NOSAT=1 then B.QNT when b.NOSAT=2 then b.QNT2 end Qntx , isnull(b.NOPRPB, '') NooutBRg
                 ,OS.QntOS
 
         From dbPenyerahanBhn A
@@ -217,7 +217,7 @@ where iduser = :username and TRANS = 'PBG'
 
 
                 case when b.NOSAT=1 then c.SAT1 when b.NOSAT=2 then C.SAT2 end Satuan,
-                case when b.NOSAT=1 then B.QNT when b.NOSAT=2 then b.QNT2 end Qntx , b.NOPRPB NooutBRg
+                case when b.NOSAT=1 then B.QNT when b.NOSAT=2 then b.QNT2 end Qntx , isnull(b.NOPRPB, '') NooutBRg
                 ,os.QntOS,b.NOPRPB,b.URUTPRPB
 
         From dbPenyerahanBhn A

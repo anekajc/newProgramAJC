@@ -4175,88 +4175,6 @@ let tipeformitem = ''
     );
   });
 
-  /* BACKUP - penyimpan & pengurut kolom milik modal "Table Setting" lama.
-     Digantikan window.doSimpanHeader + fallback bawaan report-table.js.
-  function saveHeaderTable () {
-    let href = window.location.pathname.split('/').filter(Boolean)[1];
-    let _token = $("#_token").val();
-    // console.log()
-
-    console.log(JSON.stringify(xisshown))
-    console.log(JSON.stringify(xheadertableheader))
-    console.log(JSON.stringify(xheadertablevalue))
-    console.log(JSON.stringify(xisnumeric))
-    console.log(href)
-    $.ajax({
-      url: "{!! url('saveheadertable') !!}",
-      type: "post",
-      async: false,
-      data: {
-        _token : _token,
-        header : JSON.stringify(xheadertableheader) ,
-         isnumber : JSON.stringify(xisnumeric) ,
-         tipe : '',
-           value : JSON.stringify(xheadertablevalue) ,
-            isshown : JSON.stringify(xisshown) ,
-
-          href : href,
-          urut: urutHeaderTable
-      },
-      success: function(res) {
-        loadAll()
-          $("#formHeaderTable").modal('toggle')
-
-      }})
-
-
-  }
-  function buttonChangeOrder (type = 0, index =0) {
-    console.log("buttonChangeOrder")
-    console.log(type , index)
-
-    // let xisshown = []
-    // let xheadertableheader = []
-    // let xheadertablevalue = []
-    // let xisnumeric = []
-    if (type == 0) {
-      //naikkin posisi -1
-      let tempisshown =  xisshown[index]
-      let tempheadertableheader =  xheadertableheader[index]
-      let tempheadertablevalue =  xheadertablevalue[index]
-      let tempisnumeric =  xisnumeric[index]
-
-      xisshown[index] = xisshown[index - 1]
-      xheadertableheader[index] = xheadertableheader[index - 1]
-      xheadertablevalue[index] = xheadertablevalue[index - 1]
-      xisnumeric[index] = xisnumeric[index - 1]
-
-      xisshown[index - 1] = tempisshown
-      xheadertableheader[index - 1] = tempheadertableheader
-      xheadertablevalue[index - 1] = tempheadertablevalue
-      xisnumeric[index - 1] = tempisnumeric
-      refreshHeaderTable()
-    } else {
-      // nurunin posisi +1
-      let tempisshown =  xisshown[index]
-      let tempheadertableheader =  xheadertableheader[index]
-      let tempheadertablevalue =  xheadertablevalue[index]
-      let tempisnumeric =  xisnumeric[index]
-
-      xisshown[index] = xisshown[index + 1]
-      xheadertableheader[index] = xheadertableheader[index + 1]
-      xheadertablevalue[index] = xheadertablevalue[index + 1]
-      xisnumeric[index] = xisnumeric[index + 1]
-
-      xisshown[index + 1] = tempisshown
-      xheadertableheader[index + 1] = tempheadertableheader
-      xheadertablevalue[index + 1] = tempheadertablevalue
-      xisnumeric[index + 1] = tempisnumeric
-      refreshHeaderTable()
-
-    }
-  }
-  END BACKUP */
-
   function onchangecheckboxtambahso (i) {
     console.log("onchangecheckboxtambahso" , i)
     if (document.getElementById(`add_checkboxAll${i}`).checked) {
@@ -9005,8 +8923,15 @@ if (baris2) {
           tombolAksiPO += `
           <button class="btn btn-info btn-sm" type="button" data-toggle="tooltip" title="Otorisasi Level 2" onclick="${p}buttonOtorisasi('${item.NoBukti}' , ${item.IsOtorisasi1})"><i class="bi bi-key"></i></button>`
         }
+        // Batal Otorisasi disembunyikan kalau server pasti menolak (BisaBatal = 0: level 2 terisi, PO di atas
+        // plafon user, user bukan direktur). User tanpa hak Batal tetap melihatnya - tombol itu membuka
+        // Minta Batal Otorisasi (push ke approver), yang tidak tergantung jabatan user sendiri.
+        let punyaHakBatal = Number($('#' + p + 'akses_isbatal').val())
+        if (!punyaHakBatal || Number(item.BisaBatal) !== 0) {
+          tombolAksiPO += `
+          <button class="btn btn-danger btn-sm" type="button" data-toggle="tooltip" title="Batal Otorisasi" onclick="${p}buttonBatalOtorisasi('${item.NoBukti}')"><i class="bi bi-key"></i></button>`
+        }
         tombolAksiPO += `
-          <button class="btn btn-danger btn-sm" type="button" data-toggle="tooltip" title="Batal Otorisasi" onclick="${p}buttonBatalOtorisasi('${item.NoBukti}')"><i class="bi bi-key"></i></button>
           <button class="btn btn-primary btn-sm" type="button" data-toggle="tooltip" title="Print" onclick="${p ? 'submitPrintcopy' : 'openPrintModal'}('${item.NoBukti}')"><i class="bi bi-printer"></i></button>`
       } else {
         tombolAksiPO += `
@@ -9464,227 +9389,6 @@ $(function () {
     poTimerResize = setTimeout(poAturTinggiTabel, 150)
   })
 })
-
-/* BACKUP - isi modal "Table Setting" lama. refreshHeaderTable() memang terdefinisi
-   dua kali (identik) di file aslinya, dan onclickcheckboxheadertable() yang dipanggil
-   checkbox "Tampil" tidak pernah ada sehingga fitur sembunyikan kolom lewat modal ini
-   selalu melempar ReferenceError. Semuanya digantikan roda gigi + bar #rtBar1/#rtBar2.
-
-function refreshHeaderTable () {
-  // let href = window.location.pathname.split('/').filter(Boolean)[1];
-  // console.log(href)
-  // let _token = $("#_token").val();
-  //
-  // $.ajax({
-  //   url: "{!! url('getheadertable') !!}",
-  //   type: "post",
-  //   async: false,
-  //   data: {
-  //     _token : _token,
-  //     href
-  //   },
-  //   success: function(res) {
-  //       console.log('======xxxxx==========')
-  //     console.log(res)
-  //     console.log(JSON.parse(res.isshown))
-  //     console.log(JSON.parse(res.headertableheader))
-  //     console.log(JSON.parse(res.headertablevalue))
-  //     console.log(JSON.parse(res.isnumeric))
-  //     xisshown = JSON.parse(res.isshown)
-  //     xheadertableheader = JSON.parse(res.headertableheader)
-  //     xheadertablevalue = JSON.parse(res.headertablevalue)
-  //     xisnumeric = JSON.parse(res.isnumeric)
-      let rowTable = ''
-      console.log('len' , xheadertableheader.length)
-      xheadertableheader.forEach((item, i) => {
-        console.log(i)
-        rowTable +=  `<tr>`
-        rowTable += `<td class="text-center">`
-        if (i != 0) {
-          console.log("button down")
-          rowTable +=  `<button class="btn btn-primary btn-sm" title="" onclick="buttonChangeOrder(0 , ${i})"><i class="bi bi-arrow-up"></i></button>`
-        } else {
-            rowTable +=  `<button class="btn btn-secondary btn-sm" title="" onclick=""><i class="bi bi-arrow-up" disabled></i></button>`
-        }
-        if (i != xheadertableheader.length - 1 ) {
-
-            console.log("button up")
-            rowTable += `<button class="btn btn-primary btn-sm" title="" onclick="buttonChangeOrder(1 , ${i})"><i class="bi bi-arrow-down"></i></button>`
-        } else {
-            rowTable += `<button class="btn btn-secondary btn-sm" title="" onclick=""><i class="bi bi-arrow-down" disabled></i></button>`
-        }
-
-        rowTable += `</td>`
-          rowTable+= `  <td>${item}</td>
-            <td class="text-center"><input class="" type="checkbox" value="" onchange='onclickcheckboxheadertable(${i})' id="headertable_checkbox${i}"></td>
-
-
-
-
-
-        `
-        rowTable += `</tr>`
-      });
-
-
-
-      document.getElementById("tabel_data_headertable").innerHTML = rowTable
-      console.log(xisshown)
-      xheadertableheader.forEach((item, i) => {
-        console.log(xisshown[i])
-        console.log(Number(xisshown[i]))
-        if (Number(xisshown[i])) {
-
-          document.getElementById(`headertable_checkbox${i}`).checked = true
-        }
-
-      });
-      // $("#formHeaderTable").modal('toggle')
-
-
-
-  //   }
-  // })
-
-}
-
-function refreshHeaderTable () {
-  // let href = window.location.pathname.split('/').filter(Boolean)[1];
-  // console.log(href)
-  // let _token = $("#_token").val();
-  //
-  // $.ajax({
-  //   url: "{!! url('getheadertable') !!}",
-  //   type: "post",
-  //   async: false,
-  //   data: {
-  //     _token : _token,
-  //     href
-  //   },
-  //   success: function(res) {
-  //       console.log('======xxxxx==========')
-  //     console.log(res)
-  //     console.log(JSON.parse(res.isshown))
-  //     console.log(JSON.parse(res.headertableheader))
-  //     console.log(JSON.parse(res.headertablevalue))
-  //     console.log(JSON.parse(res.isnumeric))
-  //     xisshown = JSON.parse(res.isshown)
-  //     xheadertableheader = JSON.parse(res.headertableheader)
-  //     xheadertablevalue = JSON.parse(res.headertablevalue)
-  //     xisnumeric = JSON.parse(res.isnumeric)
-      let rowTable = ''
-      console.log('len' , xheadertableheader.length)
-      xheadertableheader.forEach((item, i) => {
-        console.log(i)
-        rowTable +=  `<tr>`
-        rowTable += `<td class="text-center">`
-        if (i != 0) {
-          console.log("button down")
-          rowTable +=  `<button class="btn btn-primary btn-sm" title="" onclick="buttonChangeOrder(0 , ${i})"><i class="bi bi-arrow-up"></i></button>`
-        } else {
-            rowTable +=  `<button class="btn btn-secondary btn-sm" title="" onclick=""><i class="bi bi-arrow-up" disabled></i></button>`
-        }
-        if (i != xheadertableheader.length - 1 ) {
-
-            console.log("button up")
-            rowTable += `<button class="btn btn-primary btn-sm" title="" onclick="buttonChangeOrder(1 , ${i})"><i class="bi bi-arrow-down"></i></button>`
-        } else {
-            rowTable += `<button class="btn btn-secondary btn-sm" title="" onclick=""><i class="bi bi-arrow-down" disabled></i></button>`
-        }
-
-        rowTable += `</td>`
-          rowTable+= `  <td>${item}</td>
-            <td class="text-center"><input class="" type="checkbox" value="" onchange='onclickcheckboxheadertable(${i})' id="headertable_checkbox${i}"></td>
-
-
-
-
-
-        `
-        rowTable += `</tr>`
-      });
-
-
-
-      document.getElementById("tabel_data_headertable").innerHTML = rowTable
-      console.log(xisshown)
-      xheadertableheader.forEach((item, i) => {
-        console.log(xisshown[i])
-        console.log(Number(xisshown[i]))
-        if (Number(xisshown[i])) {
-
-          document.getElementById(`headertable_checkbox${i}`).checked = true
-        }
-
-      });
-      // $("#formHeaderTable").modal('toggle')
-
-
-
-  //   }
-  // })
-
-}
-
-function buttonHeaderTable (urut = 1) {
-  urutHeaderTable = urut
-  console.log(urut)
-    let href = window.location.pathname.split('/').filter(Boolean)[1];
-    console.log(href)
-    let _token = $("#_token").val();
-
-    $.ajax({
-      url: "{!! url('getheadertable') !!}",
-      type: "post",
-      async: false,
-      data: {
-        _token : _token,
-        href
-      },
-      success: function(res) {
-          console.log('======xxxxx==========')
-        console.log(res)
-
-        // if (res.isparsed == 0) {
-        //   xisshown = JSON.parse(res.isshown)
-        //   xheadertableheader = JSON.parse(res.headertableheader)
-        //   xheadertablevalue = JSON.parse(res.headertablevalue)
-        //   xisnumeric = JSON.parse(res.isnumeric)
-        //
-        //
-        // } else {
-        if (urutHeaderTable == 1) {
-          xisshown = res.isshown
-         xheadertableheader = res.headertableheader
-         xheadertablevalue = res.headertablevalue
-         xisnumeric = res.isnumeric
-
-        } else {
-          xisshown = res.isshown2
-          xheadertableheader = res.headertableheader2
-          xheadertablevalue = res.headertablevalue2
-          xisnumeric = res.isnumeric2
-
-        }
-
-
-        // }
-        // console.log(JSON.parse(res.isshown))
-        // console.log(JSON.parse(res.headertableheader))
-        // console.log(JSON.parse(res.headertablevalue))
-        // console.log(JSON.parse(res.isnumeric))
-
-        refreshHeaderTable()
-        $("#formHeaderTable").modal('toggle')
-
-      }
-    })
-
-
-
-}
-END BACKUP */
-
 
 function buttonAddAddPickBarangAll (kodebrg) {
 
@@ -12912,21 +12616,6 @@ function generateInputNumber (id , style, classes, onchange) {
         return temp1
       }
 
-// function formatAngka (angkaString) {
-//   // console.log('formatAngka' , angkaString);
-//   let tempAngka = angkaString.split('.')
-//   let temp1 = ''
-//   for (let i = 0; i < tempAngka[0].length; i++) {
-//     if (i != 0 && i % 3 == 0) {
-//       temp1 = ',' + temp1
-//     }
-//     temp1 = tempAngka[0][tempAngka[0].length - i -1] + temp1
-//     // console.log(i, temp1)
-//   }
-//   temp1 += '.' + tempAngka[1]
-//   return temp1
-// };
-
 function reverseCalculateDiscPercent() {
   let harga = formatAngkaVal($('#input_add_add_harga').val()) || 0;
   let discRp = formatAngkaVal(document.getElementById('input_add_add_discrp').value) || 0;
@@ -13098,67 +12787,6 @@ function LockFreeOfCharge(){
 </script>
 {{-- script buat hover po belum otorisasi dan sudah otorisasi --}}
   <script>
-    /* setActiveTab() (mengecat warna tab lewat inline style) DIMATIKAN - dibiarkan sebagai
-       arsip di bawah, jangan dihidupkan lagi. Inline style selalu menang melawan stylesheet,
-       jadi selama ini aturan .custom-tabs (warna tab aktif/tidak aktif) tidak pernah benar-benar
-       berlaku. Skrip ini juga hanya mengenal dua tab (Home/Profile) - begitu tab ketiga
-       (Outstanding SO) ditambahkan, warnanya tidak pernah dibersihkan saat pindah tab sehingga
-       dua tab bisa tampil biru sekaligus. Sekarang warna tab aktif/tidak aktif sepenuhnya
-       diserahkan ke class `active` yang sudah dikelola Bootstrap Tab (bs.tab) + CSS .custom-tabs.
-
-    const tabHome = document.getElementById('nav-home-tab');
-    const tabProfile = document.getElementById('nav-profile-tab');
-    // const tabProfile1 = document.getElementById('nav-profile1-tab');
-
-    function setActiveTab(homeActive) {
-      if (homeActive == 0) {
-        tabHome.style.backgroundColor = '#007bff';
-        tabHome.style.color = '#fff';
-        tabProfile.style.backgroundColor = '#f8f9fa';
-        tabProfile.style.color = '#007bff';
-
-        // tabProfile1.style.backgroundColor = '#f8f9fa';
-        // tabProfile1.style.color = '#007bff';
-
-      } else if (homeActive == 1){
-        tabHome.style.backgroundColor = '#f8f9fa';
-        tabHome.style.color = '#007bff';
-
-        tabProfile.style.backgroundColor = '#007bff';
-        tabProfile.style.color = '#fff';
-
-        // tabProfile1.style.backgroundColor = '#f8f9fa';
-        // tabProfile1.style.color = '#007bff';
-      }
-      else if (homeActive == 2){
-        tabProfile.style.backgroundColor = '#f8f9fa';
-        tabProfile.style.color = '#007bff';
-
-        tabHome.style.backgroundColor = '#f8f9fa';
-        tabHome.style.color = '#007bff';
-
-        // tabProfile1.style.backgroundColor = '#007bff';
-        // tabProfile1.style.color = '#fff';
-      }
-    }
-
-    // Default warna tab - Purchase Order aktif duluan saat halaman dibuka
-    setActiveTab(1);
-
-    // buat ganti tab
-    tabHome.addEventListener('click', function () {
-      setActiveTab(0);
-    });
-
-    tabProfile.addEventListener('click', function () {
-      setActiveTab(1);
-    });
-
-    // tabProfile1.addEventListener('click', function () {
-    //   setActiveTab(2);
-    // });
-    */
-
 
     function performSearchSupplier () {
       const searchValue = document.getElementById('input_add_kodesupplier').value.trim();

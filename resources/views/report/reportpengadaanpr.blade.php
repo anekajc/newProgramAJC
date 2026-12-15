@@ -198,7 +198,7 @@
   const VIEW_OPTIONS_PR = [
     { value: 'N', label: 'No Bukti', desc: 'Dikelompokkan per No Bukti' },
     { value: 'B', label: 'Barang',   desc: 'Dikelompokkan per Kode Barang' },
-    { value: 'S', label: 'Customer', desc: 'Dikelompokkan per Customer' }
+    // { value: 'S', label: 'Customer', desc: 'Dikelompokkan per Customer' }
   ];
   const VIEW_OPTIONS_OUT = [
     { value: 'N', label: 'No Bukti', desc: 'Dikelompokkan per No Bukti' },
