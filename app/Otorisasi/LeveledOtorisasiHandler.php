@@ -13,8 +13,11 @@ namespace App\Otorisasi;
  */
 interface LeveledOtorisasiHandler
 {
-    /** Level otorisasi (1..5) yang menerima dan memproses permintaan untuk dokumen ini. */
-    public function approverLevel(string $nobukti): int;
+    /**
+     * Level otorisasi (1..5) yang menerima dan memproses permintaan untuk dokumen ini. $batal = permintaan batal otorisasi
+     * (TIPE 'B'): handler boleh mengarahkannya ke level lain (mis. PO yang level 2-nya belum terisi ke level 1).
+     */
+    public function approverLevel(string $nobukti, bool $batal = false): int;
 
     /**
      * Terapkan aturan level/plafon untuk $username, sama dengan otorisasi dari halaman transaksinya.

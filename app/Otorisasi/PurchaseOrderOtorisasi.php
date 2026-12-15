@@ -11,8 +11,10 @@ use Illuminate\Support\Facades\DB;
  * level 2. Yang menyetujui di HP tunduk pada aturan plafon yang sama dengan di halaman.
  *
  * Batal otorisasi PO (BatalOtorisasiHandler): sama dengan tombol batal di halaman - di atas plafon approver hanya
- * otorisasinya yang dihapus, dalam plafon PO-nya ikut dibatalkan (isbatal = 1). Penerima permintaan batal mengikuti
- * aturan nilai yang sama dengan permintaan otorisasi (approverLevel) dengan hak IsBatal.
+ * otorisasinya yang dihapus (dari level tertinggi), dalam plafon PO-nya ikut dibatalkan (isbatal = 1). Direktur hanya
+ * membatalkan level 2, sama dengan sisi otorisasi yang tidak mengizinkan direktur mengisi level 1. Penerima permintaan
+ * batal mengikuti aturan nilai approverLevel dengan hak IsBatal, kecuali PO di atas 200 jt yang level 2-nya belum
+ * terisi: ke approver level 1 (direktur tidak bisa membatalkannya).
  *
  * dbPO dipakai bersama PO Non Stock (pJasa = 1, href 'pononstock'): PurchaseOrderNonStockOtorisasi hanya mengganti
  * $pJasa, dan summary/isApproved/hasApproval dibatasi pJasa itu.
@@ -28,10 +30,22 @@ class PurchaseOrderOtorisasi implements BatalOtorisasiHandler, BatalPreviewHandl
     /**
      * PO sampai 200 jt: permintaan ke approver level 1 (dalam plafon mereka menyetujui level 1 dan 2 sekaligus).
      * PO di atas 200 jt: hanya ke approver level 2. Nilai PO = SUM(NNetRp), sama dengan yang dipakai aturan plafon.
+     * Permintaan batal ($batal) untuk PO di atas 200 jt yang level 2-nya belum terisi: ke level 1 - direktur hanya
+     * membatalkan level 2 (lihat batalDitolak()).
      */
-    public function approverLevel(string $nobukti): int
+    public function approverLevel(string $nobukti, bool $batal = false): int
     {
-        return $this->nilaiPO($nobukti) > self::BATAS_DEPT_HEAD ? 2 : 1;
+        if ($this->nilaiPO($nobukti) <= self::BATAS_DEPT_HEAD) {
+            return 1;
+        }
+        if ($batal) {
+            $st = $this->statusOtorisasi($nobukti);
+            if (! $st || (int) $st->o2 !== 1) {
+                return 1;
+            }
+        }
+
+        return 2;
     }
 
     private function nilaiPO(string $nobukti): float
@@ -237,12 +251,18 @@ class PurchaseOrderOtorisasi implements BatalOtorisasiHandler, BatalPreviewHandl
     }
 
     /**
-     * Aturan urutan batal (satu sumber untuk cancelRefusal() dan kolom BisaBatal daftar PO): di atas plafon user, level 2
-     * yang sudah terisi hanya boleh dibatalkan direktur - batal dari level tertinggi.
+     * Aturan urutan batal (satu sumber untuk cancelRefusal() dan kolom BisaBatal daftar PO):
+     *  - direktur hanya membatalkan level 2: level 2 belum terisi = ditolak, berapa pun nilai PO-nya (sama dengan
+     *    approveWithRules() yang menolak direktur mengisi level 1 sebelum plafon diperiksa);
+     *  - selain direktur, di atas plafon user: level 2 yang sudah terisi harus dibatalkan direktur dulu (dari level tertinggi).
      */
     private static function batalDitolak(?string $kodeJab, float $plafon, float $nnet, bool $level2): bool
     {
-        return $nnet > $plafon && $level2 && $kodeJab != 'DIR';
+        if ($kodeJab == 'DIR') {
+            return ! $level2;
+        }
+
+        return $level2 && $nnet > $plafon;
     }
 
     /**
@@ -289,21 +309,22 @@ class PurchaseOrderOtorisasi implements BatalOtorisasiHandler, BatalPreviewHandl
      */
     private function rencanaBatal(string $nobukti, object $u): array
     {
-        if ((float) $u->nnet <= (float) $u->PlafonOtoPO) {
-            return ['mode' => 'void'];
-        }
-
         $st = $this->statusOtorisasi($nobukti);
         if (! $st) {
             return ['mode' => 'refuse', 'message' => 'PO '.$nobukti.' tidak ditemukan.'];
         }
-        if ((int) $st->o2 === 1) {
-            return self::batalDitolak($u->KodeJab, (float) $u->PlafonOtoPO, (float) $u->nnet, true)
-                ? ['mode' => 'refuse', 'message' => 'PO '.$nobukti.' sudah diotorisasi level 2 (direktur). Otorisasi level 2 harus dibatalkan terlebih dahulu oleh direktur.']
-                : ['mode' => 'level2'];
+        $level2 = (int) $st->o2 === 1;
+
+        if (self::batalDitolak($u->KodeJab, (float) $u->PlafonOtoPO, (float) $u->nnet, $level2)) {
+            return ['mode' => 'refuse', 'message' => $u->KodeJab == 'DIR'
+                ? 'PO '.$nobukti.' belum diotorisasi level 2. Direktur hanya bisa membatalkan otorisasi level 2 - otorisasi level 1 dibatalkan oleh approver level 1.'
+                : 'PO '.$nobukti.' sudah diotorisasi level 2 (direktur). Otorisasi level 2 harus dibatalkan terlebih dahulu oleh direktur.'];
+        }
+        if ((float) $u->nnet <= (float) $u->PlafonOtoPO) {
+            return ['mode' => 'void'];
         }
 
-        return ['mode' => 'level1'];
+        return ['mode' => $level2 ? 'level2' : 'level1'];
     }
 
     /** Alasan batal otorisasi ditolak untuk user ini (urutan level), atau null kalau boleh. Dipakai halaman sebelum cancelApproval(). */
