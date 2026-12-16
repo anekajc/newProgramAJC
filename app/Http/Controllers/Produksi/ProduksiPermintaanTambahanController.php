@@ -118,7 +118,7 @@ class ProduksiPermintaanTambahanController extends Controller
   // Picker Kode Barang -- sama persis dengan ProduksiPemakaianTambahanController::listBarang() (versi
   // lama).
   public function listBarang(Request $req) {
-    $query = DB::connection('SML')->table('DBBARANG')->where('ISAKTIF', 1);
+    $query = DB::connection('SML')->table('DBBARANG')->where('ISAKTIF', 1)->whereIn('KODEGRP', ['BB', 'BP']);
     $search = $req->input('search.value');
     if (!empty($search)) {
       $query->where(function ($q) use ($search) {

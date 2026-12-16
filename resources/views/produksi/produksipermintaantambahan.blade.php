@@ -190,9 +190,9 @@
      ============================================================ --}}
 <div id="page2" class="container-fluid" style="display: none">
 <div id="formPrmGrid">
-  <div class="row align-items-end">
-    <div class="col-md-5">
-      <div class="form-group mb-0">
+  <div id= "formBsGrid" class="row">
+    <div class="col-md-3">
+      <div class="form-group mb-2">
         <label>No. SPK</label>
         <div class="input-group">
           <input type="text" class="form-control" id="input_prm_spk" disabled>
@@ -201,14 +201,18 @@
           </div>
         </div>
       </div>
-    </div>
-    <div class="col-md-5">
       <div class="form-group mb-0">
         <label>Tanggal SPK</label>
         <input type="text" class="form-control" id="input_prm_spk_tanggal" disabled>
       </div>
     </div>
-    <div class="col-md-2 text-right">
+    <div class="col-md-5">
+      <div class="form-group mb-0">
+        <label>Keterangan</label>
+        <textarea class="form-control" style=" height: 120px;"id="input_prm_keterangan" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="col-md-4 text-right">
       <button type="button" class="btn btn-danger btn-lg" style="
               height: 30px;
               padding: 4px 12px;
@@ -226,16 +230,7 @@
 
   <div class="modal-body" id="prmFormBody" style="padding-left:0; padding-right:0;">
 
-    <div id="prmBlokRest" style="display:none;">
-      <div class="prm-section-title" style="margin-bottom:4px;">Keterangan</div>
-      <div class="row">
-        <div class="col-md-8">
-          <div class="form-group mb-0">
-            <textarea class="form-control" id="input_prm_keterangan" rows="2"></textarea>
-          </div>
-        </div>
-      </div>
-
+    <div id="prmBlokRest">
       <div class="prm-section-title">Barang dalam SPK</div>
       <div class="row">
         <div class="col-12" style="overflow:auto;">
@@ -275,7 +270,7 @@
         </div>
         <div class="col-md-2 d-flex align-items-end">
           <div class="form-group w-100">
-            <button type="button" class="btn btn-chip-biru w-100" onclick="prmTambahBaris()">Simpan Barang</button>
+            <button type="button" class="btn btn-chip-biru w-100" onclick="prmTambahBaris()">Simpan</button>
           </div>
         </div>
       </div>
@@ -532,7 +527,7 @@ function renderTabelPRM () {
     let aksi = '<div class="action-buttons-wrap">'
     aksi += `<button title="Detail" class="btn-action-sm btn-action-warning" type="button" onclick='prmBukaDetail(${JSON.stringify(item)})'><i class="bi bi-info"></i></button>`
     if (pending) {
-      aksi += `<button title="Edit" class="btn-action-sm btn-action-primary" type="button" onclick="prmBukaFormEdit('${item.Nobukti}')"><i class="bi bi-pencil"></i></button>`
+      aksi += `<button title="Edit" class="btn-action-sm btn-action-success" type="button" onclick="prmBukaFormEdit('${item.Nobukti}')"><i class="bi bi-pen"></i></button>`
       aksi += `<button title="Hapus" class="btn-action-sm btn-action-danger" type="button" onclick="prmHapus('${item.Nobukti}')"><i class="bi bi-trash"></i></button>`
     }
     aksi += '</div>'
@@ -650,8 +645,7 @@ function prmBukaFormTambah () {
   document.getElementById('input_prm_spk').value = ''
   document.getElementById('input_prm_spk_tanggal').value = ''
   document.getElementById('input_prm_keterangan').value = ''
-  document.getElementById('tabel_data_prmitemada').innerHTML = '<tr><td colspan="4" class="text-center text-muted">Memuat...</td></tr>'
-  $('#prmBlokRest').hide()
+  document.getElementById('tabel_data_prmitemada').innerHTML = '<tr><td colspan="4" class="text-center text-muted">Pilih SPK terlebih dahulu</td></tr>'
   prmKosongkanPilihBarang()
   prmRenderGrid()
 
@@ -669,7 +663,7 @@ function prmBukaFormEdit (nobukti) {
   document.getElementById('input_prm_spk').value = ''
   document.getElementById('input_prm_spk_tanggal').value = ''
   document.getElementById('input_prm_keterangan').value = ''
-  $('#prmBlokRest').hide()
+  document.getElementById('tabel_data_prmitemada').innerHTML = '<tr><td colspan="4" class="text-center text-muted">Pilih SPK terlebih dahulu</td></tr>'
   prmKosongkanPilihBarang()
   prmRenderGrid()
 
@@ -703,7 +697,6 @@ function prmPilihSPK (nobukti, tanggal) {
   document.getElementById('input_prm_spk').value = nobukti
   document.getElementById('input_prm_spk_tanggal').value = tanggal ? String(tanggal).substring(0, 10) : ''
   prmMuatItemAda(nobukti)
-  $('#prmBlokRest').show()
 }
 
 // Kode Barang yang SUDAH ada di SPK ini -- read-only, cuma informasi supaya user lihat dulu sebelum
@@ -859,6 +852,23 @@ function prmTambahBaris () {
   prmKosongkanPilihBarang()
   prmRenderGrid()
 }
+
+// Qty: saat mengetik hanya angka dan titik (maks. 2 desimal) yang diterima; saat keluar kolom
+// nilainya dirapikan ke format 2 desimal (ribuan koma) lewat formatAngkaPRM().
+$(document).on('input', '#input_prm_pilih_qty', function () {
+  let v = this.value.replace(/[^0-9.]/g, '')
+  let titik = v.indexOf('.')
+  if (titik !== -1) {
+    v = v.slice(0, titik + 1) + v.slice(titik + 1).replace(/\./g, '').slice(0, 2)
+  }
+  this.value = v
+})
+
+$(document).on('blur', '#input_prm_pilih_qty', function () {
+  let n = angkaPRM(this.value)
+  if (isNaN(n)) { return }
+  this.value = formatAngkaPRM(n)
+})
 
 function prmHapusBaris (kodebrg) {
   prmItems = prmItems.filter((it) => it.kodebrg !== kodebrg)
