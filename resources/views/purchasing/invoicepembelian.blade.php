@@ -153,11 +153,16 @@
   #tabel td:first-child .btn-primary,  #tabel_pembelian td:first-child .btn-primary  { color: #2563eb; border-color: #cfdcff; background: #e8edff; }
   #tabel td:first-child .btn-danger,   #tabel_pembelian td:first-child .btn-danger   { color: #dc2626; border-color: #f7cfcf; background: #fdeaea; }
   #tabel td:first-child .btn-info,     #tabel_pembelian td:first-child .btn-info     { color: #0891b2; border-color: #a5f3fc; background: #ecfeff; }
-  /* Form Biaya: 3 pasang label-input per baris (Kode Biaya | Keterangan | Nilai, Valas |
-     Ekspedisi | Kurs); kolom tengah lebih lebar. Layar sempit ikut aturan .bs-form (1 kolom). */
+  /* Form Biaya: 6 field dalam 1 baris (Kode Biaya | Keterangan | Nilai | Valas | Ekspedisi |
+     Kurs), label di ATAS input. Lebar kolom disesuaikan isinya supaya cukup 1 baris.
+     Layar sempit ikut aturan .bs-form di newmaster.css (1 kolom). */
+  #modalBiayaLpb #formBsGrid .bs-form.inv-biaya-form .inv-bf { min-width: 0; }
+  #modalBiayaLpb #formBsGrid .bs-form.inv-biaya-form .inv-bf label { display: block; margin-bottom: 4px; }
   @media (min-width: 576px) {
     #modalBiayaLpb #formBsGrid .bs-form.inv-biaya-form {
-      grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1.6fr) auto minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.9fr) minmax(0, .9fr) minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, .8fr);
+      gap: 0 10px;
+      align-items: end;
     }
   }
   /* Tombol Action di modal Buat Invoice & modal Biaya - disamakan dengan tombol tabel di atas */
@@ -1104,31 +1109,42 @@ td input[type="checkbox"] {
         {{-- Form biaya memakai grid .bs-form (#formBsGrid di public/css/newmaster.css),
              sama seperti form master/accounting lain. --}}
         <div id="formBsGrid" class="mb-3">
-          {{-- 2 baris x 3 kolom (seperti susunan awal): Kode Biaya | Keterangan | Nilai,
-               lalu Valas | Ekspedisi | Kurs. --}}
+          {{-- 1 baris x 6 kolom, label di atas input: Kode Biaya | Keterangan | Nilai |
+               Valas | Ekspedisi | Kurs. --}}
           <div class="bs-form inv-biaya-form">
             {{-- Kode Biaya di-browse dari master Daftar Biaya (DBBIAYA) --}}
-            <label for="biayaKodeNama">Kode Biaya</label>
-            <div class="input-group">
-              <input type="hidden" id="biayaKode">
-              <input type="text" class="form-control" id="biayaKodeNama" placeholder="Pilih kode biaya" readonly>
-              <button type="button" class="btn btn-chip-biru btn-sm" onclick="invBukaBrowseKodeBiaya()" title="Cari kode biaya"><i class="bi bi-search"></i></button>
+            <div class="inv-bf">
+              <label for="biayaKodeNama">Kode Biaya</label>
+              <div class="input-group">
+                <input type="hidden" id="biayaKode">
+                <input type="text" class="form-control" id="biayaKodeNama" placeholder="Pilih kode biaya" readonly>
+                <button type="button" class="btn btn-chip-biru btn-sm" onclick="invBukaBrowseKodeBiaya()" title="Cari kode biaya"><i class="bi bi-search"></i></button>
+              </div>
             </div>
-            <label for="biayaKet">Keterangan</label>
-            <input type="text" class="form-control" id="biayaKet" maxlength="200" placeholder="Keterangan biaya">
-            <label for="biayaNilai">Nilai</label>
-            <input type="text" inputmode="decimal" class="form-control text-right inv-angka" id="biayaNilai" placeholder="0.00" autocomplete="off">
-
-            <label for="biayaVls">Valas</label>
-            <select class="form-control" id="biayaVls" onchange="invBiayaUbahValas()"></select>
-            <label for="biayaEkspNama">Ekspedisi</label>
-            <div class="input-group">
-              <input type="hidden" id="biayaEksp">
-              <input type="text" class="form-control" id="biayaEkspNama" placeholder="Pilih ekspedisi" readonly>
-              <button type="button" class="btn btn-chip-biru btn-sm" onclick="invBukaBrowseEksp()" title="Cari ekspedisi"><i class="bi bi-search"></i></button>
+            <div class="inv-bf">
+              <label for="biayaKet">Keterangan</label>
+              <input type="text" class="form-control" id="biayaKet" maxlength="200" placeholder="Keterangan biaya">
             </div>
-            <label for="biayaKurs">Kurs</label>
-            <input type="text" inputmode="decimal" class="form-control text-right inv-angka" id="biayaKurs" placeholder="0.00" autocomplete="off">
+            <div class="inv-bf">
+              <label for="biayaNilai">Nilai</label>
+              <input type="text" inputmode="decimal" class="form-control text-right inv-angka" id="biayaNilai" placeholder="0.00" autocomplete="off">
+            </div>
+            <div class="inv-bf">
+              <label for="biayaVls">Valas</label>
+              <select class="form-control" id="biayaVls" onchange="invBiayaUbahValas()"></select>
+            </div>
+            <div class="inv-bf">
+              <label for="biayaEkspNama">Ekspedisi</label>
+              <div class="input-group">
+                <input type="hidden" id="biayaEksp">
+                <input type="text" class="form-control" id="biayaEkspNama" placeholder="Pilih ekspedisi" readonly>
+                <button type="button" class="btn btn-chip-biru btn-sm" onclick="invBukaBrowseEksp()" title="Cari ekspedisi"><i class="bi bi-search"></i></button>
+              </div>
+            </div>
+            <div class="inv-bf">
+              <label for="biayaKurs">Kurs</label>
+              <input type="text" inputmode="decimal" class="form-control text-right inv-angka" id="biayaKurs" placeholder="0.00" autocomplete="off">
+            </div>
           </div>
         </div>
         <div class="text-right mb-3">
