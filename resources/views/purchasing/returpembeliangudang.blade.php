@@ -631,13 +631,22 @@ td input[type="checkbox"] {
           --}}
           <input type="hidden" id="input_detail_noout" value="" />
 
-          <!-- Row 1 - susunan sama dengan modal Add -->
+          {{-- No RPB tidak ditampilkan: di tab Outstanding retur belum dibuat.
+          <div class="col-2">
+            <label>No RPB</label>
+          </div>
+          <div class="col-3">
+            <input type="text" class="form-control" id="input_detail_norpb" placeholder="No RPB" value="-" disabled>
+          </div>
+          --}}
+
+          <!-- Row 1 - Nama Supp & Gudang tetap di kolom kanan seperti modal Add -->
           <div class="row">
             <div class="col-2">
-              <label>No RPB</label>
+              <label>Tanggal</label>
             </div>
             <div class="col-3">
-              <input type="text" class="form-control" id="input_detail_norpb" placeholder="No RPB" value="-" disabled>
+              <input type="date" class="form-control" id="input_detail_tanggal" value="{!! date('Y-m-d') !!}" disabled>
             </div>
 
             <div class="col-2">
@@ -650,14 +659,7 @@ td input[type="checkbox"] {
 
           <!-- Row 2 -->
           <div class="row mt-2">
-            <div class="col-2">
-              <label>Tanggal</label>
-            </div>
-            <div class="col-3">
-              <input type="date" class="form-control" id="input_detail_tanggal" value="{!! date('Y-m-d') !!}" disabled>
-            </div>
-
-            <div class="col-2">
+            <div class="col-2 offset-5">
               <label>Gudang</label>
             </div>
             <div class="col-3">
