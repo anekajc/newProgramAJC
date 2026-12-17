@@ -500,27 +500,31 @@ td input[type="checkbox"] {
         <div class="container-fluid">
           <input type="hidden" name="noUrut" id="input_add_noUrut" value="" />
 
+          {{-- No Bukti Out tidak dipakai lagi (satu retur bisa berisi beberapa No PRB).
+               Input tetap ada tapi tersembunyi karena masih diisi JS.
+          <div class="col-2">
+            <label>No Bukti Out</label>
+          </div>
+          <div class="col-2">
+            <input type="text" class="form-control" id="input_add_noout" placeholder="No Out" disabled>
+          </div>
+          --}}
+          <input type="hidden" id="input_add_noout" value="" />
+
           <!-- Row 1 -->
           <div class="row">
             <div class="col-2">
-              <label>No Bukti Out</label>
-            </div>
-            <div class="col-2">
-              <input type="text" class="form-control" id="input_add_noout" placeholder="No Out" disabled>
-            </div>
-
-            <div class="col-2">
               <label>No RPB</label>
             </div>
-            <div class="col-2">
-              <input type="text" class="form-control" id="input_add_norpb" placeholder="No PBG" disabled>
+            <div class="col-3">
+              <input type="text" class="form-control" id="input_add_norpb" placeholder="No RPB" disabled>
             </div>
 
-            <div class="col-1">
-              <label>Gudang</label>
+            <div class="col-2">
+              <label>Nama Supp</label>
             </div>
             <div class="col-3">
-              <input type="text" class="form-control" id="input_add_gdg" placeholder="Gdg Asal" required disabled>
+              <input type="text" class="form-control" id="input_add_namacust" placeholder="cust supp" disabled>
             </div>
           </div>
 
@@ -529,15 +533,15 @@ td input[type="checkbox"] {
             <div class="col-2">
               <label>Tanggal</label>
             </div>
-            <div class="col-2">
+            <div class="col-3">
               <input type="date" class="form-control" id="input_add_tanggal" value="{!! date('Y-m-d') !!}">
             </div>
 
             <div class="col-2">
-              <label>Nama Supp</label>
+              <label>Gudang</label>
             </div>
-            <div class="col-2">
-              <input type="text" class="form-control" id="input_add_namacust" placeholder="cust supp" disabled>
+            <div class="col-3">
+              <input type="text" class="form-control" id="input_add_gdg" placeholder="Gdg Asal" required disabled>
             </div>
           </div>
         </div>
@@ -552,10 +556,11 @@ td input[type="checkbox"] {
                   <tr>
                     <th style="" scope="col">Terima</th>
                     <th scope="col">No PRB</th>
+                    <th scope="col">No LPB</th>
                     <th scope="col">Kode Brg</th>
                     <th scope="col">Nama Brg</th>
-                    <th scope="col">Qty</th>
                     <th scope="col">Qty OS</th>
+                    <th scope="col">Qty</th>
                     <th scope="col">Satuan</th>
                     <th scope="col">Qty Kirim</th>
                   </tr>
@@ -564,7 +569,7 @@ td input[type="checkbox"] {
 
                 <tbody id="addTableData" class="text-right" >
                   <tr >
-                      <td class="text-center" colspan="8">Belum ada data</td>
+                      <td class="text-center" colspan="9">Belum ada data</td>
                 </tr>
 
                 </tbody>
@@ -615,37 +620,48 @@ td input[type="checkbox"] {
       <div id="formBsGrid">
       <div class="modal-body">
         <div class="container-fluid">
-          <!-- Row 1 -->
+          {{-- No Out tidak dipakai lagi (satu baris outstanding bisa berisi beberapa No PRB).
+               Input tetap ada tapi tersembunyi karena masih diisi JS.
+          <div class="col-2">
+            <label>No Out</label>
+          </div>
+          <div class="col-2">
+            <input type="text" class="form-control" id="input_detail_noout" placeholder="No PBG" disabled>
+          </div>
+          --}}
+          <input type="hidden" id="input_detail_noout" value="" />
+
+          <!-- Row 1 - susunan sama dengan modal Add -->
           <div class="row">
             <div class="col-2">
-              <label>Gudang</label>
+              <label>No RPB</label>
             </div>
-            <div class="col-2">
-              <input type="text" class="form-control" id="input_detail_gdg" placeholder="Gdg Asal" required disabled>
+            <div class="col-3">
+              <input type="text" class="form-control" id="input_detail_norpb" placeholder="No RPB" value="-" disabled>
             </div>
 
             <div class="col-2">
-              <label>No Out</label>
+              <label>Nama Supp</label>
             </div>
-            <div class="col-2">
-              <input type="text" class="form-control" id="input_detail_noout" placeholder="No PBG" disabled>
+            <div class="col-3">
+              <input type="text" class="form-control" id="input_detail_namacust" placeholder="Nama Supp" disabled>
             </div>
           </div>
 
           <!-- Row 2 -->
           <div class="row mt-2">
             <div class="col-2">
-              <label>Nama Supp</label>
+              <label>Tanggal</label>
             </div>
-            <div class="col-2">
-              <input type="text" class="form-control" id="input_detail_namacust" placeholder="Nama Supp" disabled>
+            <div class="col-3">
+              <input type="date" class="form-control" id="input_detail_tanggal" value="{!! date('Y-m-d') !!}" disabled>
             </div>
 
             <div class="col-2">
-              <label>Tanggal</label>
+              <label>Gudang</label>
             </div>
-            <div class="col-2">
-              <input type="date" class="form-control" id="input_detail_tanggal" value="{!! date('Y-m-d') !!}" disabled>
+            <div class="col-3">
+              <input type="text" class="form-control" id="input_detail_gdg" placeholder="Gdg Asal" required disabled>
             </div>
           </div>
         </div>
@@ -658,11 +674,12 @@ td input[type="checkbox"] {
               <table id="detailTable" class="table table-bordered"  >
                 <thead class="text-center">
                   <tr>
-                    <th scope="col">No RPB</th>
+                    <th scope="col">No PRB</th>
+                    <th scope="col">No LPB</th>
                     <th scope="col">Kode Brg</th>
                     <th scope="col">Nama Brg</th>
-                    <th scope="col">Qty</th>
                     <th scope="col">Qty OS</th>
+                    <th scope="col">Qty</th>
                     <th scope="col">Satuan</th>
                   </tr>
                 </thead>
@@ -670,7 +687,7 @@ td input[type="checkbox"] {
 
                 <tbody id="detailTableData" class="text-right" >
                   <tr >
-                      <td class="text-center" colspan="6">Belum ada data</td>
+                      <td class="text-center" colspan="7">Belum ada data</td>
                 </tr>
 
                 </tbody>
@@ -705,27 +722,31 @@ td input[type="checkbox"] {
       <div id="formBsGrid">
       <div class="modal-body">
         <div class="container-fluid">
-          <!-- Row 1 -->
+          {{-- No OUT tidak dipakai lagi (satu retur bisa berisi beberapa No PRB).
+               Input tetap ada tapi tersembunyi karena masih diisi JS.
+          <div class="col-2">
+            <label>No OUT</label>
+          </div>
+          <div class="col-2">
+            <input type="text" class="form-control" id="input_koreksidetail_noout" placeholder="No PBG" disabled>
+          </div>
+          --}}
+          <input type="hidden" id="input_koreksidetail_noout" value="" />
+
+          <!-- Row 1 - susunan sama dengan modal Add -->
           <div class="row">
             <div class="col-2">
               <label>No RPB</label>
             </div>
-            <div class="col-2">
+            <div class="col-3">
               <input type="text" class="form-control" id="input_koreksidetail_norpb" placeholder="No RPB" disabled>
             </div>
 
             <div class="col-2">
-              <label>No OUT</label>
+              <label>Nama Supp</label>
             </div>
-            <div class="col-2">
-              <input type="text" class="form-control" id="input_koreksidetail_noout" placeholder="No PBG" disabled>
-            </div>
-
-            <div class="col-2">
-              <label>Gudang</label>
-            </div>
-            <div class="col-2">
-              <input type="text" class="form-control" id="input_koreksidetail_gdg" placeholder="Kode Cust" required disabled>
+            <div class="col-3">
+              <input type="text" class="form-control" id="input_koreksidetail_namacust" placeholder="Nama Supp" disabled>
             </div>
           </div>
 
@@ -734,15 +755,15 @@ td input[type="checkbox"] {
             <div class="col-2">
               <label>Tanggal</label>
             </div>
-            <div class="col-2">
+            <div class="col-3">
               <input type="date" class="form-control" id="input_koreksidetail_tanggal" value="{!! date('Y-m-d') !!}" disabled>
             </div>
 
             <div class="col-2">
-              <label>Cust Supp</label>
+              <label>Gudang</label>
             </div>
-            <div class="col-2">
-              <input type="text" class="form-control" id="input_koreksidetail_namacust" placeholder="Nama Cust" disabled>
+            <div class="col-3">
+              <input type="text" class="form-control" id="input_koreksidetail_gdg" placeholder="Gudang" required disabled>
             </div>
           </div>
         </div>
@@ -752,10 +773,12 @@ td input[type="checkbox"] {
               <table id="koreksiDetailTable" class="table table-bordered">
                 <thead class="text-center">
                   <tr>
+                    <th scope="col">No PRB</th>
+                    <th scope="col">No LPB</th>
                     <th scope="col">Kode Brg</th>
                     <th scope="col">Nama Brg</th>
-                    <th scope="col">Qty</th>
                     <th scope="col">Qty OS</th>
+                    <th scope="col">Qty</th>
                     <th scope="col">Satuan</th>
                   </tr>
                 </thead>
@@ -763,7 +786,7 @@ td input[type="checkbox"] {
 
                 <tbody id="koreksiDetailTableData" class="text-right" >
                   <tr >
-                      <td class="text-center" colspan="5">Belum ada data</td>
+                      <td class="text-center" colspan="7">Belum ada data</td>
                 </tr>
 
                 </tbody>
@@ -1520,7 +1543,9 @@ function setNewNoBukti () {
 }
 
 
-function buttonAdd (NOBUKTI) {
+// NOBUKTI = KODESUPP baris outstanding, KODEGDG = gudang baris itu (satu baris tab
+// Outstanding = satu kombinasi Supplier + Gudang).
+function buttonAdd (NOBUKTI, KODEGDG) {
 
   let akses = $("#akses_istambah").val();
 
@@ -1542,7 +1567,8 @@ function buttonAdd (NOBUKTI) {
     async: false,
     data: {
       _token : _token,
-      NOBUKTI: NOBUKTI
+      NOBUKTI: NOBUKTI,
+      KODEGDG: KODEGDG || ''
     },
     success: function(res) {
       console.log(res)
@@ -1577,10 +1603,11 @@ function buttonAdd (NOBUKTI) {
     rowTable += `<tr class="text-left">
     <td class="text-center"><input class="" type="checkbox" value="" id="add_checkbox${i}" onchange="isiQntKirimAdd(${qntos}, ${i})"></td>
     <td>${item.NOBUKTI}</td>
+    <td>${nullToStrip(item.noPBL)}</td>
     <td>${item.Kodebrg}</td>
     <td>${item.namaBrg}</td>
-    <td class="text-right">${formatAngka(qnt)}</td>
     <td class="text-right">${formatAngka(qntos)}</td>
+    <td class="text-right">${formatAngka(qnt)}</td>
     <td class="text-center" >${item.SATUAN}</td>
     <td class="text-center"><input onblur="cekQnt(${qntos}, ${i})" id="input_add_qntTerima${i}" style="width: 100px;" class="text-right" type="number" min=0 value=0.00></td>
     </tr>`
@@ -1917,7 +1944,7 @@ function buttonDetailKoreksi (NOBUKTI) {
 
       document.getElementById("input_koreksidetail_noout").value = nooutbrg
       document.getElementById("input_koreksidetail_norpb").value = res[0].NOBUKTI
-      document.getElementById("input_koreksidetail_gdg").value = res[0].Namagdg
+      document.getElementById("input_koreksidetail_gdg").value = nullToStrip(res[0].Kodegdg)
       document.getElementById("input_koreksidetail_namacust").value = res[0].NAMACUSTSUPP
       let date = new Date(res[0].TANGGAL);
       let day = ("0" + date.getDate()).slice(-2);
@@ -1938,10 +1965,12 @@ function buttonDetailKoreksi (NOBUKTI) {
           qntos = parseFloat(item.QntOS).toFixed(2)
         }
         rowTable += `<tr class="text-left">
+        <td>${nullToStrip(item.NOPRB)}</td>
+        <td>${nullToStrip(item.NOPBL)}</td>
         <td>${item.KODEBRG}</td>
         <td>${item.NAMABRG}</td>
-        <td class="text-right">${formatAngka(qnt)}</td>
         <td class="text-right">${formatAngka(qntos)}</td>
+        <td class="text-right">${formatAngka(qnt)}</td>
         <td class="text-center">${item.Satuan}</td>
 
         </tr>`
@@ -1986,7 +2015,7 @@ function buttonKoreksiEdit (index) {
   document.getElementById('formKoreksiEdit').scrollIntoView();
 }
 
-function buttonDetail (NOBUKTI) {
+function buttonDetail (NOBUKTI, KODEGDG) {
   console.log(NOBUKTI)
   let _token = $("#_token").val();
   $.ajax({
@@ -1995,7 +2024,8 @@ function buttonDetail (NOBUKTI) {
     async: false,
     data: {
       _token : _token,
-      NOBUKTI: NOBUKTI
+      NOBUKTI: NOBUKTI,
+      KODEGDG: KODEGDG || ''
     },
     success: function(res) {
       console.log(res)
@@ -2017,10 +2047,11 @@ function buttonDetail (NOBUKTI) {
         }
         rowTable += `<tr class="text-left">
         <td>${item.NOBUKTI}</td>
+        <td>${nullToStrip(item.noPBL)}</td>
         <td>${item.Kodebrg}</td>
         <td>${item.namaBrg}</td>
-        <td class="text-right">${formatAngka(qnt)}</td>
         <td class="text-right">${formatAngka(qntos)}</td>
+        <td class="text-right">${formatAngka(qnt)}</td>
         <td class="text-center">${item.SATUAN}</td>
         </tr>`
       });
@@ -2060,14 +2091,19 @@ function submitAdd () {
     return
   }
 
-  // Satu retur hanya boleh dari satu No PRB - sebelumnya No Out selalu PRB baris pertama
-  // walaupun yang dicentang item PRB lain, sehingga yang tersimpan item/PRB yang salah.
-  let noPRBDipilih = tempData[0].NOBUKTI
-  if (tempData.some((item) => item.NOBUKTI !== noPRBDipilih)) {
-    alertify.warning("Item yang dicentang harus dari satu No PRB yang sama");
+  // Satu retur boleh berisi beberapa No PRB, asalkan supplier, gudang, dan tipe PPN LPB-nya
+  // sama (dicek ulang di server, lihat ReturPembelianGudangController@spAdd).
+  let acuan = tempData[0]
+  if (tempData.some((item) => String(item.KODESUPP).trim() !== String(acuan.KODESUPP).trim()
+      || String(item.Kodegdg || '').trim() !== String(acuan.Kodegdg || '').trim())) {
+    alertify.warning("Item yang dicentang harus dari supplier dan gudang yang sama");
     return
   }
-  document.getElementById("input_add_noout").value = noPRBDipilih
+  if (tempData.some((item) => String(item.PpnLPB) !== String(acuan.PpnLPB))) {
+    alertify.warning("Item yang dicentang harus dari LPB dengan tipe PPN yang sama (None/Exclude/Include)");
+    return
+  }
+  document.getElementById("input_add_noout").value = acuan.NOBUKTI
 
   let flag = false
   tempData.forEach((item, i) => {
@@ -2578,7 +2614,7 @@ let rpgPerluGambar = { 1: false, 2: false }
 
 // Field query DBPRRBELIDET/dbRBeli tidak ramah dibaca - label yang tampil ke user dipasang
 // di sini, bukan lewat DBHEADERTABLEALIAS (kosong untuk href ini).
-const RPG_LABEL_1 = { NOBUKTI: 'No. Out', TANGGAL: 'Tanggal', NAMACUSTSUPP: 'Supplier' }
+const RPG_LABEL_1 = { NOBUKTI: 'No. Out', TANGGAL: 'Tanggal', NAMACUSTSUPP: 'Supplier', KODEGDG: 'Gudang' }
 const RPG_LABEL_2 = { NoBukti: 'No. Bukti', Tanggal: 'Tanggal', NamaCustSupp: 'Supplier' }
 
 window.g_href = RPG_HREF
@@ -2908,9 +2944,10 @@ function renderTabelOutstanding () {
   dataRefreshOutstanding.forEach((item) => {
     let header = (item && item[0]) ? item[0] : {}
     let kodesupp = header.KODESUPP || ''
+    let kodegdg = header.KODEGDG || ''
     let tombolAksi = `
-      <button class="btn btn-warning btn-sm" type="button" title="Detail" onclick="buttonDetail('${kodesupp}')"><i class="bi bi-info-lg"></i></button>
-      <button class="btn btn-primary btn-sm" type="button" title="Add" onclick="buttonAdd('${kodesupp}')"><i class="bi bi-plus"></i></button>
+      <button class="btn btn-warning btn-sm" type="button" title="Detail" onclick="buttonDetail('${kodesupp}', '${kodegdg}')"><i class="bi bi-info-lg"></i></button>
+      <button class="btn btn-primary btn-sm" type="button" title="Add" onclick="buttonAdd('${kodesupp}', '${kodegdg}')"><i class="bi bi-plus"></i></button>
     `
     rowTable += `<tr><td class="text-center">${tombolAksi}</td>`
     kolomRender.forEach((c) => {
