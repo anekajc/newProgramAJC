@@ -525,7 +525,7 @@ table.data-table.po-aksi-hover tbody tr:hover td:first-child .btn {
           </div>
         </div>
 
-        <!-- Kolom 2: No Bukti / No Beli / Catatan -->
+        <!-- Kolom 2: No Bukti / Tgl / Catatan -->
         <div class="col-md-3">
           <div class="row">
             <div class="col-md-4">
@@ -539,18 +539,21 @@ table.data-table.po-aksi-hover tbody tr:hover td:first-child .btn {
               </div>
             </div>
 
+            <input type="hidden" id="input_add_flagtipe" value="">
+            <input type="hidden" id="input_add_ppn" value="">
+            <!-- No Beli header tidak ditampilkan (No LPB per item ada di tabel), tetap dipakai JS -->
+            <input type="hidden" id="input_add_noinvoice" value="">
             <div class="col-md-4" style="margin-top:-10px">
               <div class="form-group">
-                <label>No Beli</label>
+                <label>Tgl</label>
               </div>
             </div>
             <div class="col-md-8" style="margin-top:-10px">
-              <div class="form-group input-group">
-                <input type="hidden" class="form-control" id="input_add_flagtipe" value="">
-                <input type="hidden" class="form-control" id="input_add_ppn" value="">
-                <input type="text" class="form-control" id="input_add_noinvoice" value="" disabled>
+              <div class="form-group">
+                <input type="date" class="form-control text-left" id="input_add_tanggal" value="{!! date('Y-m-d') !!}">
               </div>
             </div>
+
 
             <div class="col-md-4" style="margin-top:-10px">
               <div class="form-group">
@@ -565,26 +568,15 @@ table.data-table.po-aksi-hover tbody tr:hover td:first-child .btn {
           </div>
         </div>
 
-        <!-- Kolom 3: Tgl / PPN / Bayar / Hari -->
+        <!-- Kolom 3: PPN / Bayar / Hari -->
         <div class="col-md-3">
           <div class="row">
             <div class="col-md-4">
               <div class="form-group">
-                <label>Tgl</label>
-              </div>
-            </div>
-            <div class="col-md-8">
-              <div class="form-group">
-                <input type="date" class="form-control text-left" id="input_add_tanggal" value="{!! date('Y-m-d') !!}">
-              </div>
-            </div>
-
-            <div class="col-md-4" style="margin-top:-10px">
-              <div class="form-group">
                 <label>PPN</label>
               </div>
             </div>
-            <div class="col-md-8" style="margin-top:-10px">
+            <div class="col-md-8">
               <div class="form-group">
                 <input type="text" class="form-control text-left" id="input_add_noso" value="" disabled>
               </div>
@@ -672,6 +664,7 @@ table.data-table.po-aksi-hover tbody tr:hover td:first-child .btn {
             <tr>
               <th scope="col">Kode Barang</th>
               <th scope="col">Nama Barang</th>
+              <th scope="col">No. LPB</th>
               <th scope="col">Qty</th>
               <th scope="col">Sat</th>
               <th scope="col">Harga</th>
@@ -686,7 +679,7 @@ table.data-table.po-aksi-hover tbody tr:hover td:first-child .btn {
           <tbody id="addTableData" class="" >
             <tr >
 
-                <td colspan=9 class="text-center">Belum ada data</td>
+                <td colspan=10 class="text-center">Belum ada data</td>
 
           </tr>
 
@@ -1245,7 +1238,7 @@ table.data-table.po-aksi-hover tbody tr:hover td:first-child .btn {
             </div>
           </div>
 
-          <!-- Kolom 2: No Bukti / No Beli / Catatan -->
+          <!-- Kolom 2: No Bukti / Tgl / Catatan -->
           <div class="col-md-3">
             <div class="row">
               <div class="col-md-4">
@@ -1259,16 +1252,19 @@ table.data-table.po-aksi-hover tbody tr:hover td:first-child .btn {
                 </div>
               </div>
 
+              <!-- No Beli header tidak ditampilkan (No LPB per item ada di tabel) -->
+              <input type="hidden" id="input_detail_noinvoice" value="">
               <div class="col-md-4" style="margin-top:-10px">
                 <div class="form-group">
-                  <label>No Beli</label>
+                  <label>Tgl</label>
                 </div>
               </div>
               <div class="col-md-8" style="margin-top:-10px">
-                <div class="form-group input-group">
-                  <input type="text" class="form-control" id="input_detail_noinvoice" value="" disabled>
+                <div class="form-group">
+                  <input type="date" class="form-control text-left" id="input_detail_tanggal" value="{!! date('Y-m-d') !!}" disabled>
                 </div>
               </div>
+
 
               <div class="col-md-4" style="margin-top:-10px">
                 <div class="form-group">
@@ -1283,26 +1279,15 @@ table.data-table.po-aksi-hover tbody tr:hover td:first-child .btn {
             </div>
           </div>
 
-          <!-- Kolom 3: Tgl / PPN / Bayar / Hari -->
+          <!-- Kolom 3: PPN / Bayar / Hari -->
           <div class="col-md-3">
             <div class="row">
               <div class="col-md-4">
                 <div class="form-group">
-                  <label>Tgl</label>
-                </div>
-              </div>
-              <div class="col-md-8">
-                <div class="form-group">
-                  <input type="date" class="form-control text-left" id="input_detail_tanggal" value="{!! date('Y-m-d') !!}" disabled>
-                </div>
-              </div>
-
-              <div class="col-md-4" style="margin-top:-10px">
-                <div class="form-group">
                   <label>PPN</label>
                 </div>
               </div>
-              <div class="col-md-8" style="margin-top:-10px">
+              <div class="col-md-8">
                 <div class="form-group">
                   <input type="text" class="form-control text-left" id="input_detail_noso" value="" disabled>
                 </div>
@@ -1392,6 +1377,7 @@ table.data-table.po-aksi-hover tbody tr:hover td:first-child .btn {
               <tr>
                 <th scope="col">Kode Barang</th>
                 <th scope="col">Nama Barang</th>
+                <th scope="col">No. LPB</th>
                 <th scope="col">Qty</th>
                 <th scope="col">Sat</th>
                 <th scope="col">Harga</th>
@@ -1405,7 +1391,7 @@ table.data-table.po-aksi-hover tbody tr:hover td:first-child .btn {
             <tbody id="detailTableData" class="" >
               <tr >
 
-                  <td colspan=8 class="text-center">Belum ada data</td>
+                  <td colspan=9 class="text-center">Belum ada data</td>
 
             </tr>
 
@@ -3034,12 +3020,13 @@ function refreshDataTableAdd (NOBUKTI = "") {
             let items = res.filter((item) => item.Urut !== null && item.Urut !== undefined)
             dataBarang = items
 
-            let rowTable = items.length ? "" : `<tr><td colspan="9" class="text-center">Belum ada barang</td></tr>`
+            let rowTable = items.length ? "" : `<tr><td colspan="10" class="text-center">Belum ada barang</td></tr>`
             items.forEach((item, i) => {
 
               rowTable += `<tr>
               <td>${item.KodeBrg}</td>
               <td>${item.NamaBrg}</td>
+              <td>${item.NoPBL ? item.NoPBL : ''}</td>
               <td class="text-right">${item.Qnt ? formatAngka(parseFloat(item.Qnt).toFixed(2)) : '0.00'}</td>
 
               <td class="text-center">${item.Satuan ? item.Satuan : item.Satuan}</td>
@@ -3136,12 +3123,13 @@ function buttonDetail (nobukti) {
           if(res.length) {
             // Baris tanpa barang (Urut null, hasil left join dbRBeliDet) - lihat refreshDataTableAdd.
             let items = res.filter((item) => item.Urut !== null && item.Urut !== undefined)
-            let rowTable = items.length ? "" : `<tr><td colspan="8" class="text-center">Belum ada barang</td></tr>`
+            let rowTable = items.length ? "" : `<tr><td colspan="9" class="text-center">Belum ada barang</td></tr>`
             items.forEach((item, i) => {
 
               rowTable += `<tr>
               <td>${item.KodeBrg}</td>
               <td>${item.NamaBrg}</td>
+              <td>${item.NoPBL ? item.NoPBL : ''}</td>
               <td class="text-right">${item.Qnt ? formatAngka(parseFloat(item.Qnt).toFixed(2)) : '0.00'}</td>
 
               <td class="text-center">${item.Satuan ? item.Satuan : item.Satuan}</td>
@@ -3311,7 +3299,7 @@ if (pcekglobal) {
     return
   }
 
-  document.getElementById("addTableData").innerHTML = `<td colspan=9 class="text-center">Belum ada data</td>`
+  document.getElementById("addTableData").innerHTML = `<td colspan=10 class="text-center">Belum ada data</td>`
   tipeform = 'add'
   unlockFormAdd()
   $('.showhideitem').hide();
