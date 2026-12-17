@@ -934,6 +934,19 @@
         .nav-flyout-item:hover {
           background: rgba(0, 0, 0, 0.06);
         }
+
+        /* Menu items rendered as real A-HREF links (so "Open link in new tab" works):
+           keep them looking exactly like the old DIV versions. */
+        a.nav-child, a.nav-child:hover, a.nav-child:focus,
+        a.nav-flyout-item, a.nav-flyout-item:hover, a.nav-flyout-item:focus,
+        a.card, a.card:hover, a.card:focus,
+        a.report-card, a.report-card:hover, a.report-card:focus {
+          text-decoration: none;
+        }
+        a.nav-flyout-item { display: block; }
+        a.nav-flyout-item, a.nav-flyout-item:hover, a.nav-flyout-item:focus { color: #333; }
+        a.card, a.card:hover, a.card:focus,
+        a.report-card, a.report-card:hover, a.report-card:focus { color: inherit; }
       </style>
 </head>
 
@@ -1390,11 +1403,14 @@
           </div>`;
       }
 
+      // Real <a href> so right-click "Open link in new tab" / Ctrl+click work.
+      const url = cardUrl(c.href);
+      const tag = url ? 'a' : 'div';
       return `
-        <div class="card" onclick="navToChild('${encodeURIComponent(c.href || '')}')">
+        <${tag} class="card" ${url ? `href="${url}"` : ''}>
           <div class="card-icon-wrap ${color}">${icon(iconName)}</div>
           <div class="card-label">${c.label}</div>
-        </div>`;
+        </${tag}>`;
     }).join('');
 
     const dyn   = document.getElementById('content-dynamic');
@@ -1424,6 +1440,23 @@
     if (href && href !== 'undefined' && href !== '') {
       window.location.href = '{{ url('') }}/' + href.replace(/^\//, '');
     }
+  }
+
+  // Escape a value for use inside a double-quoted HTML attribute.
+  function escAttr(v) {
+    return String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  }
+
+  // Same URL goTo() navigates to, as an href ('' when the node has no link).
+  function menuUrl(href) {
+    if (!href || href === 'undefined') return '';
+    return escAttr('{{ url('') }}/' + String(href).replace(/^\//, ''));
+  }
+
+  // Same URL navToChild() navigates to, as an href ('' when the node has no link).
+  function cardUrl(href) {
+    if (!href || href === 'undefined') return '';
+    return escAttr(href);
   }
 
   // Matches a menu node's href against the current page's path — trim both sides
@@ -1464,14 +1497,18 @@
           ${m.children.map(c => {
             const hasSub = c.children && c.children.length > 0;
             const isCurrent = !hasSub && nodeMatchesCurrent(c);
+            // Real <a href> so right-click "Open link in new tab" / Ctrl+click work.
+            const url = hasSub ? '' : menuUrl(c.href);
+            const tag = url ? 'a' : 'div';
             return `
-            <div class="nav-child ${hasSub ? 'has-sub' : ''} ${isCurrent ? 'active-child' : ''}"
+            <${tag} class="nav-child ${hasSub ? 'has-sub' : ''} ${isCurrent ? 'active-child' : ''}"
+                 ${url ? `href="${url}"` : ''}
                  data-flyout-id="${hasSub ? 'flyout-' + c.key : ''}"
                  data-access="${c.access ?? ''}"
-                 onclick="event.stopPropagation(); ${hasSub ? '' : `goTo('${encodeURIComponent(c.href || '')}')`}">
+                 onclick="event.stopPropagation();">
               <span class="nav-child-label">${c.label}</span>
               ${hasSub ? `<span class="nav-child-arrow">${icon('chevron')}</span>` : ''}
-            </div>`;
+            </${tag}>`;
           }).join('')}
         </div>
       </div>
@@ -1486,11 +1523,12 @@
     flyoutRoot.innerHTML = modules.flatMap(m =>
       m.children.filter(c => c.children && c.children.length > 0).map(c => `
         <div class="nav-flyout" id="flyout-${c.key}">
-          ${c.children.map(sub => `
-            <div class="nav-flyout-item"
-                 data-access="${sub.access ?? ''}"
-                 onclick="goTo('${encodeURIComponent(sub.href || '')}')">${sub.label}</div>
-          `).join('')}
+          ${c.children.map(sub => {
+            const url = menuUrl(sub.href);
+            return url
+              ? `<a class="nav-flyout-item" href="${url}" data-access="${sub.access ?? ''}">${sub.label}</a>`
+              : `<div class="nav-flyout-item" data-access="${sub.access ?? ''}">${sub.label}</div>`;
+          }).join('')}
         </div>
       `)
     ).join('');
@@ -1727,11 +1765,14 @@ function renderReportCards(nodes) {
         </div>`;
     }
 
+    // Real <a href> so right-click "Open link in new tab" / Ctrl+click work.
+    const url = menuUrl(node.href);
+    const tag = url ? 'a' : 'div';
     return `
-      <div class="report-card" onclick="openReport('${encodeURIComponent(node.href)}')">
+      <${tag} class="report-card" ${url ? `href="${url}"` : ''}>
         <div class="report-card-icon ${color}">${icon(iconName)}</div>
         <div class="report-card-label">${node.label}</div>
-      </div>`;
+      </${tag}>`;
   }).join('');
 }
 

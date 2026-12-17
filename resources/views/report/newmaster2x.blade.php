@@ -290,6 +290,19 @@ $iconMap = [
             background: rgba(0, 0, 0, 0.06);
         }
 
+        /* Menu items rendered as real A-HREF links (so "Open link in new tab" works):
+           keep them looking exactly like the old DIV versions. */
+        a.nav-item, a.nav-item:hover, a.nav-item:focus,
+        a.nav-child, a.nav-child:hover, a.nav-child:focus,
+        a.nav-flyout-item, a.nav-flyout-item:hover, a.nav-flyout-item:focus,
+        a.report-card, a.report-card:hover, a.report-card:focus {
+            text-decoration: none;
+        }
+        a.nav-flyout-item { display: block; }
+        a.nav-flyout-item, a.nav-flyout-item:hover, a.nav-flyout-item:focus { color: #333; }
+        a.nav-item, a.nav-item:hover, a.nav-item:focus,
+        a.report-card, a.report-card:hover, a.report-card:focus { color: inherit; }
+
         /* Keep the sidebar pinned wide while a flyout is open, and keep the owning
            group visually expanded, even though the cursor has left the rail to reach
            the flyout panel. */
@@ -705,15 +718,23 @@ $iconMap = [
                                          a pre-resolved url() in here; "#" placeholder rows stay
                                          non-clickable rather than resolving to the app home. --}}
                                     @php $m3Href = trim($m3->href ?? '', '/'); @endphp
-                                    <div class="nav-flyout-item"
-                                        @if ($m3Href !== '' && $m3Href !== '#') onclick="goTo('{{ rawurlencode($m3Href) }}')" @endif>
-                                        {{ $m3['Keterangan'] }}</div>
+                                    @if ($m3Href !== '' && $m3Href !== '#')
+                                        <a class="nav-flyout-item" href="{{ url('') . '/' . $m3Href }}">
+                                            {{ $m3['Keterangan'] }}</a>
+                                    @else
+                                        <div class="nav-flyout-item">
+                                            {{ $m3['Keterangan'] }}</div>
+                                    @endif
                                 @endforeach
                             @else
                                 @php $m2Href = trim($m2->href ?? '', '/'); @endphp
-                                <div class="nav-flyout-item"
-                                    @if ($m2Href !== '' && $m2Href !== '#') onclick="goTo('{{ rawurlencode($m2Href) }}')" @endif>
-                                    {{ $m2['Keterangan'] }}</div>
+                                @if ($m2Href !== '' && $m2Href !== '#')
+                                    <a class="nav-flyout-item" href="{{ url('') . '/' . $m2Href }}">
+                                        {{ $m2['Keterangan'] }}</a>
+                                @else
+                                    <div class="nav-flyout-item">
+                                        {{ $m2['Keterangan'] }}</div>
+                                @endif
                             @endif
                         @endforeach
                     </div>
@@ -1062,6 +1083,17 @@ $iconMap = [
             goTo(encodedHref);
         }
 
+        // Escape a value for use inside a double-quoted HTML attribute.
+        function escAttr(v) {
+            return String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        }
+
+        // Same URL goTo() navigates to, as an href ('' when the node has no link).
+        function menuUrl(href) {
+            if (!href || href === 'undefined') return '';
+            return escAttr('{{ url('') }}/' + String(href).replace(/^\//, ''));
+        }
+
         // A node is worth showing only if it -- or something underneath it -- actually
         // has a real href. Pure "#" folders with no working leaf anywhere below them get
         // filtered out entirely.
@@ -1191,11 +1223,14 @@ $iconMap = [
                         </div>`;
                 }
 
+                // Real <a href> so right-click "Open link in new tab" / Ctrl+click work.
+                const url = menuUrl(node.href);
+                const tag = url ? 'a' : 'div';
                 return `
-                    <div class="report-card" onclick="openReport('${encodeURIComponent(node.href)}')">
+                    <${tag} class="report-card" ${url ? `href="${url}"` : ''}>
                         <div class="report-card-icon ${color}">${icon(iconName)}</div>
                         <div class="report-card-label">${node.label}</div>
-                    </div>`;
+                    </${tag}>`;
             }).join('');
         }
 

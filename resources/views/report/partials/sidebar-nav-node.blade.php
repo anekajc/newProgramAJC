@@ -60,6 +60,11 @@
     // non-clickable — null $navHrefEncoded means the onclick attribute is omitted
     // entirely, same guard as before.
     $navHrefEncoded = ($nodeHref !== '' && $nodeHref !== '#') ? rawurlencode($nodeHref) : null;
+
+    // Leaf rows render as a real <a href> (not <div onclick>) so the browser offers
+    // right-click "Open link in new tab" / Ctrl+click / middle-click. Same URL goTo()
+    // would navigate to: app base URL + '/' + the trimmed slug.
+    $navUrl = $navHrefEncoded ? url('') . '/' . $nodeHref : null;
 @endphp
 
 @if ($depth === 0)
@@ -90,10 +95,17 @@
     @else
         {{-- Top-level entry with no children: a single clickable row, no chevron/children. --}}
         <div class="nav-group {{ $isCurrent ? 'active' : '' }}">
-            <div class="nav-item" @if ($navHrefEncoded) onclick="goTo('{{ $navHrefEncoded }}')" @endif>
-                <span class="nav-icon">{!! $iconMap[$node['Keterangan']] ?? '' !!}</span>
-                <span class="nav-label">{{ $node['Keterangan'] }}</span>
-            </div>
+            @if ($navUrl)
+                <a class="nav-item" href="{{ $navUrl }}">
+                    <span class="nav-icon">{!! $iconMap[$node['Keterangan']] ?? '' !!}</span>
+                    <span class="nav-label">{{ $node['Keterangan'] }}</span>
+                </a>
+            @else
+                <div class="nav-item">
+                    <span class="nav-icon">{!! $iconMap[$node['Keterangan']] ?? '' !!}</span>
+                    <span class="nav-label">{{ $node['Keterangan'] }}</span>
+                </div>
+            @endif
         </div>
     @endif
 @else
@@ -110,9 +122,14 @@
             </span>
         </div>
     @else
-        <div class="nav-child {{ $isCurrent ? 'active-child' : '' }}"
-            @if ($navHrefEncoded) onclick="goTo('{{ $navHrefEncoded }}')" @endif>
-            {{ $node['Keterangan'] }}
-        </div>
+        @if ($navUrl)
+            <a class="nav-child {{ $isCurrent ? 'active-child' : '' }}" href="{{ $navUrl }}">
+                {{ $node['Keterangan'] }}
+            </a>
+        @else
+            <div class="nav-child {{ $isCurrent ? 'active-child' : '' }}">
+                {{ $node['Keterangan'] }}
+            </div>
+        @endif
     @endif
 @endif
