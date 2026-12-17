@@ -238,6 +238,17 @@
             background: rgba(0, 0, 0, 0.06);
         }
 
+        /* Menu items rendered as real A-HREF links (so "Open link in new tab" works):
+           keep them looking exactly like the old DIV versions. */
+        a.nav-item, a.nav-item:hover, a.nav-item:focus,
+        a.nav-child, a.nav-child:hover, a.nav-child:focus,
+        a.nav-flyout-item, a.nav-flyout-item:hover, a.nav-flyout-item:focus {
+            text-decoration: none;
+        }
+        a.nav-flyout-item { display: block; }
+        a.nav-flyout-item, a.nav-flyout-item:hover, a.nav-flyout-item:focus { color: #333; }
+        a.nav-item, a.nav-item:hover, a.nav-item:focus { color: inherit; }
+
         #sidebar.flyout-pinned {
             width: var(--sidebar-exp, 240px) !important;
         }
@@ -306,15 +317,23 @@
                                          placeholder rows stay non-clickable rather than resolving to the
                                          app home. --}}
                                     @php $m3Href = trim($m3->href ?? '', '/'); @endphp
-                                    <div class="nav-flyout-item"
-                                        @if ($m3Href !== '' && $m3Href !== '#') onclick="goTo('{{ rawurlencode($m3Href) }}')" @endif>
-                                        {{ $m3['Keterangan'] }}</div>
+                                    @if ($m3Href !== '' && $m3Href !== '#')
+                                        <a class="nav-flyout-item" href="{{ url('') . '/' . $m3Href }}">
+                                            {{ $m3['Keterangan'] }}</a>
+                                    @else
+                                        <div class="nav-flyout-item">
+                                            {{ $m3['Keterangan'] }}</div>
+                                    @endif
                                 @endforeach
                             @else
                                 @php $m2Href = trim($m2->href ?? '', '/'); @endphp
-                                <div class="nav-flyout-item"
-                                    @if ($m2Href !== '' && $m2Href !== '#') onclick="goTo('{{ rawurlencode($m2Href) }}')" @endif>
-                                    {{ $m2['Keterangan'] }}</div>
+                                @if ($m2Href !== '' && $m2Href !== '#')
+                                    <a class="nav-flyout-item" href="{{ url('') . '/' . $m2Href }}">
+                                        {{ $m2['Keterangan'] }}</a>
+                                @else
+                                    <div class="nav-flyout-item">
+                                        {{ $m2['Keterangan'] }}</div>
+                                @endif
                             @endif
                         @endforeach
                     </div>
