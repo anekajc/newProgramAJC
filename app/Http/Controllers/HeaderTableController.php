@@ -1557,6 +1557,14 @@ class HeaderTableController extends Controller
         $headertableheader = json_decode($headertable[0]->header);
         $headerisshown = json_decode($headertable[0]->isshown);
         $isparsed = 0;
+        // Kolom Gudang (KODEGDG) ditambahkan belakangan - konfigurasi user yang tersimpan
+        // sebelumnya belum memuatnya, jadi disisipkan di belakang supaya tetap tampil.
+        if (is_array($headertablevalue) && !in_array('KODEGDG', $headertablevalue, true)) {
+          $headertablevalue[] = 'KODEGDG';
+          $headertableheader[] = 'KODEGDG';
+          $headerisshown[] = 1;
+          $isnumberheadertable[] = 0;
+        }
       } else {
         $isparsed = 1;
         // Nama field HARUS sama persis dengan field data di JS setelah item[0] diratakan
@@ -1564,7 +1572,7 @@ class HeaderTableController extends Controller
         // DBPRRBELIDET/DBPRRBELI/DBCUSTSUPP, tanpa alias AS jadi ikut nama kolom aslinya).
         // field => tipe (0 varchar, 1 float, 2 date)
         $default1 = [
-          'NOBUKTI' => 0, 'TANGGAL' => 2, 'NAMACUSTSUPP' => 0,
+          'NOBUKTI' => 0, 'TANGGAL' => 2, 'NAMACUSTSUPP' => 0, 'KODEGDG' => 0,
         ];
         foreach ($default1 as $key => $tipe) {
           array_push($headertablevalue, $key);

@@ -88,6 +88,7 @@ $periode = app('App\Http\Controllers\GlobalController')->getPeriode();
         when F.ppn=1 then 'Exclude'
         when F.ppn=2 then 'Include'
         End xtipe,A.NOSAT,A.Kodegdg,A.Urut
+        ,F.ppn PpnLPB
   from DBPRRBELIDET A
   left outer join (select NOPRB,UrutPRB,SUM(Qnt1) Qnt1,SUM(Qnt2) Qnt2
            from DBRBELIDET Group By NOPRB,UrutPRB
@@ -107,8 +108,13 @@ $periode = app('App\Http\Controllers\GlobalController')->getPeriode();
                end As Bit) =0
 
 AND a.KODESUPP=:nobukti
+AND (:kodegdg1 = '' or isnull(A.Kodegdg,'') = :kodegdg2)
+order by A.NOBUKTI, A.URUT
 
-    " , [ "tahun" =>$periode->tahun , "bulan" => $periode->bulan, "nobukti" => $req->input('NOBUKTI')]);
+    " , [ "tahun" =>$periode->tahun , "bulan" => $periode->bulan, "nobukti" => $req->input('NOBUKTI'),
+          // Tab Outstanding dikelompokkan per Supplier + Gudang - tombol Detail/+ mengirim
+          // KODEGDG supaya modal hanya berisi barang supplier & gudang baris itu.
+          "kodegdg1" => (string) $req->input('KODEGDG', ''), "kodegdg2" => (string) $req->input('KODEGDG', '')]);
 
 
 
@@ -127,9 +133,18 @@ AND a.KODESUPP=:nobukti
     // Kodegdg/UrutOutBRg/NOSAT/ISI/QntOS yang dibutuhkan form Koreksi). Hanya filternya
     // dipindah ke SQL - sebelumnya seluruh isi view ditarik lalu disaring di PHP.
     $detailPenerimaan = VWRBeliOut::where('NOBUKTI', $req->input('NOBUKTI'))->orderBy('URUT')->get();
+
+    // No PRB & No LPB per baris (VWRBeliOut tidak memuatnya) - untuk kolom modal Detail.
+    $sumber = [];
+    foreach (DB::connection('SML')->select('select URUT, NOPRB, NOPBL from DBRBELIDET where NOBUKTI = cast(? as varchar(50))', [(string) $req->input('NOBUKTI')]) as $s) {
+      $sumber[(int) $s->URUT] = $s;
+    }
+
     $tempPenerimaan = [];
     foreach ($detailPenerimaan as $p) {
-      // code...
+      $s = $sumber[(int) $p->URUT] ?? null;
+      $p->setAttribute('NOPRB', $s ? $s->NOPRB : null);
+      $p->setAttribute('NOPBL', $s ? $s->NOPBL : null);
       array_push($tempPenerimaan, $p);
     }
     return $tempPenerimaan;
@@ -161,10 +176,44 @@ AND a.KODESUPP=:nobukti
       return 2;
     }
 
+    // Satu retur boleh berisi item dari beberapa No PRB, asalkan supplier, gudang, dan
+    // tipe PPN LPB-nya sama. Dicek dari database (bukan dari data browser).
+    $kunci = null;
+    foreach ($data as $d) {
+      $baris = DB::connection('SML')->selectOne("
+        select A.KODESUPP, isnull(A.Kodegdg,'') Kodegdg, isnull(F.PPN,-1) PpnLPB
+        from DBPRRBELIDET A
+        left outer join DBBELIDET F on A.NOPBL = F.NOBUKTI and A.URUTPBL = F.URUT
+        where A.NOBUKTI = cast(? as varchar(50)) and A.URUT = ?", [(string) $d['NOBUKTI'], (int) $d['Urut']]);
+      if (!$baris) {
+        return $this->tolak('Item ' . $d['Kodebrg'] . ' (' . $d['NOBUKTI'] . ') tidak ditemukan, mungkin sudah dihapus. Tutup form lalu buka lagi.');
+      }
+      if ($kunci === null) {
+        $kunci = $baris;
+        continue;
+      }
+      if (trim((string) $baris->KODESUPP) !== trim((string) $kunci->KODESUPP) || trim((string) $baris->Kodegdg) !== trim((string) $kunci->Kodegdg)) {
+        return $this->tolak('Item yang dicentang harus dari supplier dan gudang yang sama.');
+      }
+      if ((int) $baris->PpnLPB !== (int) $kunci->PpnLPB) {
+        return $this->tolak('Item yang dicentang harus dari LPB dengan tipe PPN yang sama (None/Exclude/Include).');
+      }
+    }
+
+    // Urutan No PRB sesuai urutan item yang dicentang; PRB pertama dipakai sp_InsertOutRbeli
+    // untuk membuat header retur.
+    $daftarPRB = [];
+    foreach ($data as $d) {
+      if (!in_array($d['NOBUKTI'], $daftarPRB, true)) {
+        $daftarPRB[] = $d['NOBUKTI'];
+      }
+    }
+    $noout = $daftarPRB[0];
+
     $result = 1;
 
     try {
-      DB::connection('SML')->transaction(function () use ($data, $date, $username, $noout, $periode, $norpb, $nourut) {
+      DB::connection('SML')->transaction(function () use ($data, $date, $username, $noout, $periode, $norpb, $nourut, $daftarPRB) {
         DB::connection('SML')->statement('delete	TempOutstanding where IDUser = :idUser',['idUser' => $username ]);
 
         foreach ($data as $d) {
@@ -187,14 +236,15 @@ AND a.KODESUPP=:nobukti
 
           // Qty retur tidak boleh melebihi sisa perintah retur saat disimpan (cek di browser memakai
           // sisa saat form dibuka). Rumus sama dengan sp_TempOutPRRBelitrade.
-          $sisa = $this->sisaPRB($noout, $d['Urut']);
+          // Pakai No PRB milik baris itu sendiri - satu retur bisa berisi beberapa PRB.
+          $sisa = $this->sisaPRB($d['NOBUKTI'], $d['Urut']);
           if ((float) $d['inputQntTerima'] > $sisa + 0.0001) {
             throw new \RuntimeException('SISA_PRB|' . $d['Kodebrg'] . '|' . $sisa);
           }
 
           $values = [
             $username,
-            $noout,
+            $d['NOBUKTI'],
             $periode->tahun,
             $periode->bulan,
             0,
@@ -209,8 +259,50 @@ AND a.KODESUPP=:nobukti
           DB::connection("SML")->statement('exec sp_TempOutPRRBelitrade ?,?,?,?,?,?,?,?,?,?,?',$values);
         }
 
-        $tempValues = [$norpb, $nourut,$date,$data[0]['Kodegdg'], $noout,"","",0,0, $username];
-        DB::connection('SML')->statement('exec sp_InsertOutRbeli ?,?,?,?,?,?,?,?,?,?', $tempValues);
+        // sp_InsertOutRbeli membuat header + detail dari SATU PRB (@NoPO). Versi yang sudah punya
+        // parameter @urutprb hanya memasukkan satu baris PRB itu (urut item pertama yang
+        // dicentang); versi lama memasukkan semua baris PRB tersebut. SP tidak diubah dari sini.
+        $punyaUrutPRB = DB::connection('SML')->selectOne(
+          "select count(*) n from sys.parameters where object_id = object_id('sp_InsertOutRbeli') and name = '@urutprb'");
+        if ($punyaUrutPRB && (int) $punyaUrutPRB->n > 0) {
+          $tempValues = [$norpb, $nourut,$date,$data[0]['Kodegdg'], $noout,"","",0,0, $username, (int) $data[0]['Urut']];
+          DB::connection('SML')->statement('exec sp_InsertOutRbeli ?,?,?,?,?,?,?,?,?,?,?', $tempValues);
+        } else {
+          $tempValues = [$norpb, $nourut,$date,$data[0]['Kodegdg'], $noout,"","",0,0, $username];
+          DB::connection('SML')->statement('exec sp_InsertOutRbeli ?,?,?,?,?,?,?,?,?,?', $tempValues);
+        }
+
+        // Item lain yang dicentang (PRB yang sama maupun PRB lain) yang belum dimasukkan SP
+        // dimasukkan di sini dengan kolom & sumber yang sama persis dengan isi SP tersebut.
+        // Nomor URUT SP selalu mulai dari 1, jadi di sini URUT dilanjutkan dari URUT terakhir.
+        foreach ($daftarPRB as $noPRB) {
+          $maxUrut = DB::connection('SML')->selectOne('select isnull(max(URUT),0) n from dbRBeliDet where NOBUKTI = ?', [$norpb]);
+          DB::connection('SML')->insert("
+            insert into dbRBeliDet (NOBUKTI, URUT, KODEBRG,NamaBrg, KodeGdg, PPN, DISC, QNT, Qnt2,
+              NOSAT, SATUAN, ISI, HARGA, DISCP, DISCTOT, BYANGKUT, NOPBL, URUTPBL,
+              KURS,DiscP2,DiscP3,DiscP4,DiscP5,IsJasa,NOBATCH,
+              NilaiPPN,Qnt1,NOPRB,UrutPRB)
+            select ?, ? + ROW_NUMBER() Over(Order by T.Urut),
+              T.KodeBrg, T.NAMABRG, ?, Bl.PPN, BL.Disc,
+              T.QntTerima,
+              case when T.NOSAT in (2,3) then T.QntTerima Else T.QntTerima/T.ISI End,
+              T.NoSat, T.Satuan, T.Isi, isnull(be.HARGA,0), isnull(be.DiscP,0),
+              isnull(be.DISCTOT,0), 0.00, bl.NOBUKTI, bd.URUT,
+              bl.KURS, isnull(be.DiscP2,0), isnull(be.DiscP3,0),
+              isnull(be.DiscP4,0), isnull(be.DiscP5,0), T.IsJasa,
+              Case when T.NOBATCH='' then '-' else T.Nobatch End,
+              (select top 1 nilaippn from dbnilaippn where cast(? as datetime) between tglawal and tglakhir),
+              case when T.NOSAT=1 then T.QntTerima else T.QntTerima * T.ISI End, bd.NOBUKTI, bd.URUT
+            from DBPRRBELI B
+            left outer join DBPRRBELIDET bd on B.NOBUKTI=bd.NOBUKTI
+            left outer join TempOutstanding T on T.NoBukti=bd.NOBUKTI and T.IDUser=? and bd.URUT=T.URUT and T.KodeWarna=bd.NOPBL
+            left outer join DBBELI BL on bd.NOPBL=bl.NOBUKTI
+            left outer join DBBELIDET Be on bd.NOPBL=be.NOBUKTI and bd.URUTPBL=be.URUT
+            where B.NOBUKTI = ? and T.QntTerima<>0
+              and not exists (select 1 from dbRBeliDet X
+                              where X.NOBUKTI = ? and X.NOPRB = bd.NOBUKTI and X.UrutPRB = bd.URUT)",
+            [$norpb, (int) $maxUrut->n, $data[0]['Kodegdg'], $date, $username, $noPRB, $norpb]);
+        }
 
         // sp_InsertOutRbeli tetap membuat header walaupun tidak ada barang yang masuk ke
         // dbRBeliDet - hasilnya dokumen retur kosong (tombol Detail tidak menampilkan apa pun).
@@ -286,6 +378,7 @@ AND a.KODESUPP=:nobukti
         when F.ppn=1 then 'Exclude'
         when F.ppn=2 then 'Include'
         End xtipe
+        ,isnull(A.Kodegdg,'') KODEGDG
   from DBPRRBELIDET A
   left outer join (select NOPRB,UrutPRB,SUM(Qnt1) Qnt1,SUM(Qnt2) Qnt2
   				 from DBRBELIDET Group By NOPRB,UrutPRB
@@ -310,7 +403,11 @@ AND a.KODESUPP=:nobukti
     " , [ "tahun" =>$periode->tahun , "bulan" => $periode->bulan, "tglawal1" => $tglawal1, "tglakhir1" => $tglakhir1]);
 
 
-    $collection1 = collect($tempoutstanding)->groupBy('KODESUPP');
+    // Satu baris tab Outstanding = satu kombinasi Supplier + Gudang (satu retur hanya boleh
+    // dari supplier & gudang yang sama, lihat spAdd).
+    $collection1 = collect($tempoutstanding)->groupBy(function ($r) {
+      return $r->KODESUPP . '|' . $r->KODEGDG;
+    });
     $outstandingArray = [];
     foreach ($collection1 as $p) {
       // code...
