@@ -363,3 +363,84 @@
     margin-top: 0;
   }
 }
+
+/* Panel Tambah/Edit item Kas & Bank (#formAddAdd di accounting/kas/_form.blade.php dan
+   accounting/bank/_form.blade.php). Satu grid 2 kolom (.aa-grid); tiap sel (.aa-half) adalah
+   grid sendiri: label | kode | nama, jadi kolom kiri & kanan sejajar di setiap baris.
+   Baris 1 menaruh pasangan kedua (Valas, Jumlah) di kolom "nama" lewat .aa-pair.
+   Sel bersyarat (#rowCustsupp, #rowNoTitipan, #rowCosting, #rowSubCosting) ada di urutan
+   terakhir; kas.js/bank.js menyembunyikannya lewat .hide() (display:none = keluar dari alur
+   grid), sehingga sel yang tampil otomatis bergeser mengisi tempat kosong. .show() jQuery
+   mengembalikan display:grid dari aturan di bawah. Jarak diatur gap, bukan .kas-row-tight. */
+#formBsGrid .aa-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 32px;
+  padding: 4px 0 8px;
+}
+
+/* Kolom label 112px: label tema Canvas huruf besar + letter-spacing 1px, jadi
+   "DEPARTEMEN"/"SUBCOSTING"/"KETERANGAN" butuh ~100px. */
+#formBsGrid .aa-half {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0 10px;
+  align-items: center;
+  min-width: 0;
+}
+
+/* Input yang membentang kolom kode + nama (Keterangan, Ket. Det, No Titipan). */
+#formBsGrid .aa-half .aa-span {
+  grid-column: 2 / -1;
+}
+
+/* Pasangan label + input di dalam kolom "nama" (Valas, Jumlah). */
+#formBsGrid .aa-pair {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 10px;
+  align-items: center;
+  min-width: 0;
+}
+
+/* Label tema Canvas punya margin-bottom: 10px global - dinolkan, jarak diatur gap. */
+#formBsGrid .aa-half > label,
+#formBsGrid .aa-pair > label {
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+
+/* Jumlah = angka yang paling penting di baris ini: lebih tebal, digit rata lebar. */
+#formBsGrid .form-control.aa-jumlah {
+  font-size: 15px;
+  /* font-weight: 400; */
+  font-variant-numeric: tabular-nums;
+}
+
+#formBsGrid .aa-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* < lg: satu sel per baris (kanan turun ke bawah kiri), urutan tetap. */
+@media (max-width: 991.98px) {
+  #formBsGrid .aa-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Layar sempit: label pindah ke atas input, satu kolom. */
+@media (max-width: 575.98px) {
+  #formBsGrid .aa-half {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px 0;
+  }
+
+  #formBsGrid .aa-half .aa-span {
+    grid-column: auto;
+  }
+}
