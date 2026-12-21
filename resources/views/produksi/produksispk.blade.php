@@ -156,19 +156,19 @@
               <label>Kode Barang</label>
               <div class="input-group">
                 <input type="text" class="form-control" id="input_spkbj_kodebrg" readonly placeholder="Pilih Barang Jadi">
-                <div class="input-group-append spk-aksi"><button type="button" class="btn btn-chip-biru btn-select" id="btn_spkbj_barang" onclick="spkPilihBarangJadi()" title="Cari Kode Barang"><i class="bi bi-search"></i></button></div>
+                <div style="height:32px;" class="input-group-append spk-aksi"><button type="button" class="btn btn-chip-biru btn-select" id="btn_spkbj_barang" onclick="spkPilihBarangJadi()" title="Cari Kode Barang"><i class="bi bi-search"></i></button></div>
               </div>
             </div>
             <div class="col-md-3">
               <label>Kode BOM</label>
               <div class="input-group">
                 <input type="text" class="form-control" id="input_spkbj_kodebom" readonly placeholder="Pilih Kode Barang dulu">
-                <div class="input-group-append spk-aksi"><button type="button" class="btn btn-chip-biru btn-select" id="btn_spkbj_bom" onclick="spkPilihBOM()" title="Cari Kode BOM"><i class="bi bi-search"></i></button></div>
+                <div style="height:32px;" class="input-group-append spk-aksi"><button type="button" class="btn btn-chip-biru btn-select" id="btn_spkbj_bom" onclick="spkPilihBOM()" title="Cari Kode BOM"><i class="bi bi-search"></i></button></div>
               </div>
             </div>
             <div class="col-md-2">
               <label>QTY</label>
-              <input type="text" inputmode="decimal" class="form-control" id="input_spkbj_qnt" value="0.00" oninput="formatAngkaKetik(this); spkBJQntPreviewDebounced()" onblur="formatAngkaInput(this); spkBJQntPreviewDebounced()">
+              <input type="text" inputmode="decimal" class="form-control text-right" id="input_spkbj_qnt" value="0.00" oninput="formatAngkaKetik(this); spkBJQntPreviewDebounced()" onblur="formatAngkaInput(this); spkBJQntPreviewDebounced()">
             </div>
             <div class="col-md-2">
               <label>Satuan</label>
@@ -193,7 +193,7 @@
         <div class="container-fluid mt-2">
           <table class="pb-sub-table" style="width:100%;">
             <thead>
-              <tr><th>Kode Barang</th><th>Nama Barang</th><th>Kode Proses</th><th>QTY</th><th>Sat</th><th class="spk-aksi">Actions</th></tr>
+              <tr><th>Kode Barang</th><th>Nama Barang</th><th>Kode Proses</th><th class="text-right">QTY</th><th>Sat</th><th class="spk-aksi">Actions</th></tr>
             </thead>
             <tbody id="tabel_data_spkdet"><tr><td colspan="6" class="text-center text-muted">Belum ada Bahan Baku</td></tr></tbody>
           </table>
@@ -221,7 +221,7 @@
             </div>
             <div class="col-md-2">
               <label>QTY</label>
-              <input type="text" inputmode="decimal" class="form-control" id="input_spkdet_qnt" value="0.00" oninput="formatAngkaKetik(this)" onblur="formatAngkaInput(this)">
+              <input type="text" inputmode="decimal" class="form-control text-right" id="input_spkdet_qnt" value="0.00" oninput="formatAngkaKetik(this)" onblur="formatAngkaInput(this)">
             </div>
             <div class="col-md-2">
               <label>Satuan</label>
@@ -1053,7 +1053,7 @@ function spkRefreshDet () {
             <td>${item.KODEBRG ?? ''}</td>
             <td>${item.NamaBrg ?? ''}</td>
             <td>${item.KodePrs ? item.KodePrs + (item.NamaPrs ? ' - ' + item.NamaPrs : '') : '-'}</td>
-            <td class="spk-det-qty">${formatAngka(Number(item.QNT ?? 0).toFixed(2))}</td>
+            <td class="spk-det-qty text-right">${formatAngka(Number(item.QNT ?? 0).toFixed(2))}</td>
             <td>${item.SATUAN ?? ''}</td>
             <td class="text-center spk-aksi">
               <button class="btn-action-sm btn-action-success" type="button" onclick="spkDetEdit(${item.URUT}, '${item.KODEBRG}', ${item.QNT ?? 0}, '${item.SATUAN ?? ''}', '${item.KodePrs ?? ''}')"><i class="bi bi-pen"></i></button>

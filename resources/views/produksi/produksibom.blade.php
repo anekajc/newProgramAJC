@@ -310,6 +310,38 @@
     font-size: 12px;
   }
 
+  /* Panel Detail BOM (3rd panel kanan, #tabel_detailbom_main) dan modal Tambah/Edit lama
+     (modalProduksiBOM.blade.php, #tabel_detailbom) sama-sama BUKAN bagian dari 3-panel yang
+     baris-tingginya dikunci 32px di atas (keduanya mengambil sisa tinggi kolom / modal lega),
+     jadi tombol aksinya dikembalikan ke ukuran normal .btn-action-sm (30px) dan dipaksa satu
+     baris (nowrap) supaya pencil+trash sejajar X-axis, bukan numpuk Y-axis. */
+  #tabel_detailbom_main tbody td .btn-action-sm,
+  #tabel_detailbom tbody td .btn-action-sm {
+    width: 30px;
+    height: 30px;
+    margin: 2px;
+    font-size: 13px;
+  }
+
+  /* nowrap saja tidak cukup -- automatic table layout tetap bisa menyusutkan kolom Actions
+     di bawah lebar 2 tombolnya kalau kolom Nama Barang di baris lain butuh lebih banyak ruang
+     (perhitungan lebar kolom dibagi rata per tabel, bukan per baris), jadi kolom terakhir
+     dikunci lebarnya eksplisit supaya tidak pernah ikut disusutkan. */
+  #tabel_detailbom_main thead th:last-child,
+  #tabel_detailbom_main tbody td:last-child,
+  #tabel_detailbom thead th:last-child,
+  #tabel_detailbom tbody td:last-child {
+    white-space: nowrap;
+    width: 90px;
+  }
+
+  #tabel_detailbom_main tbody td,
+  #tabel_detailbom tbody td {
+    height: auto;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
   /* Ukuran 3 panel kanan: Daftar BOM & Daftar Proses setinggi header + --pb-rows-visible baris
      (3) saja, lebih dari itu discroll vertikal di dalam panelnya (thead dibuat sticky supaya
      tetap kelihatan saat discroll). Detail BOM (panel ke-3) mengambil SISA tinggi kolom, jadi
@@ -433,15 +465,15 @@
             <button type="button" class="btn btn-sm btn-chip-biru" onclick="pbDetMainTambahBaris()">Tambah Detail</button>
           </div>
           <div style="overflow-x:auto;">
-            <table class="pb-sub-table">
+            <table id="tabel_detailbom_main" class="pb-sub-table">
               <thead>
                 <tr>
                   <th>Kode Barang</th>
                   <th>Nama Barang</th>
                   <th>Sat</th>
-                  <th>Numerator</th>
-                  <th>Denominator</th>
-                  <th>Loss Ratio</th>
+                  <th class="text-right">Numerator</th>
+                  <th class="text-right">Denominator</th>
+                  <th class="text-right">Loss Ratio</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -1089,9 +1121,9 @@ function pbDetMainRenderRows () {
         <td>${item.KodeBrg ?? ''}</td>
         <td>${item.NAMABRG ?? ''}</td>
         <td>${item.SAT1 ?? ''}</td>
-        <td>${formatAngka(Number(item.Numerator ?? 0).toFixed(2))}</td>
-        <td>${formatAngka(Number(item.Denominator ?? 0).toFixed(2))}</td>
-        <td>${formatAngka(Number(item.LossRatio ?? 0).toFixed(2))}</td>
+        <td class="text-right">${formatAngka(Number(item.Numerator ?? 0).toFixed(2))}</td>
+        <td class="text-right">${formatAngka(Number(item.Denominator ?? 0).toFixed(2))}</td>
+        <td class="text-right">${formatAngka(Number(item.LossRatio ?? 0).toFixed(2))}</td>
         <td class="text-center">
           <button class="btn-action-sm btn-action-success" type="button" onclick="pbDetMainEditBaris(${item.Urut})"><i class="bi bi-pen"></i></button>
           <button class="btn-action-sm btn-action-danger" type="button" onclick="pbDetMainHapusBaris(${item.Urut}, '${namaEsc}')"><i class="bi bi-trash"></i></button>

@@ -47,17 +47,23 @@ class ProduksiPermintaanTambahanController extends Controller
   }
 
   // Daftar permintaan (landing page), periode aktif (Tanggal header). Status dihitung dari
-  // IsApprove/IsReject supaya blade tidak perlu menduplikasi logikanya.
+  // IsApprove/IsReject/QtyOto supaya blade tidak perlu menduplikasi logikanya -- 4 kemungkinan:
+  // Ditolak, Sudah (semua baris lunas-oto), Sebagian (ada progres QtyOto tapi belum semua lunas),
+  // Belum (belum ada progres sama sekali). Otorisasi (termasuk partial) ada di Pemakaian Tambahan,
+  // lihat ProduksiPemakaianTambahanController::otorisasi().
   public function listAll(Request $req) {
     return DB::connection('SML')->select(
-      "SELECT Nobukti, Tanggal, NoBuktiBP AS NoSPK, UserMinta, TglMinta, Keterangan,
-              ISNULL(IsApprove,0) AS IsApprove, ISNULL(IsReject,0) AS IsReject, OtoUser, TglOto, KetTolak,
-              CASE WHEN ISNULL(IsReject,0) = 1 THEN 'Ditolak'
-                   WHEN ISNULL(IsApprove,0) = 1 THEN 'Disetujui'
-                   ELSE 'Pending' END AS Status
-       FROM DBPermintaanTambahan
-       WHERE YEAR(Tanggal) = ? AND MONTH(Tanggal) = ?
-       ORDER BY Tanggal DESC",
+      "SELECT H.Nobukti, H.Tanggal, H.NoBuktiBP AS NoSPK, H.UserMinta, H.TglMinta, H.Keterangan,
+              ISNULL(H.IsApprove,0) AS IsApprove, ISNULL(H.IsReject,0) AS IsReject, H.OtoUser, H.TglOto, H.KetTolak,
+              CASE WHEN ISNULL(H.IsReject,0) = 1 THEN 'Ditolak'
+                   WHEN ISNULL(H.IsApprove,0) = 1 THEN 'Sudah'
+                   WHEN EXISTS (
+                     SELECT 1 FROM DBPermintaanTambahanDet D WHERE D.Nobukti = H.Nobukti AND ISNULL(D.QtyOto,0) > 0
+                   ) THEN 'Sebagian'
+                   ELSE 'Belum' END AS Status
+       FROM DBPermintaanTambahan H
+       WHERE YEAR(H.Tanggal) = ? AND MONTH(H.Tanggal) = ?
+       ORDER BY H.Tanggal DESC",
       [(int) $req->tahun, (int) $req->bulan]
     );
   }
@@ -145,19 +151,26 @@ class ProduksiPermintaanTambahanController extends Controller
     ]);
   }
 
-  // Detail satu permintaan -- header + baris (IsProses baris baru berarti sesuatu setelah diotorisasi
-  // di Pemakaian Tambahan; di sini selalu 0 untuk permintaan yang masih Pending).
+  // Detail satu permintaan -- header (termasuk Status Sudah/Sebagian/Belum/Ditolak, logika sama dengan
+  // listAll()) + baris. QtyOto per baris = akumulasi Qty yang sudah diotorisasi partial/penuh di
+  // Pemakaian Tambahan; IsProses jadi 1 begitu baris itu lunas (QtyOto >= Qnt).
   public function detail(Request $req) {
     $header = DB::connection('SML')->selectOne(
       "SELECT Nobukti, Tanggal, NoBuktiBP AS NoSPK, UserMinta, TglMinta, Keterangan,
-              ISNULL(IsApprove,0) AS IsApprove, ISNULL(IsReject,0) AS IsReject, OtoUser, TglOto, KetTolak
+              ISNULL(IsApprove,0) AS IsApprove, ISNULL(IsReject,0) AS IsReject, OtoUser, TglOto, KetTolak,
+              CASE WHEN ISNULL(IsReject,0) = 1 THEN 'Ditolak'
+                   WHEN ISNULL(IsApprove,0) = 1 THEN 'Sudah'
+                   WHEN EXISTS (
+                     SELECT 1 FROM DBPermintaanTambahanDet D WHERE D.Nobukti = DBPermintaanTambahan.Nobukti AND ISNULL(D.QtyOto,0) > 0
+                   ) THEN 'Sebagian'
+                   ELSE 'Belum' END AS Status
        FROM DBPermintaanTambahan WHERE Nobukti = ?",
       [$req->nobukti]
     );
     if (!$header) { return response()->json(['message' => 'Permintaan tidak ditemukan'], 404); }
 
     $items = DB::connection('SML')->select(
-      "SELECT D.Urut, D.KodeBrg, B.NAMABRG, D.Qnt, B.SAT1 AS Sat, ISNULL(D.IsProses,0) AS IsProses
+      "SELECT D.Urut, D.KodeBrg, B.NAMABRG, D.Qnt, B.SAT1 AS Sat, ISNULL(D.IsProses,0) AS IsProses, ISNULL(D.QtyOto,0) AS QtyOto
        FROM DBPermintaanTambahanDet D
        LEFT OUTER JOIN DBBARANG B ON B.KODEBRG = D.KodeBrg
        WHERE D.Nobukti = ?
@@ -224,11 +237,16 @@ class ProduksiPermintaanTambahanController extends Controller
     return response()->json(['success' => true, 'nobukti' => $nb['nobukti']]);
   }
 
-  // Hanya permintaan yang masih Pending (belum IsApprove/IsReject) yang boleh diubah/dihapus.
+  // Hanya permintaan yang masih Belum (IsApprove/IsReject keduanya 0 DAN belum ada baris yang
+  // diotorisasi sebagian sekalipun, QtyOto semuanya 0) yang boleh diubah/dihapus -- begitu Pemakaian
+  // Tambahan sudah menyentuh satu baris pun (Sebagian), Edit/Hapus di sini akan merusak baris SPKDET
+  // yang sudah terlanjur masuk, jadi ditolak sama seperti Sudah/Ditolak.
   private function pastikanPending($db, $nobukti) {
     $header = $db->selectOne('SELECT IsApprove, IsReject FROM DBPermintaanTambahan WHERE Nobukti = ?', [$nobukti]);
     if (!$header) { return 'Permintaan tidak ditemukan'; }
     if ($header->IsApprove || $header->IsReject) { return 'Permintaan sudah diproses di Pemakaian Tambahan, tidak bisa diubah/dihapus'; }
+    $adaProgres = $db->selectOne('SELECT 1 AS x FROM DBPermintaanTambahanDet WHERE Nobukti = ? AND ISNULL(QtyOto,0) > 0', [$nobukti]);
+    if ($adaProgres) { return 'Permintaan sudah sebagian diotorisasi di Pemakaian Tambahan, tidak bisa diubah/dihapus'; }
     return null;
   }
 

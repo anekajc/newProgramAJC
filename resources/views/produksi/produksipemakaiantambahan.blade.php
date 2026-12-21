@@ -51,6 +51,48 @@
     margin: 18px 0 6px;
   }
 
+  /* Status Outstanding PTB (Belum/Sebagian) -- gaya sama dengan .prm-badge di
+     produksipermintaantambahan.blade.php. */
+  .pt-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .pt-badge-belum { background: #fff7e6; color: #b7791f; }
+  .pt-badge-sebagian { background: #e8f0fe; color: #2563eb; }
+  .pt-badge-sudah { background: #e6f7ee; color: #2f8a5b; }
+
+  /* Kolom Qty Otorisasi di grid form Tambah (#page2) bisa diedit langsung -- pola sama dengan
+     .bp-qnt-input di produksipemakaianbahan.blade.php. */
+  #ptFormGrid .pt-grid .pt-qnt-input {
+    display: inline-block;
+    width: 120px;
+    height: 30px;
+    padding: 2px 8px;
+    text-align: right;
+    font-size: 13px;
+  }
+  #ptFormGrid .pt-grid .pt-qnt-input.is-invalid-qnt {
+    border-color: #dc3545;
+    background: #fff5f5;
+  }
+
+  .btn-pill-pastel-green {
+    background: #e6f7ee;
+    border: 1px solid #c3ead6;
+    color: #2f8a5b;
+    font-size: 11px;
+    padding: 2px 10px;
+  }
+  .btn-pill-pastel-green:hover,
+  .btn-pill-pastel-green:focus {
+    background: #d6f0e3;
+    border-color: #b0e0c6;
+    color: #256f49;
+  }
+
   /* Header kolom interaktif (report-table.js, lewat MasterList.kolom()) -- po-table-header.css
      cuma menggaya id tabel yang didaftarkan di sana (#tabel, #tabel2, dst, dipakai halaman lain),
      #tabel_out/#tabel_app tidak termasuk jadi th-grip/th-gear tampil polos tanpa ini. Aturan di
@@ -241,9 +283,97 @@
   </div>
 </div>
 
+{{-- ============================================================
+     PAGE 2 -- Form Otorisasi (buttonAdd), menggantikan dialog konfirmasi Otorisasi lama. Kerangka
+     disamakan dengan form Tambah BP di produksipemakaianbahan.blade.php (#formBsGrid): header
+     read-only (No. Bukti/No. SPK/Tanggal/User Minta/Keterangan) + grid Kode Barang dengan kolom Qty
+     Otorisasi BISA DIEDIT (pt-qnt-input, dibatasi ke sisa baris itu) supaya otorisasi bisa PARTIAL --
+     qty yang tidak diisi penuh tetap outstanding, baris itu bisa dibuka lagi lewat buttonAdd nanti.
+     ============================================================ --}}
+<div id="page2" class="container-fluid" style="display: none">
+<div id="ptFormGrid">
+  <div class="row">
+    <div class="col-6 text-left">
+      <h5 id="ptFormJudul" style="margin:0; font-weight:700;">Otorisasi Permintaan Tambahan</h5>
+    </div>
+    <div class="col-6 text-right">
+      <button type="button" class="btn btn-danger btn-lg" style="
+              height: 30px;
+              padding: 4px 12px;
+              border-radius: 20px;
+              font-size: 0.75rem;
+              font-weight: 600;
+              text-transform: uppercase;
+              transition: background-color 0.3s, box-shadow 0.3s;
+              box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);"
+          onclick="ptTutupForm()">
+        Close
+      </button>
+    </div>
+  </div>
+
+  <div class="modal-body" id="ptFormBody" style="padding-left:0; padding-right:0;">
+    <div class="row">
+      <div class="col-md-3">
+        <div class="form-group">
+          <label>No. SPK</label>
+          <input type="text" class="form-control" id="input_ptform_spk" disabled>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="form-group">
+          <label>Tanggal</label>
+          <input type="text" class="form-control" id="input_ptform_tanggal" disabled>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="form-group">
+          <label>User Minta</label>
+          <input type="text" class="form-control" id="input_ptform_user" disabled>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="form-group">
+          <label>Gudang <span class="text-danger">*</span></label>
+          <select class="form-control" id="input_ptform_gudang"></select>
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Keterangan</label>
+      <textarea class="form-control" id="input_ptform_keterangan" rows="2" disabled></textarea>
+    </div>
+
+    <div class="row mt-2">
+      <div class="col-12 d-flex justify-content-end gap-2 mb-1" id="ptFormSwitcherQty">
+        <button type="button" class="btn btn-sm rounded-pill btn-pill-pastel-green" onclick="ptIsiSemuaQty(0)">Isi 0 Semua</button>
+        <button type="button" class="btn btn-sm rounded-pill btn-pill-pastel-green" onclick="ptIsiSemuaQty('sisa')">Isi Sisa Semua</button>
+      </div>
+      <div class="col-12" style="overflow:auto;">
+        <table class="pt-grid">
+          <thead>
+            <tr>
+              <th>Kode Barang</th><th>Nama Barang</th>
+              <th class="text-right">Qty Diminta</th><th class="text-right">Qty Sudah Oto</th>
+              <th class="text-right">Qty Otorisasi</th><th>Sat</th>
+            </tr>
+          </thead>
+          <tbody id="tabel_data_ptform"><tr><td colspan="6" class="text-center text-muted">Memuat...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="text-right mt-3" id="ptFormAksi">
+      <button type="button" class="btn btn-sm btn-danger" onclick="ptTutupForm()">Batal</button>
+      <button type="button" class="btn btn-sm btn-chip-biru" onclick="ptSimpanOtorisasi()">Simpan</button>
+    </div>
+  </div>
+</div>
+</div>
+
 {{-- Detail satu permintaan -- header + baris, dipakai dari kedua tab
      (ProduksiPemakaianTambahanController::detail(), struktur sama dengan
-     ProduksiPermintaanTambahanController::detail()). Kolom "Masuk SPK" per baris = IsProses. --}}
+     ProduksiPermintaanTambahanController::detail()). Kolom "Masuk BP" per baris = IsProses. --}}
 <div class="modal fade" id="formDetailPT" tabindex="-1" role="dialog" aria-labelledby="formDetailPTLabel" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
     <div class="modal-content">
@@ -304,7 +434,7 @@
           <div class="col-12" style="overflow:auto;">
             <table class="pt-grid">
               <thead>
-                <tr><th>Kode Barang</th><th>Nama Barang</th><th class="text-right">Qty</th><th>Sat</th><th>Masuk SPK</th></tr>
+                <tr><th>Kode Barang</th><th>Nama Barang</th><th class="text-right">Qty</th><th>Sat</th><th>Masuk BP</th></tr>
               </thead>
               <tbody id="tabel_data_ptdetailitem"><tr><td colspan="5" class="text-center text-muted">Memuat...</td></tr></tbody>
             </table>
@@ -339,20 +469,36 @@ const OUT_KOLOM = [
   ['Nobukti', 'No. Bukti', 1, 'varchar', 0, 0],
   ['NoSPK', 'No. SPK', 1, 'varchar', 0, 0],
   ['Keterangan', 'Keterangan', 1, 'varchar', 0, 0],
+  ['Status', 'Status', 1, 'varchar', 0, 0],
   ['Tanggal', 'Tanggal', 1, 'date', 0, 0],
   ['UserMinta', 'User Minta', 1, 'varchar', 0, 0]
 ]
 
-// Kolom tabel Pemakaian Tambahan (riwayat disetujui) -- mode 2.
+// Status Outstanding PTB -- Belum (belum ada progres) / Sebagian (sudah ada baris yang diotorisasi
+// sebagian/penuh tapi permintaan ini sendiri belum lunas semua -- lihat listOutstanding()).
+function ptBadgeStatus (status) {
+  let kelas = status === 'Sebagian' ? 'pt-badge-sebagian' : 'pt-badge-belum'
+  return '<span class="pt-badge ' + kelas + '">' + (status ?? '') + '</span>'
+}
+
+// Kolom tabel Pemakaian Tambahan (riwayat otorisasi, Sudah ATAU Sebagian -- lihat
+// ProduksiPemakaianTambahanController::listApproved()) -- mode 2.
 const APP_KOLOM = [
   ['Nobukti', 'No. Bukti', 1, 'varchar', 0, 0],
   ['NoSPK', 'No. SPK', 1, 'varchar', 0, 0],
   ['Keterangan', 'Keterangan', 1, 'varchar', 0, 0],
+  ['Status', 'Status', 1, 'varchar', 0, 0],
   ['Tanggal', 'Tanggal', 1, 'date', 0, 0],
   ['UserMinta', 'User Minta', 1, 'varchar', 0, 0],
   ['OtoUser', 'Oto User', 1, 'varchar', 0, 0],
   ['TglOto', 'Tgl Oto', 1, 'date', 0, 0]
 ]
+
+// Status Pemakaian Tambahan -- Sudah (lunas) / Sebagian (masih outstanding sisanya, lihat Outstanding PTB).
+function ptAppBadgeStatus (status) {
+  let kelas = status === 'Sudah' ? 'pt-badge-sudah' : 'pt-badge-sebagian'
+  return '<span class="pt-badge ' + kelas + '">' + (status ?? '') + '</span>'
+}
 
 function ptOpsi (lenSel) {
   return MasterList.opsi({ pageLength: Number($(lenSel).val()) || 10 })
@@ -377,14 +523,15 @@ function renderTabelOut () {
 
   let cols = MasterList.kolomTampil('#tabel_out')
   document.getElementById('tabel_out_header').innerHTML = MasterList.headHtml(cols)
+  let khusus = { Status: (item) => '<td>' + ptBadgeStatus(item.Status) + '</td>' }
 
   let rowTable = ''
   dataOut.forEach((item) => {
     let aksi = '<div class="action-buttons-wrap">'
     aksi += `<button title="Detail" class="btn-action-sm btn-action-warning" type="button" onclick='ptBukaDetail(${JSON.stringify(item)})'><i class="bi bi-info"></i></button>`
-    aksi += `<button title="Otorisasi" class="btn-action-sm btn-action-primary" type="button" onclick="ptOtorisasi('${item.Nobukti}')"><i class="bi bi-check-lg"></i></button>`
+    aksi += `<button title="Tambah" class="btn-action-sm btn-action-primary" type="button" onclick="ptBukaAddForm('${item.Nobukti}')"><i class="bi bi-plus"></i></button>`
     aksi += '</div>'
-    rowTable += MasterList.baris(item, cols, aksi)
+    rowTable += MasterList.baris(item, cols, aksi, khusus)
   })
 
   document.getElementById('tabel_data_out').innerHTML = rowTable || ('<tr><td colspan="' + (cols.length + 1) + '" class="text-center text-muted">Tidak ada Outstanding PTB</td></tr>')
@@ -412,11 +559,12 @@ function renderTabelApp () {
 
   let cols = MasterList.kolomTampil('#tabel_app')
   document.getElementById('tabel_app_header').innerHTML = MasterList.headHtml(cols)
+  let khusus = { Status: (item) => '<td>' + ptAppBadgeStatus(item.Status) + '</td>' }
 
   let rowTable = ''
   dataApp.forEach((item) => {
     let aksi = `<button title="Detail" class="btn-action-sm btn-action-warning" type="button" onclick='ptBukaDetail(${JSON.stringify(item)})'><i class="bi bi-info"></i></button>`
-    rowTable += MasterList.baris(item, cols, aksi)
+    rowTable += MasterList.baris(item, cols, aksi, khusus)
   })
 
   document.getElementById('tabel_data_app').innerHTML = rowTable || ('<tr><td colspan="' + (cols.length + 1) + '" class="text-center text-muted">Belum ada Pemakaian Tambahan</td></tr>')
@@ -474,7 +622,7 @@ function ptBukaDetail (item) {
             <td>${it.NAMABRG ?? ''}</td>
             <td class="text-right">${formatAngkaPT(Number(it.Qnt ?? 0))}</td>
             <td>${it.Sat ?? ''}</td>
-            <td>${Number(it.IsProses) ? '<i class="bi bi-check-circle-fill" style="color:#2f8a5b;"></i>' : '-'}</td>
+            <td>${ptMasukBPLabel(it)}</td>
           </tr>`
       })
       document.getElementById('tabel_data_ptdetailitem').innerHTML = rowTable
@@ -487,22 +635,206 @@ function ptBukaDetail (item) {
   $('#formDetailPT').modal('show')
 }
 
-// Otorisasi -- tiap baris permintaan dicoba masuk ke DBSPKDET (sp_SPK Choice 'I'); kalau ada
-// setidaknya satu baris berhasil, permintaan pindah dari Outstanding PTB ke Pemakaian Tambahan.
-function ptOtorisasi (nobukti) {
-  alertify.confirm('Otorisasi Permintaan', 'Otorisasi permintaan ' + nobukti + ' -- semua Kode Barang yang diminta akan dimasukkan ke SPK target?', function () {
+// Kolom "Masuk BP" di Detail -- checkmark hijau kalau baris itu sudah lunas (QtyOto >= Qnt), angka
+// "sudah/diminta" kalau baru sebagian, "-" kalau belum tersentuh sama sekali.
+function ptMasukBPLabel (it) {
+  let qty = Number(it.Qnt ?? 0)
+  let oto = Number(it.QtyOto ?? 0)
+  if (oto <= 0) { return '-' }
+  if (oto >= qty - 0.01) { return '<i class="bi bi-check-circle-fill" style="color:#2f8a5b;"></i>' }
+  return '<span style="color:#b7791f;">' + formatAngkaPT(oto) + ' / ' + formatAngkaPT(qty) + '</span>'
+}
+
+// ===================== Form Otorisasi / buttonAdd (#page2) =====================
+// Menggantikan dialog konfirmasi Otorisasi lama -- Qty per baris sekarang BISA DIEDIT (dibatasi ke
+// sisa Qnt-QtyOto baris itu) supaya otorisasi bisa PARTIAL, pola sama dengan form Tambah BP di
+// produksipemakaianbahan.blade.php (bpAmbilSPK()/bp-qnt-input).
+
+let ptNobuktiAktif = null
+
+function ptBukaAddForm (nobukti) {
+  ptNobuktiAktif = nobukti
+  document.getElementById('input_ptform_spk').value = ''
+  document.getElementById('input_ptform_tanggal').value = ''
+  document.getElementById('input_ptform_user').value = ''
+  document.getElementById('input_ptform_keterangan').value = ''
+  document.getElementById('tabel_data_ptform').innerHTML = '<tr><td colspan="6" class="text-center text-muted">Memuat...</td></tr>'
+  ptIsiGudang()
+
+  $.ajax({
+    url: "{!! url('produksipemakaiantambahandetail') !!}",
+    type: "get",
+    dataType: "json",
+    data: { nobukti: nobukti },
+    success: function (res) {
+      let h = res.header || {}
+      document.getElementById('input_ptform_spk').value = h.NoSPK ?? ''
+      document.getElementById('input_ptform_tanggal').value = h.Tanggal ? String(h.Tanggal).substring(0, 10) : ''
+      document.getElementById('input_ptform_user').value = h.UserMinta ?? ''
+      document.getElementById('input_ptform_keterangan').value = h.Keterangan ?? ''
+
+      // Baris yang sudah lunas (sisa <= 0) tidak perlu ditampilkan lagi di sini -- tidak ada lagi yang
+      // bisa diotorisasi dari baris itu.
+      let rows = (Array.isArray(res.items) ? res.items : []).filter((it) => Number(it.Qnt ?? 0) - Number(it.QtyOto ?? 0) > 0.01)
+      if (!rows.length) {
+        document.getElementById('tabel_data_ptform').innerHTML = '<tr><td colspan="6" class="text-center text-muted">Semua baris sudah lunas diotorisasi</td></tr>'
+        return
+      }
+      let rowTable = ''
+      rows.forEach((it) => {
+        let sisa = Math.max(Number(it.Qnt ?? 0) - Number(it.QtyOto ?? 0), 0)
+        rowTable += `
+          <tr>
+            <td>${it.KodeBrg ?? ''}</td>
+            <td>${it.NAMABRG ?? ''}</td>
+            <td class="text-right">${formatAngkaPT(Number(it.Qnt ?? 0))}</td>
+            <td class="text-right">${formatAngkaPT(Number(it.QtyOto ?? 0))}</td>
+            <td class="text-right"><input type="text" inputmode="decimal" class="form-control pt-qnt-input" data-urut="${it.Urut}" data-sisa="${sisa}" value="${formatAngkaPT(sisa)}"></td>
+            <td>${it.Sat ?? ''}</td>
+          </tr>`
+      })
+      document.getElementById('tabel_data_ptform').innerHTML = rowTable
+    },
+    error: function () {
+      document.getElementById('tabel_data_ptform').innerHTML = '<tr><td colspan="6" class="text-center text-muted">Gagal memuat detail</td></tr>'
+    }
+  })
+
+  $('#page1').hide()
+  $('#page2').show()
+}
+
+function ptTutupForm () {
+  $('#page2').hide()
+  $('#page1').show()
+  if (window.mktAturTinggiTabel) { window.mktAturTinggiTabel() }
+}
+
+// Dropdown Gudang (DBGUDANG aktif) -- dimuat ulang tiap form dibuka, pola sama dengan
+// produksipemakaianbahan.blade.php::bpIsiGudang().
+function ptIsiGudang () {
+  $.ajax({
+    url: "{!! url('produksipemakaiantambahanlistgudang') !!}",
+    type: "get",
+    dataType: "json",
+    success: function (res) {
+      let opsi = '<option value="">- Pilih Gudang -</option>'
+      ;(Array.isArray(res) ? res : []).forEach((g) => {
+        opsi += `<option value="${g.KODEGDG}">${g.KODEGDG} - ${g.NAMA}</option>`
+      })
+      document.getElementById('input_ptform_gudang').innerHTML = opsi
+    },
+    error: function () {
+      alertify.error('Gagal memuat daftar Gudang (coba muat ulang halaman)')
+    }
+  })
+}
+
+// Switcher di atas grid -- "Isi 0 Semua" (batalkan niat otorisasi baris itu saat ini, tetap outstanding)
+// atau "Isi Sisa Semua" (otorisasi penuh semua baris yang masih tampil), pola sama dengan bpIsiSemuaQty().
+function ptIsiSemuaQty (mode) {
+  $('#tabel_data_ptform .pt-qnt-input').each(function () {
+    let n = mode === 0 ? 0 : Math.max(this.dataset.sisa !== undefined ? Number(this.dataset.sisa) : 0, 0)
+    this.value = formatAngkaPT(n)
+    this.classList.remove('is-invalid-qnt')
+  })
+}
+
+function angkaPT (teks) {
+  let t = String(teks ?? '').replace(/,/g, '').trim()
+  return t === '' ? NaN : Number(t)
+}
+
+// Qty Otorisasi: saat mengetik hanya angka dan titik (maks. 2 desimal) yang diterima; saat keluar
+// kolom dirapikan ke format 2 desimal dan dibatasi (clamp) ke sisa baris itu (data-sisa).
+$(document).on('input', '#tabel_data_ptform .pt-qnt-input', function () {
+  let v = this.value.replace(/[^0-9.]/g, '')
+  let titik = v.indexOf('.')
+  if (titik !== -1) {
+    v = v.slice(0, titik + 1) + v.slice(titik + 1).replace(/\./g, '').slice(0, 2)
+  }
+  this.value = v
+  this.classList.remove('is-invalid-qnt')
+})
+
+$(document).on('blur', '#tabel_data_ptform .pt-qnt-input', function () {
+  let n = angkaPT(this.value)
+  if (isNaN(n)) { this.classList.add('is-invalid-qnt'); return }
+  let sisa = this.dataset.sisa !== undefined ? Number(this.dataset.sisa) : null
+  if (sisa !== null && !isNaN(sisa) && n > sisa) {
+    n = Math.max(sisa, 0)
+    alertify.warning('Qty tidak boleh melebihi sisa (' + formatAngkaPT(sisa) + ')')
+  }
+  this.value = formatAngkaPT(n)
+  this.classList.toggle('is-invalid-qnt', n < 0)
+})
+
+// Enter di kolom Qty pindah ke Qty baris berikutnya (seperti grid BP).
+$(document).on('keydown', '#tabel_data_ptform .pt-qnt-input', function (e) {
+  if (e.key !== 'Enter') { return }
+  e.preventDefault()
+  let semua = $('#tabel_data_ptform .pt-qnt-input')
+  let i = semua.index(this)
+  if (i < semua.length - 1) { semua.eq(i + 1).focus().select() } else { this.blur() }
+})
+
+// Simpan -- kirim qty[Urut] = jumlah yang diisi (0/kosong tidak dikirim, artinya baris itu dilewati
+// ronde ini) ke otorisasi() (PARTIAL, lihat ProduksiPemakaianTambahanController::otorisasi()).
+function ptSimpanOtorisasi () {
+  let inputs = $('#tabel_data_ptform .pt-qnt-input')
+  if (!inputs.length) {
+    alertify.warning('Tidak ada baris untuk diotorisasi')
+    return
+  }
+
+  let qty = {}
+  let salah = null
+  let adaYangDiisi = false
+  inputs.each(function () {
+    let n = angkaPT(this.value)
+    if (isNaN(n) || n < 0) {
+      this.classList.add('is-invalid-qnt')
+      if (!salah) { salah = this }
+    } else {
+      this.classList.remove('is-invalid-qnt')
+      if (n > 0) {
+        qty[$(this).data('urut')] = n
+        adaYangDiisi = true
+      }
+    }
+  })
+  if (salah) {
+    alertify.warning('Qty harus berupa angka 0 atau lebih')
+    salah.focus()
+    return
+  }
+  if (!adaYangDiisi) {
+    alertify.warning('Isi Qty setidaknya satu baris (lebih dari 0)')
+    return
+  }
+
+  let kodegdg = $('#input_ptform_gudang').val()
+  if (!kodegdg) {
+    alertify.warning('Pilih Gudang terlebih dahulu')
+    return
+  }
+
+  alertify.confirm('Otorisasi Permintaan', 'Otorisasi permintaan ' + ptNobuktiAktif + ' sesuai Qty yang diisi? Satu dokumen BP baru akan dibuat.', function () {
     $.ajax({
       url: "{!! url('produksipemakaiantambahanotorisasi') !!}",
       type: "post",
       dataType: "json",
-      data: { _token: $('#_token').val(), nobukti: nobukti },
+      data: {
+        _token: $('#_token').val(),
+        nobukti: ptNobuktiAktif,
+        qty: qty,
+        kodegdg: kodegdg,
+        tahun: $('#periode_tahun').val(),
+        bulan: $('#periode_bulan').val()
+      },
       success: function (res) {
-        let gagal = (res.hasil || []).filter((h) => !h.sukses)
-        if (res.berhasil > 0) {
-          alertify.success(res.berhasil + ' Kode Barang berhasil masuk ke SPK' + (gagal.length ? (' (' + gagal.length + ' gagal)') : ''))
-        } else {
-          alertify.error('Semua baris gagal masuk ke SPK, permintaan tetap Pending')
-        }
+        alertify.success((res.jumlahBaris ?? 0) + ' Kode Barang berhasil masuk ke BP ' + res.nobuktibp)
+        ptTutupForm()
         loadOut()
         loadApp()
       },
