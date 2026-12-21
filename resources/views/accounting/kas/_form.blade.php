@@ -366,8 +366,8 @@
                         <div class="aa-half" id="rowNoTitipan" style="display:none">
                             <label for="AddAddNoTitipan">No Titipan</label>
                             <div class="input-group aa-span">
-                                <input id="AddAddNoTitipan" type="text" class="form-control"
-                                    onkeypress="onKeyPressNoTitipan(event)">
+                                <input id="AddAddNoTitipan" type="text" class="form-control" disabled
+                                   >
                                 <input id="AddAddUrutTitipan" type="hidden" disabled>
                                 <button id="buttonAddListTitipan" type="button"
                                     onclick="buttonAddListTitipan()" class="btn btn-chip-biru"
