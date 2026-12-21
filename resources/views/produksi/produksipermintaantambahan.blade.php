@@ -10,8 +10,7 @@
      (listAll()) dengan status Pending/Disetujui/Ditolak -- CRUD penuh selama masih Pending (Detail
      selalu ada; Edit/Hapus cuma untuk Pending, ditolak server-side kalau sudah diproses). Alur
      Tambah/Edit: user cari & pilih SPK sendiri lewat tombol kaca pembesar (listSPK(), modal picker,
-     TIDAK otomatis terbuka) -> isi Keterangan (wajib) -> tambah baris Kode Barang (form menampilkan
-     dulu Kode Barang yang SUDAH ada di SPK itu, loadItemSPK(), read-only, cuma referensi). Simpan
+     TIDAK otomatis terbuka) -> isi Keterangan (wajib) -> tambah baris Kode Barang. Simpan
      HANYA menulis baris request (simpan()/update()) -- TIDAK ada sp_SPK di sini. Otorisasi yang
      benar-benar memasukkan baris ke DBSPKDET ada di menu Pemakaian Tambahan (tab "Outstanding PTB"). --}}
 @section('css')
@@ -64,6 +63,7 @@
   .prm-badge-pending { background: #fff7e6; color: #b7791f; }
   .prm-badge-disetujui { background: #e6f7ee; color: #2f8a5b; }
   .prm-badge-ditolak { background: #fdeceb; color: #c0392b; }
+  .prm-badge-sebagian { background: #e8f0fe; color: #2563eb; }
 
   /* Header kolom interaktif (report-table.js, lewat MasterList.kolom()) -- po-table-header.css
      cuma menggaya id tabel yang didaftarkan di sana (#tabel, #tabel2, dst, dipakai halaman lain),
@@ -184,9 +184,8 @@
 </div>
 
 {{-- ============================================================
-     PAGE 2 -- Tambah Kode Barang ke SPK (dipilih lewat picker, BP tidak terlibat). Di bawahnya
-     ditampilkan dulu Kode Barang yang SUDAH ada di SPK ini (read-only, loadItemSPK()), baru bagian
-     "tambah baris baru" (picker #formPilihBarangPrm) + Simpan (langsung masuk DBSPKDET).
+     PAGE 2 -- Tambah Kode Barang ke SPK (dipilih lewat picker, BP tidak terlibat): langsung
+     bagian "tambah baris baru" (picker #formPilihBarangPrm) + Simpan (langsung masuk DBSPKDET).
      ============================================================ --}}
 <div id="page2" class="container-fluid" style="display: none">
 <div id="formPrmGrid">
@@ -231,19 +230,22 @@
   <div class="modal-body" id="prmFormBody" style="padding-left:0; padding-right:0;">
 
     <div id="prmBlokRest">
-      <div class="prm-section-title">Barang dalam SPK</div>
+      <div class="prm-section-title">Tambah Bahan Baku</div>
+
       <div class="row">
         <div class="col-12" style="overflow:auto;">
           <table class="prm-grid">
             <thead>
-              <tr><th>Kode Barang</th><th>Nama Barang</th><th class="text-right">Qty</th><th>Sat</th></tr>
+              <tr>
+                <th>Kode Barang</th><th>Nama Barang</th>
+                <th class="text-right">Qty</th><th>Sat</th><th></th>
+              </tr>
             </thead>
-            <tbody id="tabel_data_prmitemada"><tr><td colspan="4" class="text-center text-muted">Memuat...</td></tr></tbody>
+            <tbody id="tabel_data_prmform"><tr><td colspan="5" class="text-center text-muted">Belum ada barang</td></tr></tbody>
           </table>
         </div>
       </div>
 
-      <div class="prm-section-title">Tambah Bahan Baku</div>
       <div class="row mt-2">
         <div class="col-md-4">
           <div class="form-group">
@@ -251,15 +253,21 @@
             <div class="input-group">
               <input type="text" class="form-control" id="input_prm_pilih_kodebrg" disabled>
               <div class="input-group-append">
-                <button type="button" class="btn btn-chip-biru btn-select" onclick="prmBukaPickerBarang()"><i class="bi bi-search"></i></button>
+                <button id="btn_prm_pilih_barang" style="height:33px;" type="button" class="btn btn-chip-biru btn-select" onclick="prmBukaPickerBarang()" disabled><i class="bi bi-search"></i></button>
               </div>
             </div>
           </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
           <div class="form-group">
             <label>Nama Barang</label>
             <input type="text" class="form-control" id="input_prm_pilih_namabrg" disabled>
+          </div>
+        </div>
+        <div class="col-md-1">
+          <div class="form-group">
+            <label>Satuan</label>
+            <input type="text" class="form-control" id="input_prm_pilih_sat" disabled>
           </div>
         </div>
         <div class="col-md-2">
@@ -272,20 +280,6 @@
           <div class="form-group w-100">
             <button type="button" class="btn btn-chip-biru w-100" onclick="prmTambahBaris()">Simpan</button>
           </div>
-        </div>
-      </div>
-
-      <div class="row mt-2">
-        <div class="col-12" style="overflow:auto;">
-          <table class="prm-grid">
-            <thead>
-              <tr>
-                <th>Kode Barang</th><th>Nama Barang</th>
-                <th class="text-right">Qty</th><th>Sat</th><th></th>
-              </tr>
-            </thead>
-            <tbody id="tabel_data_prmform"><tr><td colspan="5" class="text-center text-muted">Belum ada barang</td></tr></tbody>
-          </table>
         </div>
       </div>
 
@@ -334,7 +328,7 @@
   <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title" id="formPilihSPKPrmLabel">SPK (sudah diotorisasi)</h5>
+        <h5 class="modal-title" id="formPilihSPKPrmLabel">SPK</h5>
         <button type="button" class="close" data-dismiss="modal" aria-label="Close">
           <span aria-hidden="true">&times;</span>
         </button>
@@ -360,7 +354,7 @@
 
 {{-- Detail satu permintaan (baris #tabel_prm) -- header + baris request-nya sendiri, dari
      ProduksiPermintaanTambahanController::detail() (bukan lagi "barang di SPK saat ini" -- itu cuma
-     referensi di form Tambah/Edit). Kolom "Masuk SPK" per baris = IsProses, cuma berarti sesuatu
+     referensi di form Tambah/Edit). Kolom "Masuk BP" per baris = IsProses, cuma berarti sesuatu
      setelah diotorisasi di menu Pemakaian Tambahan. --}}
 <div class="modal fade" id="formDetailPrm" tabindex="-1" role="dialog" aria-labelledby="formDetailPrmLabel" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
@@ -432,7 +426,7 @@
           <div class="col-12" style="overflow:auto;">
             <table class="prm-grid">
               <thead>
-                <tr><th>Kode Barang</th><th>Nama Barang</th><th class="text-right">Qty</th><th>Sat</th><th>Masuk SPK</th></tr>
+                <tr><th>Kode Barang</th><th>Nama Barang</th><th class="text-right">Qty</th><th>Sat</th><th>Masuk BP</th></tr>
               </thead>
               <tbody id="tabel_data_prmdetailitem"><tr><td colspan="5" class="text-center text-muted">Memuat...</td></tr></tbody>
             </table>
@@ -479,8 +473,21 @@ const PRM_KOLOM = [
 ]
 
 function prmBadgeStatus (status) {
-  let kelas = status === 'Disetujui' ? 'prm-badge-disetujui' : (status === 'Ditolak' ? 'prm-badge-ditolak' : 'prm-badge-pending')
+  let kelas = status === 'Sudah' ? 'prm-badge-disetujui'
+    : status === 'Ditolak' ? 'prm-badge-ditolak'
+    : status === 'Sebagian' ? 'prm-badge-sebagian'
+    : 'prm-badge-pending'
   return '<span class="prm-badge ' + kelas + '">' + (status ?? '') + '</span>'
+}
+
+// Kolom "Masuk BP" di Detail -- checkmark hijau kalau baris itu sudah lunas (QtyOto >= Qnt), angka
+// "sudah/diminta" kalau baru sebagian diotorisasi di Pemakaian Tambahan, "-" kalau belum tersentuh.
+function prmMasukBPLabel (it) {
+  let qty = Number(it.Qnt ?? 0)
+  let oto = Number(it.QtyOto ?? 0)
+  if (oto <= 0) { return '-' }
+  if (oto >= qty - 0.01) { return '<i class="bi bi-check-circle-fill" style="color:#2f8a5b;"></i>' }
+  return '<span style="color:#b7791f;">' + formatAngkaPRM(oto) + ' / ' + formatAngkaPRM(qty) + '</span>'
 }
 
 function formatAngkaPRM (n) {
@@ -523,7 +530,7 @@ function renderTabelPRM () {
 
   let rowTable = ''
   dataPRM.forEach((item) => {
-    let pending = item.Status === 'Pending'
+    let pending = item.Status === 'Belum'
     let aksi = '<div class="action-buttons-wrap">'
     aksi += `<button title="Detail" class="btn-action-sm btn-action-warning" type="button" onclick='prmBukaDetail(${JSON.stringify(item)})'><i class="bi bi-info"></i></button>`
     if (pending) {
@@ -557,8 +564,7 @@ function prmBukaDetail (item) {
       document.getElementById('input_prmdetail_user').value = h.UserMinta ?? ''
       document.getElementById('input_prmdetail_keterangan').value = h.Keterangan ?? ''
 
-      let status = Number(h.IsReject) ? 'Ditolak' : (Number(h.IsApprove) ? 'Disetujui' : 'Pending')
-      document.getElementById('input_prmdetail_status').innerHTML = prmBadgeStatus(status)
+      document.getElementById('input_prmdetail_status').innerHTML = prmBadgeStatus(h.Status ?? 'Belum')
       document.getElementById('input_prmdetail_otouser').value = h.OtoUser ?? ''
       document.getElementById('input_prmdetail_tgloto').value = h.TglOto ? String(h.TglOto).substring(0, 10) : ''
       if (Number(h.IsReject) && h.KetTolak) {
@@ -581,7 +587,7 @@ function prmBukaDetail (item) {
             <td>${it.NAMABRG ?? ''}</td>
             <td class="text-right">${formatAngkaPRM(Number(it.Qnt ?? 0))}</td>
             <td>${it.Sat ?? ''}</td>
-            <td>${Number(it.IsProses) ? '<i class="bi bi-check-circle-fill" style="color:#2f8a5b;"></i>' : '-'}</td>
+            <td>${prmMasukBPLabel(it)}</td>
           </tr>`
       })
       document.getElementById('tabel_data_prmdetailitem').innerHTML = rowTable
@@ -645,7 +651,7 @@ function prmBukaFormTambah () {
   document.getElementById('input_prm_spk').value = ''
   document.getElementById('input_prm_spk_tanggal').value = ''
   document.getElementById('input_prm_keterangan').value = ''
-  document.getElementById('tabel_data_prmitemada').innerHTML = '<tr><td colspan="4" class="text-center text-muted">Pilih SPK terlebih dahulu</td></tr>'
+  document.getElementById('btn_prm_pilih_barang').disabled = true
   prmKosongkanPilihBarang()
   prmRenderGrid()
 
@@ -663,7 +669,7 @@ function prmBukaFormEdit (nobukti) {
   document.getElementById('input_prm_spk').value = ''
   document.getElementById('input_prm_spk_tanggal').value = ''
   document.getElementById('input_prm_keterangan').value = ''
-  document.getElementById('tabel_data_prmitemada').innerHTML = '<tr><td colspan="4" class="text-center text-muted">Pilih SPK terlebih dahulu</td></tr>'
+  document.getElementById('btn_prm_pilih_barang').disabled = true
   prmKosongkanPilihBarang()
   prmRenderGrid()
 
@@ -690,46 +696,13 @@ function prmBukaFormEdit (nobukti) {
   })
 }
 
-// SPK dipilih lewat picker -> langsung tampilkan sisa form (Keterangan + barang yang sudah ada +
-// tambah baris), BP tidak terlibat sama sekali.
+// SPK dipilih lewat picker -> langsung tampilkan sisa form (Keterangan + tambah baris), BP
+// tidak terlibat sama sekali. Barang yang sudah ada di SPK ini tidak lagi ditampilkan di sini.
 function prmPilihSPK (nobukti, tanggal) {
   prmSPKAktif = { Nobukti: nobukti, Tanggal: tanggal }
   document.getElementById('input_prm_spk').value = nobukti
   document.getElementById('input_prm_spk_tanggal').value = tanggal ? String(tanggal).substring(0, 10) : ''
-  prmMuatItemAda(nobukti)
-}
-
-// Kode Barang yang SUDAH ada di SPK ini -- read-only, cuma informasi supaya user lihat dulu sebelum
-// menambah baris baru (ProduksiPermintaanTambahanController::loadItemSPK()).
-function prmMuatItemAda (nospk) {
-  document.getElementById('tabel_data_prmitemada').innerHTML = '<tr><td colspan="4" class="text-center text-muted">Memuat...</td></tr>'
-  $.ajax({
-    url: "{!! url('produksipermintaantambahanloaditemspk') !!}",
-    type: "get",
-    dataType: "json",
-    data: { nobukti: nospk },
-    success: function (res) {
-      let rows = Array.isArray(res) ? res : []
-      if (!rows.length) {
-        document.getElementById('tabel_data_prmitemada').innerHTML = '<tr><td colspan="4" class="text-center text-muted">Belum ada barang di SPK ini</td></tr>'
-        return
-      }
-      let rowTable = ''
-      rows.forEach((item) => {
-        rowTable += `
-          <tr>
-            <td>${item.KODEBRG ?? ''}</td>
-            <td>${item.NAMABRG ?? ''}</td>
-            <td class="text-right">${formatAngkaPRM(Number(item.QNT ?? 0))}</td>
-            <td>${item.Sat ?? ''}</td>
-          </tr>`
-      })
-      document.getElementById('tabel_data_prmitemada').innerHTML = rowTable
-    },
-    error: function () {
-      document.getElementById('tabel_data_prmitemada').innerHTML = '<tr><td colspan="4" class="text-center text-muted">Gagal memuat barang SPK ini</td></tr>'
-    }
-  })
+  document.getElementById('btn_prm_pilih_barang').disabled = false
 }
 
 let tabelPilihSPKPrmDT = null
@@ -781,6 +754,7 @@ function prmBukaPickerSPK () {
 function prmKosongkanPilihBarang () {
   document.getElementById('input_prm_pilih_kodebrg').value = ''
   document.getElementById('input_prm_pilih_namabrg').value = ''
+  document.getElementById('input_prm_pilih_sat').value = ''
   document.getElementById('input_prm_pilih_qty').value = ''
   prmPilihSat = ''
 }
@@ -789,6 +763,10 @@ let prmPilihSat = ''
 let tabelPilihBarangPrmDT = null
 
 function prmBukaPickerBarang () {
+  if (!prmSPKAktif) {
+    alertify.warning('Pilih No. SPK terlebih dahulu')
+    return
+  }
   if (!tabelPilihBarangPrmDT) {
     document.getElementById('tabel_data_pilihbarangprm').innerHTML = ''
     tabelPilihBarangPrmDT = $('#tabel_pilihbarangprm').DataTable({
@@ -817,6 +795,7 @@ function prmBukaPickerBarang () {
         $(row).addClass('pick-row').on('click', function () {
           document.getElementById('input_prm_pilih_kodebrg').value = data.KODEBRG
           document.getElementById('input_prm_pilih_namabrg').value = data.NAMABRG
+          document.getElementById('input_prm_pilih_sat').value = data.SAT1 || ''
           prmPilihSat = data.SAT1 || ''
           $('#formPilihBarangPrm').modal('hide')
         })

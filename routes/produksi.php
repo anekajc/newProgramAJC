@@ -80,6 +80,7 @@ Route::get('/produksipemakaiantambahan', [ProduksiPemakaianTambahanController::c
 Route::get('/produksipemakaiantambahanlistoutstanding', [ProduksiPemakaianTambahanController::class, 'listOutstanding'])->middleware('auth');
 Route::get('/produksipemakaiantambahanlistapproved', [ProduksiPemakaianTambahanController::class, 'listApproved'])->middleware('auth');
 Route::get('/produksipemakaiantambahandetail', [ProduksiPemakaianTambahanController::class, 'detail'])->middleware('auth');
+Route::get('/produksipemakaiantambahanlistgudang', [ProduksiPemakaianTambahanController::class, 'listGudang'])->middleware('auth');
 Route::post('/produksipemakaiantambahanotorisasi', [ProduksiPemakaianTambahanController::class, 'otorisasi'])->middleware('auth');
 
 // PERMINTAAN TAMBAHAN -- request murni (CRUD), tidak lagi menyentuh SPK langsung.
