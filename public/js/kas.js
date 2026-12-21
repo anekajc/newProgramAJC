@@ -5188,7 +5188,9 @@ function buttonAddPickTitipan (index) {
 function resetTitipan () {
   document.getElementById("AddAddNoTitipan").value = ''
   document.getElementById("AddAddUrutTitipan").value = ''
-  document.getElementById("AddAddNoTitipan").disabled = false
+  // No Titipan selalu terkunci (tidak bisa diketik) - hanya diisi lewat tombol cari
+  // (buttonAddListTitipan) atau otomatis saat Lawan 113400 dipilih.
+  document.getElementById("AddAddNoTitipan").disabled = true
   document.getElementById("buttonAddListTitipan").disabled = false
   $('#rowNoTitipan').hide();
 }
