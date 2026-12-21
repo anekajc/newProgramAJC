@@ -118,6 +118,48 @@
    yang mengalahkan `.data-table { width: 100% }`. Dipakai min-width, BUKAN width. */
 #tabel, #tabel2 { min-width: 100%; }
 
+/* ---------- Baris input inline (Tambah di <tfoot>, Koreksi di <tr> tabel) ----------
+   Tombol Simpan/Batal di baris inline harus selalu terlihat; tanpa ini aturan .po-aksi-hover
+   menyembunyikannya sampai kursor ada di atas baris. */
+#tabel tr.bs-inline-row td:first-child .btn {
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+#tabel tfoot td {
+  padding: 6px 8px;
+  vertical-align: middle;
+  background: #fafbff;
+}
+
+.bs-inline-inp {
+  height: 30px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  border: 1px solid var(--rt-border, #E7E8F0);
+  box-shadow: none;
+}
+
+.bs-inline-inp:focus {
+  border-color: var(--rt-indigo);
+  box-shadow: 0 0 0 3px var(--rt-indigo-soft);
+}
+
+/* Penerima dikunci di mode Koreksi - sama seperti lockFormAdd(true) di modal. */
+.bs-inline-inp:disabled,
+.bs-inline-inp[disabled] {
+  background-color: #f1f3f5;
+  border-color: #e3e6ea;
+  color: #8A8F9C;
+  cursor: not-allowed;
+}
+
+/* Lebar minimum supaya input tidak menciut di tabel yang kolomnya auto-width & nowrap. */
+#bs_inline_tanggal    { min-width: 140px; }
+#bs_inline_penerima   { min-width: 160px; }
+#bs_inline_keterangan { min-width: 200px; }
+#bs_inline_debet      { min-width: 130px; text-align: right; }
+
 /* ---------- Kolom Aksi - tombol bulat kecil warna pastel ---------- */
 #tabel td:first-child:not([colspan]),
 #tabel2 td:first-child:not([colspan]) { vertical-align: middle; }
@@ -383,7 +425,7 @@ table.data-table.po-aksi-hover tbody tr:hover td:first-child .btn {
               <i class="bi bi-funnel"></i> Filter
             </button>
             <div class="po-toolbar-act">
-              <button type="button" class="btn btn-dpp-utama" onclick="buttonAdd()">Tambah</button>
+              <button type="button" class="btn btn-dpp-utama" onclick="bsInlineTambah()">Tambah</button>
             </div>
           </div>
 
@@ -407,6 +449,9 @@ table.data-table.po-aksi-hover tbody tr:hover td:first-child .btn {
               {{-- Baris + judul kolom digambar renderTabelOutstanding() lewat JS dari
                    data dan konfigurasi kolom yang dikirim loadAll(). --}}
             </tbody>
+            {{-- Baris input Tambah (inline) ditaruh di <tfoot> supaya DataTables tidak ikut
+                 menggambar ulang / memindahkannya saat paging & search. Diisi bsInlinePasang(). --}}
+            <tfoot id="tabel_foot_out"></tfoot>
           </table>
         </div>
 
@@ -562,6 +607,11 @@ table.data-table.po-aksi-hover tbody tr:hover td:first-child .btn {
 <!-- end modal filter tab Outstanding Bon -->
 
 
+{{-- CATATAN: modal #form di bawah ini SEMENTARA TIDAK DIPAKAI. Tombol Tambah dan Koreksi di tab
+     Penambahan Bon sekarang INLINE di dalam tabel (bsInlineTambah() / bsInlineKoreksi()), tidak
+     lagi membuka modal. Modal beserta fungsi JS pendampingnya (buttonAdd, buttonKoreksi, submitAdd,
+     submitEdit, cleanFormAdd, lockFormAdd) SENGAJA DISIMPAN supaya bisa dipakai lagi nanti - jangan
+     dihapus. buttonAddKredit() (tombolnya sedang dinonaktifkan) juga masih memakai modal ini. --}}
 <!-- start modal add -->
 <div class="modal fade" id="form" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-md modal-dialog-centered"  role="document" style="">
@@ -596,8 +646,8 @@ table.data-table.po-aksi-hover tbody tr:hover td:first-child .btn {
           <label for="input_add_jumlah">Jumlah</label>
           <input type="text" inputmode="decimal" class="form-control text-right" id="input_add_jumlah">
 
-          <label for="input_add_kredit">Kredit</label>
-          <input type="text" inputmode="decimal" class="form-control text-right" id="input_add_kredit">
+          <label for="input_add_kredit" hidden>Kredit</label>
+          <input type="text" inputmode="decimal" class="form-control text-right" id="input_add_kredit" hidden>
         </div>
 
         {{-- Sisa bon dipakai buttonAddKredit(); di luar grid supaya tidak membuat sel kosong. --}}
@@ -635,6 +685,12 @@ let dataBon = {}
 let tipeform = ''
 let tipeadd = ''
 let tipeedit = ''
+
+// State baris input INLINE di tabel Penambahan Bon (lihat blok "Tambah & Koreksi INLINE" di
+// bawah). null = tidak ada baris inline yang terbuka. Hanya satu baris inline sekaligus.
+//   {mode:'add',  nobon, draft}
+//   {mode:'edit', nobukti, urut, dataBon, item, htmlAsli:[], node, draft}
+let bsInline = null
 
 $(document).ready(function(){
 
@@ -1054,6 +1110,12 @@ function renderTabelOutstanding () {
   if (typeof ReportTable !== 'undefined' && ReportTable.use) { ReportTable.use('#tabel') }
   bsPakaiKolomOut()
 
+  // Baris inline yang sedang terbuka: simpan dulu isian user (draft) sebelum DOM-nya hilang,
+  // lalu kosongkan <tfoot> (baris Tambah) SEBELUM DataTable dibuang/dibuat ulang. Baris
+  // inline digambar lagi oleh bsInlinePasang() di akhir fungsi ini.
+  bsInlineAmbilDraft()
+  document.getElementById('tabel_foot_out').innerHTML = ''
+
   if ($.fn.DataTable.isDataTable('#tabel')) {
     $('#tabel').DataTable().destroy()
   }
@@ -1072,16 +1134,17 @@ function renderTabelOutstanding () {
   ;(dataOutstanding || []).forEach((item) => {
     // Tombol aksi hanya untuk baris bon (debet). Baris kredit (pembayaran bon) sel
     // Action-nya sengaja dikosongkan.
+    // data-bskey dipakai bsInlinePasang() untuk mencari baris yang dikoreksi lewat API DataTables.
     if (Number(item.Debet) > 0) {
-      rowTable += `<tr><td class="text-center"><div class="po-aksi-wrap">`
+      rowTable += `<tr data-bskey="${item.NoBukti}|${item.Urut}"><td class="text-center"><div class="po-aksi-wrap">`
       /* NONAKTIF tombol + Kredit di tab Penambahan Bon - hidupkan lagi dengan membuka komentar ini
       rowTable += `<button class="btn btn-primary btn-sm" type="button" title="+ Kredit" onclick="buttonAddKredit('${item.NoBukti}','${item.Penerima}')"><i class="bi bi-file-earmark-minus"></i></button>`
       */
-      rowTable += `<button class="btn btn-success btn-sm" type="button" title="Koreksi" onclick="buttonKoreksi('${item.NoBukti}','${item.Urut}','${item.Perkiraan}')"><i class="bi bi-pen"></i></button>`
+      rowTable += `<button class="btn btn-success btn-sm" type="button" title="Koreksi" onclick="bsInlineKoreksi('${item.NoBukti}','${item.Urut}','${item.Perkiraan}')"><i class="bi bi-pen"></i></button>`
       rowTable += `<button class="btn btn-danger btn-sm" type="button" title="Hapus" onclick="buttonDelete('${item.NoBukti}','${item.Urut}','${item.Perkiraan}')"><i class="bi bi-trash"></i></button>`
       rowTable += `</div></td>`
     } else {
-      rowTable += `<tr><td class="text-center"></td>`
+      rowTable += `<tr data-bskey="${item.NoBukti}|${item.Urut}"><td class="text-center"></td>`
     }
     kolomRender.forEach((c) => {
       if (c.tipe === 1) {
@@ -1115,6 +1178,9 @@ function renderTabelOutstanding () {
   if (inputSearch && inputSearch.value) {
     $('#tabel').DataTable().search(inputSearch.value).draw()
   }
+
+  // Gambar lagi baris inline (Tambah/Koreksi) kalau sedang terbuka.
+  bsInlinePasang()
 }
 
 /* ==========================================================================
@@ -1208,12 +1274,20 @@ function loadAll () {
       bsCart = bsBuatCart(res.headertableheader, res.headertablevalue, res.isnumeric, res.isshown, res.desimal, res.aliasordered)
       dataPenerimaan = res.tempPenerimaan || []
 
+      // Baris Tambah inline masih terbuka: Perkiraan bisa saja berubah lewat filter, jadi No Bon
+      // diambil ulang sebelum baris inline digambar lagi oleh renderTabelOutstanding().
+      if (bsInline && bsInline.mode === 'add') {
+        bsInline.nobon = bsAmbilNoBuktiBaru()
+      }
+
       renderTabelOutstanding()
       renderTabelPenerimaan()
     }})
 
 }
 
+// (Tidak dipanggil sekarang: Koreksi sudah INLINE lewat bsInlineSimpan(). Disimpan untuk modal #form
+// supaya bisa dipakai lagi nanti.)
 function submitEdit () {
   console.log('submitEdit')
 
@@ -1301,6 +1375,8 @@ function submitEdit () {
 }
 
 
+// (Tidak dipanggil sekarang: Tambah sudah INLINE lewat bsInlineSimpan(). Disimpan untuk modal #form
+// supaya bisa dipakai lagi nanti.)
 function submitAdd () {
   console.log('submitAdd')
 
@@ -1412,6 +1488,8 @@ function submitAdd () {
 
 }
 
+// (Tidak dipanggil sekarang oleh Tambah/Koreksi inline - hanya dipakai buttonAdd()/buttonAddKredit()
+// untuk modal #form. Disimpan supaya modal bisa dipakai lagi nanti.)
 function cleanFormAdd () {
 
   document.getElementById('input_add_nobon').value = ''
@@ -1425,6 +1503,8 @@ function cleanFormAdd () {
 
 }
 
+// (Tidak dipanggil sekarang oleh Tambah/Koreksi inline - hanya untuk modal #form. Disimpan supaya
+// modal bisa dipakai lagi nanti.)
 function lockFormAdd (value= false) {
   document.getElementById('input_add_penerima').disabled = value
   document.getElementById('input_add_jumlah').disabled = value
@@ -1559,6 +1639,8 @@ function buttonDelete (nobukti, urut, perkiraan) {
   })
 }
 
+// (Tidak dipanggil sekarang: tombol Koreksi di tabel memanggil bsInlineKoreksi() - Koreksi INLINE.
+// Disimpan untuk modal #form supaya bisa dipakai lagi nanti.)
 function buttonKoreksi (nobukti, urut, perkiraan) {
   tipeform = 'edit'
   dataBon = {}
@@ -1634,17 +1716,17 @@ function buttonKoreksi (nobukti, urut, perkiraan) {
   })
 }
 
-function setNewNoBukti () {
-  console.log('setNewNoBukti')
+// Ambil No Bon berikutnya dari server (sync) dan KEMBALIKAN sebagai string. Dipakai Tambah inline
+// (bsInlineTambah) dan setNewNoBukti() untuk modal.
+function bsAmbilNoBuktiBaru () {
   let _token  = $("#_token").val()
   let bulan = $("#periode_bulan").val()
   let tahun = $("#periode_tahun").val()
-  console.log(bulan, tahun)
   bulan = '0' + bulan
   let xbulan = bulan.slice(-2)
   let xtahun = tahun.slice(-2)
-  console.log(xbulan, xtahun)
   let perkiraan  = bsPerkiraan
+  let hasil = xtahun + xbulan + '001'
   $.ajax({
     url: "{!! url('bonsementaraspnobukti') !!}",
     type: "post",
@@ -1657,18 +1739,27 @@ function setNewNoBukti () {
 
       console.log(res)
       if (res.length == 0) {
-        document.getElementById("input_add_nobon").value = xtahun + xbulan + '001'
+        hasil = xtahun + xbulan + '001'
 
       } else {
-        document.getElementById("input_add_nobon").value = Number(res[0].NoBukti) + 1
+        hasil = String(Number(res[0].NoBukti) + 1)
 
       }
 
     }})
+  return hasil
+}
+
+// Dipakai modal #form: tulis No Bon baru ke input modal.
+function setNewNoBukti () {
+  console.log('setNewNoBukti')
+  document.getElementById("input_add_nobon").value = bsAmbilNoBuktiBaru()
 }
 
 
 
+// (Tidak dipanggil sekarang: tombol Tambah memanggil bsInlineTambah() - Tambah INLINE di bawah tabel.
+// Disimpan untuk modal #form supaya bisa dipakai lagi nanti.)
 function buttonAdd () {
   tipeform = 'add'
   tipeadd = 'nonkredit'
@@ -1721,6 +1812,402 @@ function buttonAddKredit (nobukti, penerima) {
     $("#buttonSubmitEdit").hide()
   $("#form").modal('toggle')
 
+}
+
+/* ==========================================================================
+   Tambah & Koreksi INLINE di tabel Penambahan Bon (#tabel) - pola yang sama dengan
+   pbDetMainBarisInlineHtml() di produksibom.blade.php, tapi dengan dua cara berbeda karena
+   #tabel adalah DataTable (paging + search + kolom bisa digeser/disembunyikan):
+
+   - TAMBAH : baris input ditaruh di <tfoot id="tabel_foot_out">. DataTables tidak pernah
+              menggambar ulang <tfoot>, jadi baris ini tetap ada saat paging/search, dan
+              tampil di bawah baris halaman yang sedang dibuka.
+   - KOREKSI: baris yang dikoreksi diubah DI TEMPAT dengan menukar innerHTML tiap <td> yang
+              sudah ada. <tr> dan <td> TIDAK PERNAH diganti/dibuat ulang, karena DataTables
+              memegang referensi node baris & selnya (kalau diganti, sorting dan
+              columns.adjust() rusak). innerHTML asli disimpan di bsInline.htmlAsli[] untuk Batal.
+              Barisnya dicari lewat API DataTables (bukan query DOM) karena hanya baris
+              halaman aktif yang ada di DOM.
+
+   Sel dibuat dari kolom yang tampil (bsCartOut), dikunci dengan nama field
+   bsKolomRender(c).field. Kolom Tanggal/Penerima/Keterangan/Debet/No Bon yang disembunyikan
+   user otomatis ditampilkan lagi (bsInlinePastikanKolom). Hanya SATU baris inline sekaligus
+   (bsInline). Modal #form tidak dipakai di sini (lihat catatan di atas modal).
+   ========================================================================== */
+const BS_INLINE_KOLOM_WAJIB = ['No Bon', 'Tanggal', 'Penerima', 'Keterangan', 'Debet']
+const BS_INLINE_ID = {
+  tanggal    : 'bs_inline_tanggal',
+  penerima   : 'bs_inline_penerima',
+  keterangan : 'bs_inline_keterangan',
+  debet      : 'bs_inline_debet'
+}
+
+// Escape nilai yang masuk ke value="..." dan teks sel (mis. tanda " di Keterangan).
+function bsEsc (v) {
+  return String(v === null || v === undefined ? '' : v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+function bsInlineKolomRender () {
+  return (bsCartOut || []).filter(c => Number(c[2]) === 1).map(bsKolomRender)
+}
+
+// Nilai isian baris inline: nilai awal (hari ini / data bon yang dikoreksi) ditimpa draft kalau ada.
+function bsInlineNilaiAwal () {
+  let awal
+  if (bsInline.mode === 'edit') {
+    let b = bsInline.dataBon || {}
+    awal = {
+      tanggal    : formatDate(b.Tanggal),
+      penerima   : b.Penerima,
+      keterangan : b.Keterangan,
+      debet      : bsFormatAngkaDes(b.Debet, 2)
+    }
+  } else {
+    awal = { tanggal : formatDate(new Date()), penerima : '', keterangan : '', debet : '0.00' }
+  }
+  let draft = bsInline.draft || {}
+  Object.keys(awal).forEach((k) => {
+    if (draft[k] !== undefined && draft[k] !== null) { awal[k] = draft[k] }
+  })
+  return awal
+}
+
+// Baca isian saat ini: dari input kalau ada di DOM, kalau tidak (kolomnya disembunyikan) dari draft/nilai awal.
+function bsInlineBaca () {
+  let v = bsInlineNilaiAwal()
+  Object.keys(BS_INLINE_ID).forEach((k) => {
+    let el = document.getElementById(BS_INLINE_ID[k])
+    if (el) { v[k] = el.value }
+  })
+  return v
+}
+
+// Dipanggil di awal renderTabelOutstanding(): simpan isian user supaya tidak hilang saat tabel digambar ulang.
+function bsInlineAmbilDraft () {
+  if (!bsInline) { return }
+  bsInline.draft = bsInlineBaca()
+}
+
+// Isi sel (innerHTML) untuk satu kolom. null = sel dibiarkan apa adanya (hanya untuk mode edit).
+function bsInlineSelIsi (c, v) {
+  let tambah = (bsInline.mode === 'add')
+  switch (c.field) {
+    case 'No Bon':
+      return bsEsc(tambah ? bsInline.nobon : bsInline.nobukti)
+    case 'Tanggal':
+      return `<input type="date" class="form-control form-control-sm bs-inline-inp" id="${BS_INLINE_ID.tanggal}" value="${bsEsc(v.tanggal)}">`
+    case 'Penerima':
+      // Penerima dikunci di mode Koreksi - sama seperti lockFormAdd(true) di modal.
+      return `<input type="text" class="form-control form-control-sm bs-inline-inp" id="${BS_INLINE_ID.penerima}" maxlength="40" value="${bsEsc(v.penerima)}"${tambah ? '' : ' disabled'}>`
+    case 'Keterangan':
+      return `<input type="text" class="form-control form-control-sm bs-inline-inp" id="${BS_INLINE_ID.keterangan}" maxlength="40" value="${bsEsc(v.keterangan)}">`
+    case 'Debet':
+      return `<input type="text" inputmode="decimal" class="form-control form-control-sm bs-inline-inp bs-inline-num text-right" id="${BS_INLINE_ID.debet}" value="${bsEsc(v.debet)}">`
+    case 'Kredit':
+    case 'Saldo':
+      if (tambah) { return '' }
+      return bsInline.item ? bsEsc(bsRenderNilai(c, bsInline.item)) : null
+    default:
+      return tambah ? '' : null
+  }
+}
+
+function bsInlineAksiHtml () {
+  return `<div class="po-aksi-wrap">`
+    + `<button class="btn btn-primary btn-sm" type="button" title="Simpan" onclick="bsInlineSimpan()"><i class="bi bi-check2"></i></button>`
+    + `<button class="btn btn-danger btn-sm" type="button" title="Batal" onclick="bsInlineBatal()"><i class="bi bi-x"></i></button>`
+    + `</div>`
+}
+
+// <tr> lengkap untuk baris Tambah (masuk <tfoot>).
+function bsInlineBarisHtml (kolomRender) {
+  let v = bsInlineNilaiAwal()
+  let html = `<tr class="bs-inline-row"><td class="text-center">${bsInlineAksiHtml()}</td>`
+  kolomRender.forEach((c) => {
+    let isi = bsInlineSelIsi(c, v)
+    let style = (c.tipe === 1) ? ' style="text-align: right;"' : ''
+    html += `<td${style}>${isi === null ? '' : isi}</td>`
+  })
+  return html + `</tr>`
+}
+
+// Pastikan 5 kolom yang dibutuhkan baris inline tampil. Kalau ada yang tersembunyi: dinyalakan,
+// disimpan, dan tabel digambar ulang. Return true kalau tabel digambar ulang (renderTabelOutstanding
+// sudah memanggil bsInlinePasang), false kalau tidak ada yang berubah.
+function bsInlinePastikanKolom () {
+  let berubah = false
+  ;(bsCartOut || []).forEach((c) => {
+    if (BS_INLINE_KOLOM_WAJIB.indexOf(c[0]) !== -1 && Number(c[2]) !== 1) {
+      c[2] = 1
+      berubah = true
+    }
+  })
+  if (!berubah) { return false }
+
+  bsPakaiKolomOut()
+  window.doSimpanHeader(BS_HREF_OUT, 1)
+  renderTabelOutstanding()
+  if (typeof ReportTable !== 'undefined' && ReportTable.refresh) { ReportTable.refresh() }
+  return true
+}
+
+// Menggambar baris inline sesuai bsInline. Dipanggil di akhir renderTabelOutstanding() dan oleh
+// bsInlineTambah/Koreksi. Aman dipanggil berulang (mode add: tulis ulang <tfoot>).
+function bsInlinePasang () {
+  if (!bsInline) { return }
+
+  let kolomRender = bsInlineKolomRender()
+  let dt = $.fn.DataTable.isDataTable('#tabel') ? $('#tabel').DataTable() : null
+  let barisEl = null
+
+  if (bsInline.mode === 'add') {
+    let foot = document.getElementById('tabel_foot_out')
+    foot.innerHTML = bsInlineBarisHtml(kolomRender)
+    barisEl = foot.querySelector('tr')
+  } else {
+    if (!dt) { bsInline = null; return }
+
+    // Cari <tr> lewat API DataTables - baris di halaman lain tidak ada di DOM.
+    let key = bsInline.nobukti + '|' + bsInline.urut
+    let node = dt.rows().nodes().toArray().find(tr => tr.getAttribute('data-bskey') === key)
+    if (!node) { bsInline = null; return }
+    barisEl = node
+
+    // Sudah terpasang di node yang sama: jangan simpan htmlAsli lagi (isinya sudah input).
+    if (!(bsInline.node === node && node.classList.contains('bs-inline-row'))) {
+      bsInline.htmlAsli = Array.from(node.cells).map(td => td.innerHTML)
+      bsInline.node = node
+
+      // Tulis ke <td> yang SUDAH ADA - jangan ganti node <tr>/<td> (milik DataTables).
+      let v = bsInlineNilaiAwal()
+      node.cells[0].innerHTML = bsInlineAksiHtml()
+      kolomRender.forEach((c, i) => {
+        let isi = bsInlineSelIsi(c, v)
+        if (isi !== null && node.cells[i + 1]) { node.cells[i + 1].innerHTML = isi }
+      })
+      node.classList.add('bs-inline-row')
+
+      // Pindah ke halaman yang memuat baris ini (kecuali "Semua").
+      if (dt.page.len() !== -1) {
+        let idx = dt.rows({ order : 'current', search : 'applied' }).nodes().toArray().indexOf(node)
+        if (idx >= 0) { dt.page(Math.floor(idx / dt.page.len())).draw('page') }
+      }
+    }
+  }
+
+  if (!barisEl) { return }
+
+  // Separator ribuan pada Debet + Enter = Simpan, Esc = Batal.
+  let debet = document.getElementById(BS_INLINE_ID.debet)
+  if (debet && !debet.dataset.bsSep) {
+    debet.dataset.bsSep = '1'
+    bsPasangSeparatorInput(BS_INLINE_ID.debet)
+  }
+  barisEl.querySelectorAll('.bs-inline-inp').forEach((el) => {
+    if (el.dataset.bsBound) { return }
+    el.dataset.bsBound = '1'
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        bsInlineSimpan()
+      } else if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        bsInlineBatal()
+      }
+    })
+  })
+
+  // Lebar kolom dihitung ulang (tanpa redraw supaya halaman tidak reset).
+  if (dt) { dt.columns.adjust() }
+
+  if (barisEl.scrollIntoView) { barisEl.scrollIntoView({ block : 'nearest' }) }
+  let fokus = document.getElementById(BS_INLINE_ID.tanggal)
+  if (fokus) { fokus.focus() }
+}
+
+// Tombol Tambah: buka baris input di bawah tabel (halaman yang sedang dibuka).
+function bsInlineTambah () {
+  if (bsInline && bsInline.mode === 'add') {
+    let fokus = document.getElementById(BS_INLINE_ID.tanggal)
+    if (fokus) { fokus.focus() }
+    return
+  }
+  if (bsInline) { bsInlineBatal() }
+
+  bsInline = { mode : 'add', nobon : bsAmbilNoBuktiBaru(), draft : null }
+  if (!bsInlinePastikanKolom()) { bsInlinePasang() }
+}
+
+// Tombol Koreksi (pena): ubah baris itu jadi input di tempat. Pengecekannya sama dengan buttonKoreksi().
+function bsInlineKoreksi (nobukti, urut, perkiraan) {
+  let _token = $("#_token").val()
+  $.ajax({
+    url: "{!! url('bonsementaraspdetail') !!}",
+    type: "post",
+    async: false,
+    data: {
+      _token,
+      nobukti,
+      urut,
+      perkiraan
+    },
+    success: function(res) {
+      if (!res.detail.length) {
+        alertify.warning("Data tidak ditemukkan")
+        return
+      }
+
+      let detail = res.detail[0]
+      if (!(Number(detail.Debet) > 0)) {
+        // Tombol Koreksi hanya ada di baris debet; baris kredit tidak bisa dikoreksi inline.
+        alertify.warning("Hanya baris debet yang bisa dikoreksi")
+        return
+      }
+      if (res.check.length > 0) {
+        alertify.warning("Sudah ada transaksi kredit, tidak bisa dikoreksi")
+        return
+      }
+
+      let item = (dataOutstanding || []).find(x => String(x.NoBukti) === String(nobukti) && String(x.Urut) === String(urut))
+
+      if (bsInline) { bsInlineBatal() }
+      bsInline = {
+        mode     : 'edit',
+        nobukti  : nobukti,
+        urut     : urut,
+        dataBon  : detail,
+        item     : item,
+        htmlAsli : [],
+        node     : null,
+        draft    : null
+      }
+      if (!bsInlinePastikanKolom()) { bsInlinePasang() }
+    },
+    error: function (err) {
+      console.log(err)
+      alertify.warning('Terjadi kesalahan silahkan refresh browser')
+    }
+  })
+}
+
+// Batal: mode edit -> kembalikan isi sel asli; mode add -> kosongkan <tfoot>.
+function bsInlineBatal () {
+  if (!bsInline) { return }
+
+  if (bsInline.mode === 'edit') {
+    let node = bsInline.node
+    if (node) {
+      ;(bsInline.htmlAsli || []).forEach((html, i) => {
+        if (node.cells[i]) { node.cells[i].innerHTML = html }
+      })
+      node.classList.remove('bs-inline-row')
+    }
+  } else {
+    document.getElementById('tabel_foot_out').innerHTML = ''
+  }
+
+  bsInline = null
+}
+
+// Simpan: validasi & data sama dengan submitAdd() (mode add) / submitEdit() (mode edit),
+// ke endpoint bonsementaraspadd.
+function bsInlineSimpan () {
+  if (!bsInline) { return }
+
+  let modeEdit = (bsInline.mode === 'edit')
+  let v = bsInlineBaca()
+
+  let checkDate = new Date(v.tanggal)
+  let periode_bulan = document.getElementById("periode_bulan").value
+  let periode_tahun = document.getElementById("periode_tahun").value
+
+  if ( checkDate.getFullYear()  !== Number(periode_tahun)  || (checkDate.getMonth() +1) !== Number(periode_bulan) ) {
+    alertify.warning("Tanggal tidak sesuai periode");
+    return
+  }
+
+  let _token  = $("#_token").val()
+  let tanggal  = v.tanggal
+  let nobon  = modeEdit ? bsInline.nobukti : bsInline.nobon
+  let penerima  = v.penerima
+  let keterangan  = v.keterangan
+  let jumlah  = bsAngkaMentah(v.debet)
+  let kredit  = 0
+  let perkiraan  = bsPerkiraan
+  let choice = modeEdit ? "U" : "I"
+  let urut = modeEdit ? bsInline.dataBon.Urut : 0
+  let devisi = '01'
+  let debetd = 0
+  let kreditd = 0
+  let tglinput = new Date()
+  let tipeadd = 'nonkredit'
+
+  if (modeEdit) {
+    if (jumlah <= 0) {
+      alertify.warning('DB/CR')
+      return
+    }
+  } else {
+    if (!penerima) {
+      alertify.warning('Penerima harus diisi')
+      return
+    }
+    if (jumlah <= 0) {
+      alertify.warning("Jumlah <= 0")
+      return
+    }
+  }
+
+  $.ajax({
+    url: "{!! url('bonsementaraspadd') !!}",
+    type: "post",
+    async: false,
+    data: {
+      _token,
+      choice,
+      nobon,
+      tanggal,
+      penerima,
+      keterangan,
+      jumlah,
+      kredit,
+      urut,
+      devisi,
+      tglinput,
+      debetd,
+      kreditd,
+      perkiraan,
+      tipeadd
+    },
+    success: function(res) {
+      console.log(res ,'!')
+
+      if (res == 1) {
+        alertify.success(modeEdit ? 'Bon telah dikoreksi' : 'Bon telah ditambah');
+
+        // Tutup baris inline dulu, baru muat ulang (render tidak menggambar baris inline lagi).
+        bsInline = null
+        loadAll()
+      }
+      if (res == 2 && !modeEdit) {
+        // No Bon bentrok: ambil yang baru, pertahankan isian user, gambar ulang baris inline.
+        bsInline.draft = v
+        bsInline.nobon = bsAmbilNoBuktiBaru()
+        bsInlinePasang()
+        alertify.warning('Nobukti telah di refresh, silahkan submit ulang');
+      }
+    },
+    error: function (err) {
+      console.log(err)
+      alertify.warning('Terjadi kesalahan silahkan refresh browser')
+    }
+  })
 }
 
 function formatDate(date , pemisah = '-') {

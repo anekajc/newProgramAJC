@@ -221,7 +221,8 @@ class BonSementaraController extends Controller
     Select 	A.NoBukti+right('0000000000'+A.Perkiraan,10)+right('00000'+cast(A.Urut as varchar(5)),5) KeyNoBukti,
             A.Devisi, A.NoBukti, A.NoBukti as [No Bon], A.NOURUT,
             Convert(varchar(10), A.Tanggal, 23) as [Tanggal],
-            A.Penerima as [Penerima], A.Keterangan as [Keterangan],
+            case when Kredit<>0 then BuktiKas else a.Penerima end as [Penerima],
+             A.Keterangan as [Keterangan],
 	A.Debet as [Debet], A.Kredit as [Kredit], A.Perkiraan, isnull(A.KodeVls,'IDR') KodeVls, isnull(A.Kurs,1) Kurs, isnull(A.DebetD,0) DebetD, isnull(A.KreditD,0) KreditD,
 	A.TglInput, A.UserID, A.Urut, A.BuktiKas, A.UrutKas,
             -- Saldo = saldo berjalan per No Bukti: sisa bon setelah baris ini.
