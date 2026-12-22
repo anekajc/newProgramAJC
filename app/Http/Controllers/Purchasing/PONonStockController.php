@@ -815,6 +815,19 @@ if ($choice =='D'){
     // DBPODET.PERKIRAAN per item dari COA Biaya barang (lihat di bawah exec sp_PO).
     $nilaiHeader = $this->nilaiHeaderNonStock($nobukti, $req->KodeSupp, $req->KodeBrg);
 
+    // Pengaman (disamakan dengan newSML 2026-12-22): barang jasa tanpa SAT1..SAT3 di master
+    // membuat dropdown satuan kosong sehingga NoSat terkirim NULL - sp_PO menulis header DBPO
+    // lalu INSERT DBPODET gagal (NOSAT not null), PO tersisa tanpa item. Angka diskon yang
+    // dikosongkan user ('' -> null) juga membuat exec sp_PO gagal konversi ke numeric.
+    // Kosong = satuan 1 / diskon 0.
+    $noSat = (int) $req->NoSat ?: 1;
+    // Satuan kosong / '-' disimpan '1'.
+    $satuan = trim((string) $req->Satuan);
+    if ($satuan === '' || $satuan === '-') {
+      $satuan = '1';
+    }
+    $angka = function ($v) { return is_numeric($v) ? $v : 0; };
+
       $values = [
         $choice, //Choice
         $nobukti, //NoBukti
@@ -841,13 +854,13 @@ if ($choice =='D'){
         $req->KodeBrg, // KodeBrg
         
         $req->Qnt, //Qnt
-        $req->NoSat, //NoSat
-        $req->Satuan, //Satuan
+        $noSat, //NoSat
+        $satuan, //Satuan
         $req->Isi, //Isi
         $req->Harga, //Harga
         
-        $req->DiscP, //DiscP
-        $req->DiscTot, //DiscTot
+        $angka($req->DiscP), //DiscP
+        $angka($req->DiscTot), //DiscTot
         $req->NoPPL, //NoPPL
         0,  //IsClose
         0,  //IsCloseD
@@ -858,8 +871,8 @@ if ($choice =='D'){
         $req->UrutPPL, //UrutPPL
         $req->Kodegdg, //Kodegdg 
 
-        $req->Discpdet2, //Discpdet2
-        $req->Discpdet3, //Discpdet3
+        $angka($req->Discpdet2), //Discpdet2
+        $angka($req->Discpdet3), //Discpdet3
         0, //Discpdet4
         0, //Discpdet5
         1, //FlagTipe

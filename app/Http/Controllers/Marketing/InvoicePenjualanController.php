@@ -10,6 +10,7 @@ use App\Models\NewPeriode;
 use App\Models\NewUsers;
 use Illuminate\Support\Facades\DB;
 use App\Services\OtorisasiService;
+use Carbon\Carbon;
 
 class InvoicePenjualanController extends Controller
 {
@@ -776,10 +777,37 @@ array_push($tes123 , $response);
   }
 
   public function spDelete (Request $req) {
+    $this->hapusItemInvoice($req->nobukti, $req->urut);
+    return 1;
+  }
+
+  // Ditambahkan 2026-12-22 (disamakan dengan newSML): hapus banyak item sekaligus (tombol
+  // "Hapus Semua" untuk item yang dicentang). Memanggil SP_InvoicePL mode 'D' yang sama
+  // dengan spDelete per item, dalam satu transaksi: kalau satu gagal, semua dibatalkan.
+  public function spDeleteMulti (Request $req) {
+    $nobukti = $req->nobukti;
+    $daftarUrut = array_values(array_filter((array) $req->input('urut', []), function ($u) {
+      return $u !== null && $u !== '';
+    }));
+
+    if (!$nobukti || !count($daftarUrut)) {
+      return response()->json(['message' => 'Tidak ada item yang dipilih'], 422);
+    }
+
+    DB::connection('SML')->transaction(function () use ($nobukti, $daftarUrut) {
+      foreach ($daftarUrut as $urut) {
+        $this->hapusItemInvoice($nobukti, (int) $urut);
+      }
+    });
+
+    return ["status" => 1];
+  }
+
+  private function hapusItemInvoice ($nobukti, $urut) {
 
     $values = [
         'D',
-        $req->nobukti,
+        $nobukti,
         '',
         '',
         '',
@@ -797,7 +825,7 @@ array_push($tes123 , $response);
         '',
         '',
         \Auth::User()->username,
-        $req->urut, // 20
+        $urut, // 20
         0,
         '',
         0,
@@ -851,8 +879,7 @@ array_push($tes123 , $response);
     ];
 
     $response = DB::connection('SML')->statement('exec SP_InvoicePL ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?' ,$values);
-	$tempX2 =  app('App\Http\Controllers\GlobalController')->LoggingData('D','INVC',$req->nobukti,'',$req->urut,'DBINVOICEPLDET');
-    return 1;
+	$tempX2 =  app('App\Http\Controllers\GlobalController')->LoggingData('D','INVC',$nobukti,'',$urut,'DBINVOICEPLDET');
   }
 
 
@@ -940,7 +967,7 @@ Order by A.NoBukti
       return ["status" => 0, "pesan" => $e->getMessage()];
     }
     if (!$res) {
-      return ["status" => 0, "pesan" => "Invoice " . $req->nobukti . " sudah diotorisasi atau tidak ditemukan"];
+      return ["status" => 0, "pesan" => "Invoice " . $req->nobukti . " sudah diotorisasi, sudah dibatalkan, atau tidak ditemukan"];
     }
     // Tutup permintaan push yang masih pending + kabari peminta.
     $oto->closePending(self::HREF, $req->nobukti, $username);
@@ -948,8 +975,9 @@ Order by A.NoBukti
     return 1;
   }
 
-  // Hak: IsBatal menu Invoice Penjualan (dulu IsOtorisasi1 di JS). Batal otorisasi di sini MEMBATALKAN (void) invoice dan membalik
-  // posting-nya - lihat InvoicePenjualanOtorisasi. Keterangan (pket) dicatat ke LoggingData('btloto').
+  // Hak: IsBatal menu Invoice Penjualan (dulu IsOtorisasi1 di JS). Diubah 2026-12-22 (sama dengan newSML): batal otorisasi hanya
+  // mencabut otorisasi dan membalik posting, TIDAK lagi membatalkan (void) invoice - invoice masih hidup dan boleh dikoreksi/diotorisasi
+  // ulang. Membatalkan invoice lewat tombol X (spBatalInvoice). Keterangan (pket) dicatat ke LoggingData('btloto').
   public function spBatalOtorisasi ( Request $req, OtorisasiService $oto) {
     $username = \Auth::user()->username;
     if (!$oto->canCancel($username, self::HREF)) {
@@ -968,6 +996,101 @@ Order by A.NoBukti
     $oto->closePending(self::HREF, $req->nobukti, $username, OtorisasiService::BATAL);
 
     return 1;
+  }
+
+  // Ditambahkan 2026-12-22 (disalin dari newSML): tombol X (Batal Invoice) di tab Invoice, hanya
+  // untuk invoice yang belum otorisasi dan belum batal. Urutan cek:
+  //   1. hak akses IsBatal (DBFLMENUWEB) menu ini
+  //   2. invoice ada, belum otorisasi, belum batal
+  //   3. kunci periode: bulan/tahun TANGGAL invoice ada di DBLOCKPERIODE -> tolak
+  //   4. SP_CEKPROSES 'DbInvoicePL' -> kalau ada baris (sudah dipakai retur /
+  //      hutang-piutang / DPH / terima DPP) tolak dan tampilkan nobukti-nya
+  //   5. update IsBatal + SP_HAPUSDET dalam satu transaksi
+  // Cek 1-4 diambil dalam SATU query dan langkah 5 dalam SATU batch SQL bertransaksi.
+  public function spBatalInvoice (Request $req) {
+    $nobukti = trim((string) $req->nobukti);
+    if ($nobukti === '') {
+      return ["status" => 0, "pesan" => "No. bukti invoice kosong"];
+    }
+    $user = \Auth::user()->username;
+
+    try {
+      // SP_CEKPROSES hanya membaca; hasilnya ditampung ke tabel variabel supaya
+      // bisa dihitung di query yang sama.
+      $cek = DB::connection('SML')->selectOne("
+        set nocount on
+        declare @nb varchar(30), @user varchar(50), @href varchar(200)
+        select @nb = ?, @user = ?, @href = ?
+        declare @p table (NoBukti varchar(100))
+        insert into @p exec SP_CEKPROSES 'DbInvoicePL', @nb
+        declare @dipakai varchar(4000)
+        select @dipakai = isnull(@dipakai + ', ', '') + z.NoBukti
+        from (select distinct ltrim(rtrim(NoBukti)) NoBukti from @p
+              where ltrim(rtrim(isnull(NoBukti,''))) <> '') z
+
+        select ak.HASACCESS, ak.AksesBatal, x.Ada, x.Tanggal, x.IsOtorisasi1, x.IsBatal,
+               case when exists (select 1 from dblockperiode l
+                                 where l.bulan = month(x.Tanggal) and l.tahun = year(x.Tanggal)) then 1 else 0 end Kunci,
+               (select count(*) from @p) JmlProses,
+               isnull(@dipakai, '') DipakaiDi
+        from (select 1 d) d
+        outer apply (select top 1 f.HASACCESS, f.IsBatal AksesBatal
+                     from DBMENUWEB m join DBFLMENUWEB f on f.L1 = m.KODEMENU
+                     where f.USERID = @user and m.href = @href) ak
+        outer apply (select 1 Ada, Tanggal, isnull(IsOtorisasi1,0) IsOtorisasi1, isnull(IsBatal,0) IsBatal
+                     from dbinvoicepl where NoBukti = @nb) x
+      ", [$nobukti, $user, self::HREF]);
+
+      // 1. hak akses
+      if (!$cek->HASACCESS || !(int) $cek->AksesBatal) {
+        return ["status" => 0, "pesan" => "No access"];
+      }
+      // 2. status invoice
+      if (!$cek->Ada) {
+        return ["status" => 0, "pesan" => "Invoice " . $nobukti . " tidak ditemukan"];
+      }
+      if ((int) $cek->IsOtorisasi1) {
+        return ["status" => 0, "pesan" => "Invoice " . $nobukti . " sudah diotorisasi, tidak bisa dibatalkan"];
+      }
+      if ((int) $cek->IsBatal) {
+        return ["status" => 0, "pesan" => "Invoice " . $nobukti . " sudah dibatalkan"];
+      }
+      // 3. kunci periode
+      if ((int) $cek->Kunci) {
+        return ["status" => 0, "pesan" => "Periode " . Carbon::parse($cek->Tanggal)->format('m/Y') . " sudah dikunci, invoice " . $nobukti . " tidak bisa dibatalkan"];
+      }
+      // 4. SP_CEKPROSES harus 0 baris. NoBukti kosong (mis. baris DBHUTPIUT)
+      //    tetap dihitung "sudah diproses", hanya tidak ditampilkan.
+      if ((int) $cek->JmlProses > 0) {
+        return ["status" => 0, "pesan" => "Invoice " . $nobukti . " sudah diproses" . ($cek->DipakaiDi !== '' ? " di: " . $cek->DipakaiDi : "") . ", tidak bisa dibatalkan"];
+      }
+
+      // 5. Satu batch bertransaksi (xact_abort: kalau SP_HAPUSDET gagal, update
+      //    IsBatal ikut dibatalkan). Syarat belum otorisasi / belum batal ikut di
+      //    WHERE supaya klik ganda atau dua user bersamaan tidak memproses dua kali.
+      $hasil = DB::connection('SML')->selectOne("
+        set nocount on
+        set xact_abort on
+        declare @nb varchar(30), @user varchar(50), @n int
+        select @nb = ?, @user = ?
+        begin tran
+          Update DBINVOICEPL set ISBATAL=1, UserBatal=@user, TglBatal=getdate()
+          where Nobukti=@nb and isnull(IsOtorisasi1,0) = 0 and isnull(IsBatal,0) = 0
+          set @n = @@rowcount
+          if @n = 1 EXEC SP_HAPUSDET 'DbInvoicePL', @nb
+        commit tran
+        select @n Hasil
+      ", [$nobukti, $user]);
+
+      if (!$hasil || (int) $hasil->Hasil !== 1) {
+        return ["status" => 0, "pesan" => "Invoice " . $nobukti . " sudah diotorisasi / dibatalkan user lain"];
+      }
+
+      return ["status" => 1, "pesan" => "Invoice " . $nobukti . " berhasil dibatalkan"];
+    } catch (\Throwable $e) {
+      \Log::error('Batal invoice gagal: ' . $e->getMessage(), ['nobukti' => $nobukti]);
+      return ["status" => 0, "pesan" => "Batal invoice " . $nobukti . " gagal, tidak ada data yang berubah. Silahkan coba lagi atau hubungi admin."];
+    }
   }
 
   // Nama kolom datang dari browser dan disambung langsung ke SQL, jadi hanya

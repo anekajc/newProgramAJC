@@ -10,8 +10,10 @@ use Illuminate\Support\Facades\DB;
  * menekan Otorisasi di halamannya; batal otorisasi membalik posting itu. Dipanggil di dalam transaksi (service HP dan
  * InvoicePenjualanController), jadi kalau posting gagal flag-nya ikut batal.
  *
- * PERHATIAN - "Batal Otorisasi" di halaman ini MEMBATALKAN (void) invoice: IsBatal = 1, UserBatal, TglBatal, sekaligus mencabut otorisasi
- * dan membalik posting; otorisasi ulang menghapus tanda batal itu lagi. Itu yang dilakukan tombolnya sekarang, jadi itu juga yang dilakukan HP.
+ * Diubah 2026-12-22 (disamakan dengan newSML): "Batal Otorisasi" hanya mencabut otorisasi dan membalik posting - TIDAK lagi mengisi
+ * IsBatal/UserBatal/TglBatal. IsBatal = 1 sekarang khusus invoice yang dibatalkan lewat tombol X (InvoicePenjualanController::spBatalInvoice,
+ * detail dihapus). Invoice yang hanya dibatal-otorisasi masih hidup dan boleh dikoreksi/diotorisasi ulang; invoice yang sudah batal
+ * (IsBatal = 1) tidak bisa diotorisasi lagi. Berlaku untuk tombol di halaman maupun HP.
  *
  * Tabel dbInvoicePL juga memuat Invoice Jasa (pJasa = 1) dan invoice kasir (FlagKasir = 1); daftar di halaman mengecualikan keduanya, jadi
  * semua query dan UPDATE di sini juga.
@@ -122,7 +124,9 @@ class InvoicePenjualanOtorisasi implements BatalOtorisasiHandler, OtorisasiHandl
     public function approve(string $nobukti, string $username): int
     {
         // Syarat "belum otorisasi" ikut di WHERE: klik ganda / dua user bersamaan tidak boleh memposting hutang-piutang & jurnal dua kali.
-        $res = DB::connection('SML')->update('update dbinvoicepl set IsOtorisasi1 = 1, OtoUser1 = :username, TglOto1 = getDate(), IsBatal = NULL, UserBatal = NULL, TglBatal = NULL, MaxOL = 1 where NoBukti = cast(:nobukti as varchar(50)) and isnull(IsOtorisasi1, 0) = 0 and '.$this->invoicePenjualan(), [
+        // Invoice yang sudah batal (IsBatal = 1, detail sudah dihapus) tidak boleh diotorisasi - dulu otorisasi mengosongkan IsBatal
+        // sehingga invoice batal hidup lagi (sama dengan newSML).
+        $res = DB::connection('SML')->update('update dbinvoicepl set IsOtorisasi1 = 1, OtoUser1 = :username, TglOto1 = getDate(), IsBatal = NULL, UserBatal = NULL, TglBatal = NULL, MaxOL = 1 where NoBukti = cast(:nobukti as varchar(50)) and isnull(IsOtorisasi1, 0) = 0 and isnull(IsBatal, 0) = 0 and '.$this->invoicePenjualan(), [
             'username' => $username,
             'nobukti' => $nobukti,
         ]);
@@ -142,8 +146,8 @@ class InvoicePenjualanOtorisasi implements BatalOtorisasiHandler, OtorisasiHandl
 
     public function cancelApproval(string $nobukti, string $username, string $alasan): int
     {
-        $res = DB::connection('SML')->update("update dbinvoicepl set IsBatal = 1, UserBatal = :username, TglBatal = GETDATE(), IsOtorisasi1 = 0, OtoUser1 = '', TglOto1 = NULL, maxol = -1 where NoBukti = cast(:nobukti as varchar(50)) and isnull(IsOtorisasi1, 0) = 1 and ".$this->invoicePenjualan(), [
-            'username' => $username,
+        // Hanya cabut otorisasi (tidak mengisi IsBatal) - sama dengan newSML.
+        $res = DB::connection('SML')->update("update dbinvoicepl set IsOtorisasi1 = 0, OtoUser1 = '', TglOto1 = NULL, maxol = -1 where NoBukti = cast(:nobukti as varchar(50)) and isnull(IsOtorisasi1, 0) = 1 and ".$this->invoicePenjualan(), [
             'nobukti' => $nobukti,
         ]);
 

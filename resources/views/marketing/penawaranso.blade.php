@@ -5284,9 +5284,29 @@ function buttonAddEditItem (i) {
   console.log(typeof tempAddEdit.Harga);
   console.log(tempAddEdit.Harga + " ini harga")
 
+  // Diubah 2026-12-22 (disamakan dengan newSML): dulu dropdown satuan hanya berisi 1 opsi
+  // (value=1 + nama satuan tersimpan), jadi Sat1/Sat2/Sat3 lain tidak muncul dan Simpan selalu
+  // mengirim nosat=1 (satuan berubah). Sekarang semua satuan barang ditampilkan (format sama
+  // dengan saat tambah item) dan satuan tersimpan (Nosat) terpilih.
+  let nosatEdit = Number(tempAddEdit.Nosat) || 1
   let selectOption = ''
-  if (tempAddEdit.Satuan) {
-    selectOption += `<option value=1 selected>${tempAddEdit.Satuan}</option>`
+  if (tempAddEdit.KodeBrg && tempAddEdit.KodeBrg != '-') {
+    cekSatuanBarang(tempAddEdit.KodeBrg)
+    if (tempSatuanBarang && tempSatuanBarang.length) {
+      let sb = tempSatuanBarang[0]
+      if (sb.SAT1) {
+        selectOption += `<option value=1 ${nosatEdit == 1 ? 'selected' : ''}>1-${sb.SAT1}(${sb.ISI1})</option>`
+      }
+      if (sb.SAT2) {
+        selectOption += `<option value=2 ${nosatEdit == 2 ? 'selected' : ''}>2-${sb.SAT2}(${sb.ISI2})</option>`
+      }
+      if (sb.SAT3) {
+        selectOption += `<option value=3 ${nosatEdit == 3 ? 'selected' : ''}>3-${sb.SAT3}(${sb.ISI3})</option>`
+      }
+    }
+  }
+  if (!selectOption && tempAddEdit.Satuan) {
+    selectOption = `<option value=${nosatEdit} selected>${tempAddEdit.Satuan}</option>`
   }
 
   if (tempAddEdit.NoPNW == ''){

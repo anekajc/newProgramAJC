@@ -3114,7 +3114,7 @@ function renderTabelOutstanding () {
     let noName = outCustNoName(item)
     let btnAdd = noName
       ? `<button class="btn btn-primary btn-sm" type="button" title="Customer masih NO NAME" onclick="alertify.warning('Customer masih NO NAME - koreksi customer dulu sebelum diproses')"><i class="bi bi-plus"></i></button>`
-      : `<button class="btn btn-primary btn-sm" type="button" title="Tambah" onclick="buttonAdd('${item.NOBUKTI}')"><i class="bi bi-plus"></i></button>`
+      : `<button class="btn btn-primary btn-sm" type="button" title="Tambah" onclick="buttonAdd('${item.NOBUKTI}', '${item.CustSuppL}', '${item.urutTrans}')"><i class="bi bi-plus"></i></button>`
     // Koreksi customer hanya untuk data yang customer-nya masih NO NAME.
     let btnKoreksi = noName
       ? `<button class="btn btn-success btn-sm" type="button" title="Koreksi Customer" onclick="buttonKoreksiCustomer('${item.NOBUKTI}','${item.urutTrans}')"><i class="bi bi-pen"></i></button>`
@@ -3376,7 +3376,9 @@ function buttonSaveLB () {
     let xsisa = toNum($("#input_modalx_sisanotadibayar").val())
 
     let checksisadibayar = Number(listProsesTerimaDPP[saveHeaderIndex].DIBAYAR)
-    let checksisalb = Number(listTambahLB[listProsesTerimaDPP[saveHeaderIndex].NOFAKTUR]) ? Number(listTambahLB[listProsesTerimaDPP[saveHeaderIndex].NOFAKTUR]) : 0
+    // listTambahLB[NOFAKTUR] berisi objek (bukan angka) - LB yang sudah tersimpan ada di .inputLB.
+    // Dulu Number(objek) = NaN -> 0, jadi LB lama tidak dihitung dan muncul "Melebihi sisa nota".
+    let checksisalb = listTambahLB[listProsesTerimaDPP[saveHeaderIndex].NOFAKTUR] ? Number(listTambahLB[listProsesTerimaDPP[saveHeaderIndex].NOFAKTUR].inputLB) || 0 : 0
     let checksisa = Number(checksisadibayar) + Number(checksisalb)
     console.log(xdibayar)
     console.log(xlebihbayar)
@@ -3398,37 +3400,37 @@ function buttonSaveLB () {
     console.log(Number(checksisalb) , Number(xlebihbayar) , Number(xsisa))
     if (Number(xdibayar) + Number(xTempTotalKL) > Number(xnilainota)) {
       alertify.warning("Dibayar + KL melebihi nilai nota")
-      return
+      return false
     }
 
     if (  Number(xlebihbayar) + Number(xdibayar) > Number(checksisa) + Number(xsisa) ) {
       alertify.warning("Melebihi sisa nota")
-      return
+      return false
     }
     // totfaktur
     if ( Number(xdibayar) <= 0 && Number(xlebihbayar) <= 0) {
       alertify.warning("Jumlah <= 0")
-      return
+      return false
     }
     if (Number(xnilainota) < Number(xdibayar)) {
       alertify.warning("Dibayar > Nilai Nota")
-      return
+      return false
     }
 
     // if ()
 
     if (Number(xlebihbayar) > 0 && !xperkiraanlebihbayar) {
       alertify.warning("Perk lebih bayar belum diisi")
-      return
+      return false
     }
     if ( Number(xlebihbayar) <= 0 && xperkiraanlebihbayar) {
       alertify.warning("Lebih bayar belum diisi")
-      return
+      return false
     }
 
     if (Number(xlebihbayar) + Number(xdibayar) > Number(xsisa) + Number(checksisa)) {
       alertify.warning("Jumlah melebihi sisa")
-      return
+      return false
     }
 
     if (Number(xlebihbayar) > 0) {
@@ -3450,8 +3452,27 @@ function buttonSaveLB () {
     // listTambahLB
     // listTambah
     refreshSisa()
+    return true
 
+}
 
+// Dipanggil Submit Add KL: simpan Dibayar / Lebih Bayar dari modal Change Invoice
+// (sama seperti tombol SAVE) hanya kalau isinya berbeda dengan yang sudah tersimpan.
+// true = aman lanjut.
+function simpanOtomatisChangeInvoice () {
+  if (!listProsesTerimaDPP[saveHeaderIndex]) return true
+  let xdibayarModal = toNum($("#input_modalx_dibayar").val())
+  let xlbModal = toNum($("#input_modalx_lebihbayar").val())
+  let xperkModal = $("#input_modalx_perkiraanlebihbayar").val()
+  let xlbData = listTambahLB[saveHeaderInvoice.NOFAKTUR]
+  let xlbTersimpan = xlbData ? Number(xlbData.inputLB) : 0
+  let xperkTersimpan = xlbData ? xlbData.inputPerkiraanLB : ''
+  if (Number(xdibayarModal) == Number(listProsesTerimaDPP[saveHeaderIndex].DIBAYAR)
+      && Number(xlbModal) == Number(xlbTersimpan)
+      && (xperkModal || '') == (xperkTersimpan || '')) {
+    return true
+  }
+  return buttonSaveLB()
 }
 
 function prosesCheckbox (index) {
@@ -3577,9 +3598,19 @@ function submitAddKL () {
       return
     }
 
+    // Dibayar / Lebih Bayar di modal disimpan otomatis dulu (sama seperti tombol SAVE)
+    if (!simpanOtomatisChangeInvoice()) {
+      return
+    }
 
-    let xsisa = toNum($("#input_modalx_sisanotadibayar").val())
-    if (Number(kl) > Number(xsisa)) {
+    // KL = potongan yang menutup sisa invoice (tidak memakai uang Jumlah),
+    // jadi dicek terhadap Nilai Nota - Dibayar - KL yang sudah ada
+    let xKLsudahAda = 0
+    ;(listTambahKL[saveHeaderInvoice.NOFAKTUR] || []).forEach((item) => {
+      xKLsudahAda += Number(item.inputKL)
+    })
+    let xsisainvoice = Number(xnilainotadibayar) - Number(xdibayar) - Number(xKLsudahAda)
+    if (Math.round(Number(kl) * 100) > Math.round(xsisainvoice * 100)) {
       alertify.warning('Melebihi sisa nota')
       return
     }
@@ -5373,13 +5404,15 @@ function buttonKoreksi (nobukti , nodpp) {
 }
 
 
-function buttonAdd (nobukti) {
+function buttonAdd (nobukti, kodecust, urut) {
   let akses = $("#akses_istambah").val();
   if (!Number(akses)) {
     alertify.warning('No access')
     return
   }
-  let itemOut = (dataOutstanding || []).find(i => i.NOBUKTI === nobukti)
+  // 1 NoBukti DPP bisa berisi beberapa baris (customer/urut berbeda) - ambil baris yang diklik saja,
+  // supaya sisa nota tidak tercampur dengan baris lain (dulu muncul "Melebihi sisa nota").
+  let itemOut = (dataOutstanding || []).find(i => i.NOBUKTI === nobukti && i.CustSuppL === kodecust && String(i.urutTrans) === String(urut))
   if (itemOut && outCustNoName(itemOut)) {
     alertify.warning('Customer masih NO NAME - koreksi customer dulu sebelum diproses')
     return
@@ -5397,11 +5430,18 @@ function buttonAdd (nobukti) {
     async: false,
     data: {
       _token,
-      nobukti
+      nobukti,
+      kodecust,
+      urut
 
     },
     success: function(res) {
       console.log(res , '!!!')
+
+      if (!res || !res.length) {
+        alertify.warning('Data outstanding tidak ditemukan, silahkan refresh')
+        return
+      }
 
       listOutstanding = res
       document.getElementById("input_add_nobkmbbm").value = listOutstanding[0].NOBUKTI

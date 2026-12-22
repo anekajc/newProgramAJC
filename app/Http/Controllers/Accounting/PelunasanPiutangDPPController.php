@@ -350,8 +350,10 @@ LEFT OUTER JOIN (select UrutDPP,NODPP,sum(dibayar) Dibayar,sum(LB) LB from DBTer
 LEFT OUTER JOIN (SELECT NOTITIPAN,URUTTITIPAN,SUM(Debet) DEBET
                  FROM dbTransaksi GROUP BY NOTITIPAN,URUTTITIPAN) E ON A.NoBukti=E.NOTITIPAN AND A.Urut=E.URUTTITIPAN
 where A.Lawan='113400' AND A.CustSuppL<>''  and A.TANGGAL>'03/28/2016' and a.nobukti = @nobukti
+and    A.CustSuppL = :kodecust and A.Urut = :urut
 and    A.debet - (isnull(d.Dibayar,0)+isnull(D.LB,0))-ISNULL(E.DEBET,0) >0
-" , ["tahun" =>$periode->tahun , "bulan" => $periode->bulan, "nobukti" => $req->nobukti ]);
+" , ["tahun" =>$periode->tahun , "bulan" => $periode->bulan, "nobukti" => $req->nobukti,
+     "kodecust" => $req->kodecust, "urut" => $req->urut ]);
 
   return $tempOutstanding;
   }

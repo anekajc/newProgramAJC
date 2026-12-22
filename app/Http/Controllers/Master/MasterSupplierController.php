@@ -110,31 +110,31 @@ public function spAdd(Request $req) {
 
     $listData = DB::connection('SML')->update('insert into DBCUSTSUPP (HARI, USAHA, KODECUSTSUPP, NAMACUSTSUPP, ALAMAT1, Kota, KODEPOS, NEGARA, TELPON, FAX, EMAIL, NPPH23, NPPH22, HARIHUTPIUT, IsAktif, Att, AttPhone, AttDepart, bank, NoAcc, ATN, NPWP, NAMAPKP, ALAMATPKP1, KOTAPKP, IsPpn, Jenis) VALUES (:haribiasa, :usaha, :kode, :nama, :alamat, :kota, :kodepos, :negara, :telp, :fax, :email, :npph23, :npph21, :haripiutang, :isaktif, :att, :attphone, :attdepart, :bank, :accno, :atn, :npwp, :namapkp, :alamatpkp, :kotapkp, :isppn, :jenis)', [
         'haribiasa' => $req->haribiasa,  
-        'usaha' => $req->bentukusaha,
+        'usaha' => ($req->bentukusaha ?? ''),
         'kode' => $req->kode,
-        'nama' => $req->nama,
-        'alamat' => $req->alamat,
-        'kota' => $req->kota,
-        'kodepos' => $req->kodepos,
-        'negara' => $req->negara,
-        'telp' => $req->telp,
-        'fax' => $req->fax,
-        'email' => $req->email,
+        'nama' => ($req->nama ?? ''),
+        'alamat' => ($req->alamat ?? ''),
+        'kota' => ($req->kota ?? ''),
+        'kodepos' => ($req->kodepos ?? ''),
+        'negara' => ($req->negara ?? ''),
+        'telp' => ($req->telp ?? ''),
+        'fax' => ($req->fax ?? ''),
+        'email' => ($req->email ?? ''),
         'npph23' => $req->pph23,
         'npph21' => $req->pph21,
         'haripiutang' => $req->haripiutang,
-        'isaktif' => $req->isaktif,
-        'att' => $req->att,
-        'attphone' => $req->attphone,
-        'attdepart' => $req->attdepart,
-        'bank' => $req->bank,
-        'accno' => $req->accno,
-        'atn' => $req->atn,
-        'npwp' => $req->npwp,
-        'namapkp' => $req->namapkp,
-        'alamatpkp' => $req->alamatpkp,
-        'kotapkp' => $req->kotapkp,
-        'isppn' => $req->isppn,
+        'isaktif' => ($req->isaktif ?? 0),
+        'att' => ($req->att ?? ''),
+        'attphone' => ($req->attphone ?? ''),
+        'attdepart' => ($req->attdepart ?? ''),
+        'bank' => ($req->bank ?? ''),
+        'accno' => ($req->accno ?? ''),
+        'atn' => ($req->atn ?? ''),
+        'npwp' => ($req->npwp ?? ''),
+        'namapkp' => ($req->namapkp ?? ''),
+        'alamatpkp' => ($req->alamatpkp ?? ''),
+        'kotapkp' => ($req->kotapkp ?? ''),
+        'isppn' => ($req->isppn ?? 0),
         'jenis' => $req->jenis
     ]);
 
@@ -178,7 +178,7 @@ public function spAdd(Request $req) {
         return $errUsaha;
     }
 
-    $edit = DB::connection('SML')->update('update DBCUSTSUPP set USAHA =:usaha , NAMACUSTSUPP = :nama , HARI = :haribiasa, ALAMAT1 = :alamat, Kota = :kota, KODEPOS = :kodepos , NEGARA= :negara, TELPON = :telp , FAX  = :fax, EMAIL = :email, NPPH23 = :npph23, NPPH22 = :npph21, HARIHUTPIUT = :haripiutang , IsAktif = :isaktif, Att = :att , AttPhone = :attphone, AttDepart = :attdepart , bank = :bank , NoAcc = :accno, ATN = :atn, NPWP = :npwp , NAMAPKP = :namapkp , ALAMATPKP1 = :alamatpkp , KOTAPKP = :kotapkp , IsPpn = :isppn  where KODECUSTSUPP = :kode' , ['usaha'=> $req->bentukusaha , 'nama' => $req->nama , 'alamat' => $req->alamat , 'haribiasa' => $req->haribiasa , 'kota'=> $req->kota , 'kodepos' => $req->kodepos ,  'negara' => $req->negara, 'telp' => $req->telp ,'fax' => $req->fax , 'email' => $req->email , 'npph23' => $req->pph23 , 'npph21' => $req->pph21 , 'haripiutang' => $req->haripiutang , 'isaktif'=> $req->isaktif , 'att'=>$req->att, 'attphone'=> $req->attphone , 'attdepart'=>$req->attdepart, 'bank'=>$req->bank,'accno'=> $req->accno , 'atn' => $req->atn , 'npwp' => $req->npwp , 'namapkp' => $req->namapkp ,'alamatpkp' => $req->alamatpkp , 'kotapkp' => $req->kotapkp , 'isppn'=> $req->isppn , 'kode' => $req->kode]);
+    $edit = DB::connection('SML')->update('update DBCUSTSUPP set USAHA =:usaha , NAMACUSTSUPP = :nama , HARI = :haribiasa, ALAMAT1 = :alamat, Kota = :kota, KODEPOS = :kodepos , NEGARA= :negara, TELPON = :telp , FAX  = :fax, EMAIL = :email, NPPH23 = :npph23, NPPH22 = :npph21, HARIHUTPIUT = :haripiutang , IsAktif = :isaktif, Att = :att , AttPhone = :attphone, AttDepart = :attdepart , bank = :bank , NoAcc = :accno, ATN = :atn, NPWP = :npwp , NAMAPKP = :namapkp , ALAMATPKP1 = :alamatpkp , KOTAPKP = :kotapkp , IsPpn = :isppn  where KODECUSTSUPP = :kode' , ['usaha'=> ($req->bentukusaha ?? '') , 'nama' => ($req->nama ?? '') , 'alamat' => ($req->alamat ?? '') , 'haribiasa' => $req->haribiasa , 'kota'=> ($req->kota ?? '') , 'kodepos' => ($req->kodepos ?? '') ,  'negara' => ($req->negara ?? ''), 'telp' => ($req->telp ?? '') ,'fax' => ($req->fax ?? '') , 'email' => ($req->email ?? '') , 'npph23' => $req->pph23 , 'npph21' => $req->pph21 , 'haripiutang' => $req->haripiutang , 'isaktif'=> ($req->isaktif ?? 0) , 'att'=>($req->att ?? ''), 'attphone'=> ($req->attphone ?? '') , 'attdepart'=>($req->attdepart ?? ''), 'bank'=>($req->bank ?? ''),'accno'=> ($req->accno ?? '') , 'atn' => ($req->atn ?? '') , 'npwp' => ($req->npwp ?? '') , 'namapkp' => ($req->namapkp ?? '') ,'alamatpkp' => ($req->alamatpkp ?? '') , 'kotapkp' => ($req->kotapkp ?? '') , 'isppn'=> ($req->isppn ?? 0) , 'kode' => $req->kode]);
 
     return $edit;
   }
