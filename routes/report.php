@@ -76,6 +76,7 @@ use App\Http\Controllers\Report\LaporanStockSaldoStockController;
 use App\Http\Controllers\Report\LaporanStockStockFisikGudangController;
 use App\Http\Controllers\Report\LaporanStockStockKartuDanOpnameController;
 use App\Http\Controllers\Report\LaporanStockFastSlowDeadMovingController;
+use App\Http\Controllers\Report\LaporanStockInformasiBarangController;
 use App\Http\Controllers\Report\LaporanStockKartuStockController;
 use App\Http\Controllers\Report\LaporanAccountingKasHarianController;
 use App\Http\Controllers\Report\LaporanAccountingBankHarianController;
@@ -551,6 +552,10 @@ Route::get('/laporanstockstockkartudanopname_doReport', [LaporanStockStockKartuD
 // FAST SLOW DEAD MOVING
 Route::get('/laporanstockfastslowdeadmoving', [LaporanStockFastSlowDeadMovingController::class, 'index']);
 Route::get('/laporanstockfastslowdeadmoving_doReport', [LaporanStockFastSlowDeadMovingController::class, 'doReport']);
+
+// INFORMASI BARANG (dbmenureportweb 040709)
+Route::get('/laporanstockinformasibarang', [LaporanStockInformasiBarangController::class, 'index']);
+Route::get('/laporanstockinformasibarang_doReport', [LaporanStockInformasiBarangController::class, 'doReport']);
 
 // KARTU STOCK
 Route::get('/laporanstockkartustockqty', [LaporanStockKartuStockController::class, 'indexqty']);

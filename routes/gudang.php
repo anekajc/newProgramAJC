@@ -20,6 +20,7 @@ use App\Http\Controllers\Gudang\BeritaAcaraOpnameController;
 use App\Http\Controllers\Gudang\OpnameBarangController;
 use App\Http\Controllers\Gudang\KoreksiStockController;
 use App\Http\Controllers\Gudang\UbahKemasanBarangController;
+use App\Http\Controllers\Gudang\InformasiBarangController;
 use App\Http\Controllers\Gudang\PermintaanTransferBarangController;
 use App\Http\Controllers\Gudang\PembebananSampleController;
 
@@ -255,6 +256,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/kmbjupdateotorisasi', [UbahKemasanBarangController::class, 'updateOtorisasi']);
     Route::post('/kmbjupdatebatalotorisasi', [UbahKemasanBarangController::class, 'updateBatalOtorisasi']);
     Route::post('/kmbjdetailCetak', [UbahKemasanBarangController::class, 'getDetailCetak']);
+
+    // INFORMASI BARANG (DBMENUWEB 0607)
+    Route::get('/informasibarang', [InformasiBarangController::class, 'index']);
+    Route::get('/informasibarangloadall', [InformasiBarangController::class, 'loadAll']);
 
     // PERMINTAAN TRANSFER BARANG
     Route::get('/gudangpermintaantrfbrg', [PermintaanTransferBarangController::class, 'index']);
