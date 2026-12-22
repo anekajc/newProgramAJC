@@ -680,7 +680,17 @@ function buttonEdit (kode) {
       document.getElementById("input_edit_kota").value = res[0].Kota
       document.getElementById("input_edit_kodepos").value = res[0].KODEPOS
       document.getElementById("input_edit_telp").value = res[0].TELPON
-      document.getElementById("input_edit_negara").value = res[0].NEGARA
+      // Negara tersimpan yang tidak ada di daftar NEGARA tetap ditampilkan sebagai opsi, supaya
+      // dropdown tidak bernilai null dan negara tidak terhapus saat Submit edit.
+      let selNegaraEdit = document.getElementById("input_edit_negara")
+      let negaraTersimpan = (res[0].NEGARA || '').trim()
+      if (negaraTersimpan && !Array.from(selNegaraEdit.options).some(o => o.value === negaraTersimpan)) {
+        let optNegara = document.createElement('option')
+        optNegara.value = negaraTersimpan
+        optNegara.textContent = negaraTersimpan
+        selNegaraEdit.appendChild(optNegara)
+      }
+      selNegaraEdit.value = negaraTersimpan
       document.getElementById("input_edit_fax").value = res[0].FAX
       document.getElementById("input_edit_email").value = res[0].EMAIL
       // PPh21/PPh23 mengikuti Master Badan Usaha. Data lama yang tidak ada di master

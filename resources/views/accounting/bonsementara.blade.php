@@ -1349,6 +1349,8 @@ function submitEdit () {
         debetd,
         kreditd,
         perkiraan,
+        valas,
+        kurs,
         tipeadd
       },
       success: function(res) {
@@ -1459,6 +1461,8 @@ function submitAdd () {
         debetd,
         kreditd,
         perkiraan,
+        valas,
+        kurs,
         tipeadd
       },
       success: function(res) {
@@ -2143,6 +2147,10 @@ function bsInlineSimpan () {
   let choice = modeEdit ? "U" : "I"
   let urut = modeEdit ? bsInline.dataBon.Urut : 0
   let devisi = '01'
+  // Valas & kurs wajib terkirim (sama dengan submitAdd/submitEdit) - kalau kosong, kurs di dbBon
+  // NULL dan saldo Kas Harian ikut terpotong. Tambah = IDR/1, Koreksi = valas & kurs bon tersimpan.
+  let valas = modeEdit ? (bsInline.dataBon.KodeVls || 'IDR') : 'IDR'
+  let kurs = modeEdit ? (Number(bsInline.dataBon.Kurs) || 1) : 1
   let debetd = 0
   let kreditd = 0
   let tglinput = new Date()
@@ -2183,6 +2191,8 @@ function bsInlineSimpan () {
       debetd,
       kreditd,
       perkiraan,
+      valas,
+      kurs,
       tipeadd
     },
     success: function(res) {

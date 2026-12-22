@@ -341,6 +341,12 @@
   to { transform: rotate(360deg); }
 }
 
+/* Tab Invoice: invoice yang sudah batal (IsBatal=1) tulisannya merah semua. */
+#tabel2 tbody tr.ip-baris-batal td,
+#tabel2 tbody tr.ip-baris-batal td *:not(.btn):not(.btn *) {
+  color: #dc3545 !important;
+}
+
 /* Lapisan "sedang diproses" (ipMulaiProses) di atas seluruh halaman & modal. */
 .ip-proses-overlay {
   display: none;
@@ -1314,11 +1320,16 @@
 
 
 
-    <div class="container-fluid mt-4" style="overflow-x: auto;padding:0; margin:0; width:100%;" >
+    <div class="d-flex justify-content-end mt-4 mb-2">
+      <button type="button" class="btn btn-danger btn-sm" id="btnKoreksiHapusTerpilih" onclick="buttonKoreksiDeleteTerpilih()">Hapus Semua</button>
+    </div>
+
+    <div class="container-fluid" style="overflow-x: auto;padding:0; margin:0; width:100%;" >
 
           <table id="koreksiTable" class="data-table"  >
             <thead class="text-center">
               <tr>
+                <th style="padding: 4px 12px; width: 1%;" scope="col"><input type="checkbox" id="cekKoreksiSemua" title="Pilih semua" onclick="$('.cekKoreksiItem').prop('checked', this.checked)"></th>
                 <th style="padding: 4px 12px;" scope="col">Kode Barang</th>
                 <th style="padding: 4px 12px;" scope="col">Nama Barang</th>
                 <th style="padding: 4px 12px;" scope="col">Nama Produk</th>
@@ -1334,7 +1345,7 @@
             </thead>
             <tbody id="koreksiTableData" class="" >
               <tr>
-                <td colspan=11 class="text-center">Belum ada data</td>
+                <td colspan=12 class="text-center">Belum ada data</td>
               </tr>
 
             </tbody>
@@ -3218,7 +3229,18 @@ function tabelActionsCell (row) {
 function tabel2ActionsCell (row) {
   let nobukti = ipPickCI(row, 'NoBukti');
   let isOto = Number(ipPickCI(row, 'IsOtorisasi1'));
+  let isBatal = Number(ipPickCI(row, 'Isbatal'));
   let html = '<div class="action-buttons-wrap">';
+  // Invoice yang sudah batal (tombol X): tombol Detail saja.
+  if (isBatal) {
+    html += '<button data-trigger="hover" class="btn btn-warning btn-sm" type="button" title="Detail" onclick="buttonDetail(\'' + nobukti + '\')"><i class="bi bi-info"></i></button>';
+    html += '</div>';
+    return html;
+  }
+  // Tombol X (Batal Invoice): hanya invoice yang belum otorisasi.
+  if (!isOto) {
+    html += '<button data-trigger="hover" class="btn btn-secondary btn-sm" type="button" title="Batal Invoice" onclick="buttonBatalInvoice(\'' + nobukti + '\')"><i class="bi bi-x-lg"></i></button>';
+  }
   html += '<button data-trigger="hover" class="btn btn-warning btn-sm" type="button" title="Detail" onclick="buttonDetail(\'' + nobukti + '\')"><i class="bi bi-info"></i></button>';
   if (isOto) {
     html += '<button data-trigger="hover" title="Batal Otorisasi" class="btn btn-danger btn-sm" type="button" onclick="buttonBatalOtorisasi(\'' + nobukti + '\')"><i class="bi bi-key"></i></button>';
@@ -3339,6 +3361,10 @@ function ipGambarTabel (urut, rows) {
       zeroRecords : 'Tidak ada data yang cocok dengan pencarian'
     },
     columns : columns,
+    // Tab Invoice: baris invoice yang sudah batal tulisannya merah semua.
+    createdRow : function (tr, row) {
+      if (urut === 2 && Number(ipPickCI(row, 'Isbatal'))) { $(tr).addClass('ip-baris-batal') }
+    },
     lengthChange : false,
     pageLength : ipPanjangHalaman[urut],
     paging : true,
@@ -4008,6 +4034,56 @@ function buttonBatalOtorisasi (nobukti) {
 
 }
 
+// Tombol X tab Invoice: batal invoice yang belum otorisasi (disalin dari newSML 2026-12-22).
+// Semua pengecekan (akses IsBatal, kunci periode DBLOCKPERIODE, SP_CEKPROSES) diulang di
+// server (spBatalInvoice); di sini hanya cek akses supaya user tanpa hak tidak perlu konfirmasi.
+function buttonBatalInvoice (nobukti) {
+  if (!Number($("#akses_isbatal").val())) {
+    alertify.warning('No access')
+    return
+  }
+
+  // Dialog confirm alertify dipakai bersama satu halaman: label OK/Batal
+  // dikembalikan ke default supaya konfirmasi lain tidak ikut berubah.
+  let kembalikanLabel = function () { alertify.confirm().set('labels', { ok: 'OK', cancel: 'Cancel' }) }
+
+  alertify.confirm('Warning', 'Apakah yakin ingin membatalkan invoice ' + nobukti + ' ? Detail invoice akan dihapus.',
+    function () {
+      kembalikanLabel()
+      if (!ipMulaiProses('Memproses batal invoice...')) { return }
+
+      $.ajax({
+        url: "{!! url('invoicepenjualanspbatalinvoice') !!}",
+        type: "post",
+        data: {
+          _token: $("#_token").val(),
+          nobukti
+        },
+        success: function (res) {
+          if (res && res.status === 1) {
+            ipMuatUlangInvoice()
+            alertify.success(res.pesan)
+            return
+          }
+          alertify.warning((res && res.pesan) ? res.pesan : 'Batal invoice gagal')
+        },
+        error: function (err) {
+          console.log(err)
+          ipMuatUlangInvoice()
+          alertify.error('Terjadi kesalahan saat batal invoice. Data telah dimuat ulang -- silahkan periksa status terbaru pada tabel.')
+        },
+        complete: function () {
+          ipSelesaiProses()
+        }
+      })
+    },
+    function () {
+      kembalikanLabel()
+      alertify.error('Action cancelled')
+    }
+  ).set('labels', { ok: 'OK', cancel: 'Batal' })
+}
+
 function submitOtorisasi (nobukti) {
   let _token = $("#_token").val();
   // The "Otorisasi" button on the detail page (#page1's formOtorisasi section) calls
@@ -4191,9 +4267,12 @@ function refreshDataTableKoreksi (nobukti , tipeRefresh = '', selesai) {
 
         })
 
+        modeTabelKoreksi = 'koreksi'
+        $('#cekKoreksiSemua').prop('checked', false)
         dataTableKoreksi.forEach((item, i) => {
             rowTable += `
               <tr>
+                <td class="text-center"><input type="checkbox" class="cekKoreksiItem" value="${item.Urut}" onclick="onCekKoreksiItem()"></td>
                 <td>${item.KodeBrg}</td>
                 <td>${item.NAMABRG}</td>
                 <td>${item.NamabrgKom ? item.NamabrgKom : ''}</td>
@@ -4610,6 +4689,70 @@ function buttonKoreksiDeletefirstadd (index, nobukti, urut) {
 
 
 
+// Ditambahkan 2026-12-22 (disamakan dengan newSML): Hapus Semua item yang dicentang.
+// Mode tabel item yang sedang tampil: 'koreksi' (refreshDataTableKoreksi)
+// atau 'firstadd' (refreshDataTableKoreksifirstadd). Dipakai Hapus Semua untuk
+// memilih cek akses & fungsi refresh yang sama dengan tombol hapus per item.
+var modeTabelKoreksi = 'koreksi'
+
+// Sinkronkan checkbox "pilih semua" di header dengan checkbox per item.
+function onCekKoreksiItem () {
+  let total = $('.cekKoreksiItem').length
+  let dicentang = $('.cekKoreksiItem:checked').length
+  $('#cekKoreksiSemua').prop('checked', total > 0 && total === dicentang)
+}
+
+// Hapus semua item yang dicentang sekaligus (1 request, 1 transaksi di server).
+function buttonKoreksiDeleteTerpilih () {
+  if (modeTabelKoreksi === 'koreksi' && !Number($("#akses_ishapus").val())) {
+    alertify.warning('No access')
+    return
+  }
+
+  let nobukti = $("#input_koreksi_nobukti").val()
+  let urut = $('.cekKoreksiItem:checked').map(function () { return $(this).val() }).get()
+
+  if (!urut.length) {
+    alertify.warning('Centang item yang akan dihapus terlebih dahulu')
+    return
+  }
+
+  alertify.confirm('Hapus Item', 'Apakah yakin ingin menghapus ' + urut.length + ' item yang dicentang ?',
+    function () {
+      let _token = $("#_token").val();
+      ipMulaiProses('Menghapus item...', true)
+      $.ajax({
+        url: "{!! url('invoicepenjualanspdeletemulti') !!}",
+        type: "post",
+        data: {
+          _token,
+          nobukti,
+          urut
+        },
+        success: function (res) {
+          console.log('res', res)
+          ipSelesaiProses()
+          // Sama dengan hapus per item: muat ulang tab SPB/Invoice lalu tabel item.
+          loadAll()
+          if (modeTabelKoreksi === 'firstadd') {
+            refreshDataTableKoreksifirstadd(nobukti , 'D')
+          } else {
+            refreshDataTableKoreksi(nobukti , 'D')
+          }
+          alertify.success('Berhasil menghapus ' + urut.length + ' item')
+        },
+        error: function (err) {
+          console.log(err)
+          ipSelesaiProses()
+          alertify.warning('Gagal menghapus item, tidak ada item yang terhapus. Silahkan refresh browser')
+        }
+      })
+    }
+    , function () {
+      console.log('no')
+    });
+}
+
 function refreshDataTableKoreksifirstadd (nobukti , tipeRefresh = '', selesai) {
   console.log('refreshDataTableKoreksi')
   let _token = $("#_token").val();
@@ -4643,9 +4786,12 @@ function refreshDataTableKoreksifirstadd (nobukti , tipeRefresh = '', selesai) {
 
         })
 
+        modeTabelKoreksi = 'firstadd'
+        $('#cekKoreksiSemua').prop('checked', false)
         dataTableKoreksi.forEach((item, i) => {
             rowTable += `
               <tr>
+                <td class="text-center"><input type="checkbox" class="cekKoreksiItem" value="${item.Urut}" onclick="onCekKoreksiItem()"></td>
                 <td>${item.KodeBrg}</td>
                 <td>${item.NAMABRG}</td>
                 <td>${item.NamabrgKom ? item.NamabrgKom : ''}</td>

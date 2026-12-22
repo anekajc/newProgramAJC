@@ -562,8 +562,9 @@ function ns_submitAddAddKerja () {
     if (!Number(Isi)) { Isi = Number(ns_tempAddAdd.Isi) || 0 }
   }
 
-  if (Satuan == '') {
-    Satuan = '-'
+  // Barang tanpa satuan di master: Satuan disimpan '1' (disamakan dengan newSML, bukan '-').
+  if (!Satuan || Satuan == '-') {
+    Satuan = '1'
   }
   // Isi 0 tidak punya arti (dipakai konversi satuan di vwOutPPL/laporan) - baris PR non
   // stock selalu berisi 1.
@@ -900,6 +901,13 @@ function ns_submitAddEditKerja () {
     qnt1 = Qnt * ns_tempAddEdit.Isi
     Satuan = ns_tempAddEdit.Satuan
     Isi = ns_tempAddEdit.Isi
+  }
+  // Sama dengan jalur Add: satuan kosong (atau '-' dari data lama) disimpan '1', Isi minimal 1.
+  if (!Satuan || Satuan == '-') {
+    Satuan = '1'
+  }
+  if (!Number(Isi)) {
+    Isi = 1
   }
 
   if (!Keterangan) {
@@ -1336,6 +1344,10 @@ function ns_buttonAddAddPickBarangFOCPlus (index , pEdit = 0) {
   if (ns_tempSatuanBarang[0].SAT3) {
     selectOption += `<option value=3>3-${ns_tempSatuanBarang[0].SAT3}</option>`
   }
+  // Master tanpa satuan -> dropdown kosong -> NoSat NULL (lihat buttonAddAddPickBarangJasa).
+  if (!selectOption) {
+    selectOption = `<option value=1 selected>1</option>`
+  }
   document.getElementById("ns_input_add_add_nosat").innerHTML = selectOption
 
   $.ajax({
@@ -1535,10 +1547,9 @@ function ns_buttonAddEditItem (i) {
     ns_noBuktiUntukAdd = 0
   }
 
-  let selectOption = ''
-  if (ns_tempAddEdit.Satuan) {
-    selectOption += `<option value=1 selected>${ns_tempAddEdit.Satuan}</option>`
-  }
+  // Item dengan Satuan kosong tetap dapat 1 pilihan - dulu dropdown kosong, NoSat terkirim
+  // NULL dan simpan edit gagal (DBPODET.NOSAT not null).
+  let selectOption = `<option value=1 selected>${ns_tempAddEdit.Satuan && ns_tempAddEdit.Satuan != '-' ? ns_tempAddEdit.Satuan : '1'}</option>`
 
   // Sumber barang saat edit ikut nilai NoPPL yang tersimpan - ada isinya berarti dulu
   // diambil dari PR, kosong berarti dari master barang (Non PR). Dropdown + kode barang
@@ -3661,6 +3672,10 @@ function ns_buttonAddAddPickBarangAll (kodebrg) {
       if (ns_tempAddAdd.Sat3) {
         selectOption += `<option value=3>${ns_tempAddAdd.Sat3}</option>`
       }
+      // Master tanpa satuan -> dropdown kosong -> NoSat NULL (lihat buttonAddAddPickBarangJasa).
+      if (!selectOption) {
+        selectOption = `<option value=1 selected>1</option>`
+      }
       document.getElementById("ns_input_add_add_nosat").innerHTML = selectOption
 
       console.log(res.harga)
@@ -3869,6 +3884,12 @@ function buttonAddAddPickBarangJasa (index , pEdit = 0) {
   }
   if (ns_tempSatuanBarang[0].SAT3) {
     selectOption += `<option value=3>3-${ns_tempSatuanBarang[0].SAT3}</option>`
+  }
+  // Barang jasa umumnya tidak punya SAT1..SAT3 di master - tanpa fallback ini dropdown
+  // kosong, NoSat terkirim NULL, dan sp_PO gagal insert DBPODET (NOSAT not null) setelah
+  // header DBPO terlanjur tersimpan (item tampil null di tabel).
+  if (!selectOption) {
+    selectOption = `<option value=1 selected>1</option>`
   }
   document.getElementById("ns_input_add_add_nosat").innerHTML = selectOption
 
@@ -4719,15 +4740,20 @@ function ns_refreshDataTableAdd (NOBUKTI) {
 
           let rowTable = ""
           ns_dataTableAdd.forEach((item, i) => {
+            // PO yang hanya punya header (simpan item pertama dulu gagal di DBPODET) memberi
+            // satu baris tanpa detail - jangan tampilkan sebagai item null.
+            if (item.Urut == null) {
+              return
+            }
 
             rowTable +=
             `<tr>
-              <td>${item.KodeBrg}</td>
-              <td>${item.NamaBrg}</td>
+              <td>${item.KodeBrg || ''}</td>
+              <td>${item.NamaBrg || ''}</td>
               <td>${item.NamaAlias || ''}</td>
               <td>${item.PerkiraanBrg || ''}${item.NmPerkiraanBrg ? ' - ' + item.NmPerkiraanBrg : ''}</td>
               <td class="text-right">${item.Qnt ? ns_formatAngka(item.Qnt) : '0.00'}</td>
-              <td class="text-center">${item.Satuan}</td>
+              <td class="text-center">${item.Satuan || ''}</td>
               <td class="text-right">${item.Harga ? ns_formatAngka(parseFloat(item.Harga).toFixed(2)) : '0.00'}</td>
               <td class="text-right">${item.DISCTOT ? ns_formatAngka(parseFloat(item.DISCTOT).toFixed(2)) : '0.00'}</td>
               <td class="text-right">${item.Total ? ns_formatAngka(parseFloat(item.Total).toFixed(2)) : '0.00'}</td>
@@ -4742,7 +4768,7 @@ function ns_refreshDataTableAdd (NOBUKTI) {
             </tr>`
           });
 
-          if(!ns_dataTableAdd.length) {
+          if(!rowTable) {
             rowTable = `<tr>
             <td class="text-center" colspan="11">Belum ada barang</td>
             </tr>`
