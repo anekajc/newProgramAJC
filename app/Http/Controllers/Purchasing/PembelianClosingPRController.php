@@ -184,15 +184,35 @@ class PembelianClosingPRController extends Controller
     $orderCol = (string) $req->input('orderCol', '');
     $orderDir = strtolower((string) $req->input('orderDir', 'asc')) === 'desc' ? 'DESC' : 'ASC';
 
+    // Urutan dipakai di luar derived table Y (lihat query data di bawah), jadi aliasnya Y.
+    // SisaPPL/QNTPO diurutkan dari nilai hitung ulang, bukan kolom bawaan vwOutPPL.
+    $orderColSql = [
+      'SisaPPL' => 'Y.SisaPPLBaru',
+      'QNTPO'   => 'Y.QNTPOBaru',
+    ];
     if (in_array($orderCol, $allowedOrder, true)) {
-      $orderBy = 'A.[' . $orderCol . '] ' . $orderDir . ', A.NoBukti, A.Urut';
+      $orderExpr = $orderColSql[$orderCol] ?? ('Y.[' . $orderCol . ']');
+      $orderBy = $orderExpr . ' ' . $orderDir . ', Y.NoBukti, Y.Urut';
     } else {
-      // Default: data terbaru di atas. A.Urut sengaja tetap ASC - itu nomor urut
+      // Default: data terbaru di atas. Y.Urut sengaja tetap ASC - itu nomor urut
       // barang di dalam satu No. Bukti, bukan bagian dari "yang terbaru".
-      $orderBy = 'A.Tanggal DESC, A.NoBukti DESC, A.Urut';
+      $orderBy = 'Y.Tanggal DESC, Y.NoBukti DESC, Y.Urut';
     }
 
-    $where = 'A.SisaPPL > 0 and ISNULL(A.QntBatal, 0) = 0 and A.Tanggal between :tglawal and :tglakhir';
+    // A.SisaPPL bawaan vwOutPPL bisa salah: sub-query PO di dalam view di-group sampai
+    // IsClose/Isbatal/Tolerate, jadi item PR yang pernah diambil PO lalu PO-nya dibatalkan
+    // (mis. SML/PR/00006/1226: PO 00083 batal, diambil ulang PO 00102) pecah jadi 2 baris -
+    // baris yang berpasangan dengan PO batal tampil dengan sisa penuh dan Qty PO 0, padahal
+    // PO aktifnya sudah menutup semua. Sisa dihitung ulang dari agregat dbPOdet per
+    // NoPPL+UrutPPL saja (sama seperti POController::sqlOutstandingPR), dan hanya satu baris
+    // per item PR yang diambil (RnItem = 1) supaya item yang masih bersisa tidak dobel.
+    $sqlPO = "
+      select NoPPL, UrutPPL, sum(Qnt - isnull(QntBatal, 0)) QntPO
+      from DBPODET WITH(NOLOCK)
+      group by NoPPL, UrutPPL
+    ";
+
+    $where = '((A.Qnt - isnull(A.QntBatal, 0)) - isnull(P.QntPO, 0)) > 0 and ISNULL(A.QntBatal, 0) = 0 and A.Tanggal between :tglawal and :tglakhir';
     $bind  = ["tglawal" => $tglawal, "tglakhir" => $tglakhir];
     $search = trim((string) $req->input('search', ''));
     if ($search !== '') {
@@ -208,9 +228,13 @@ class PembelianClosingPRController extends Controller
     // (cekSisa/lock): di bentuk query itu hint ini gagal dengan error 8622.
     $jml = DB::connection("SML")->select("
       SET NOCOUNT ON
-      select count(1) as jml
-      from DBO.vwOutPPL A WITH(NOLOCK)
-      where $where
+      select count(1) as jml from (
+        select ROW_NUMBER() over (partition by A.NoBukti, A.urut order by A.NoBukti) as RnItem
+        from DBO.vwOutPPL A WITH(NOLOCK)
+        left outer join ( $sqlPO ) P on P.NoPPL = A.NoBukti and P.UrutPPL = A.urut
+        where $where
+      ) Y
+      where Y.RnItem = 1
       OPTION (HASH JOIN, MERGE JOIN)
     ", $bind);
     $total = count($jml) ? (int) $jml[0]->jml : 0;
@@ -224,23 +248,31 @@ class PembelianClosingPRController extends Controller
     $rows = DB::connection("SML")->select("
       SET NOCOUNT ON
       select X.* from (
-        select ROW_NUMBER() over (order by $orderBy) as NoBaris,
-               A.NoBukti+' '+right('00000000'+cast(A.urut as varchar(8)),8) KeyUrut,
-               A.*
-        from DBO.vwOutPPL A WITH(NOLOCK)
-        where $where
+        select ROW_NUMBER() over (order by $orderBy) as NoBaris, Y.*
+        from (
+          select ROW_NUMBER() over (partition by A.NoBukti, A.urut order by A.NoBukti) as RnItem,
+                 A.NoBukti+' '+right('00000000'+cast(A.urut as varchar(8)),8) KeyUrut,
+                 A.*,
+                 (A.Qnt - isnull(A.QntBatal, 0)) - isnull(P.QntPO, 0) SisaPPLBaru,
+                 isnull(P.QntPO, 0) QNTPOBaru
+          from DBO.vwOutPPL A WITH(NOLOCK)
+          left outer join ( $sqlPO ) P on P.NoPPL = A.NoBukti and P.UrutPPL = A.urut
+          where $where
+        ) Y
+        where Y.RnItem = 1
       ) X
       $batasBaris
       order by X.NoBaris
       OPTION (HASH JOIN, MERGE JOIN)
     ", $bind);
 
-    // QNTPO dari view belum dikurangi QntBatalPO (qty PO yang dibatalkan) - dikurangi
-    // di sini biar Qty PO yang tampil sudah bersih dari yang dibatalkan, tanpa mengubah
-    // definisi view. Catatan: ini beda dengan QntBatal (batal di level PR), yang sudah
-    // difilter = 0 lewat $where di atas.
+    // Qty PO & Sisa PR ditimpa dengan nilai hitung ulang (total PO aktif semua baris PO,
+    // sudah dikurangi qty PO yang dibatalkan). Diberi nama lain di SQL karena A.* sudah
+    // membawa kolom SisaPPL/QNTPO, dan SQL Server menolak nama kolom kembar di derived table.
     foreach ($rows as $r) {
-      $r->QNTPO = (float) $r->QNTPO - (float) ($r->QntBatalPO ?? 0);
+      $r->SisaPPL = $r->SisaPPLBaru;
+      $r->QNTPO   = $r->QNTPOBaru;
+      unset($r->SisaPPLBaru, $r->QNTPOBaru, $r->RnItem);
     }
 
     return [
