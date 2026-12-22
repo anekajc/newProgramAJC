@@ -2886,7 +2886,7 @@ function buttonAddListLawan () {
 
 // Enter: kosong -> daftar lengkap; kode Perkiraan persis cocok -> langsung dipilih (alur
 // buttonAddPickLawan tetap jalan, mis. Aktiva/DPH/Titipan membuka modal lanjutannya); selain itu
-// -> daftar disaring dengan teks yang diketik. Sama seperti onKeyPressNoTitipan().
+// -> daftar disaring dengan teks yang diketik.
 function onKeyPressLawan (e) {
   if (e.which !== 13) {
     return
@@ -5071,9 +5071,9 @@ function buttonAddListCustsupp () {
 
 }
 
-/* No Titipan — hanya BKK dengan Lawan 113400 (titipan customer). Picker bisa dibuka 3 cara:
-   langsung saat Lawan 113400 dipilih (buttonAddPickLawan), Enter di input No Titipan
-   (onKeyPressNoTitipan), atau tombol cari (buttonAddListTitipan). Baris yang dipilih mengisi
+/* No Titipan — hanya BKK dengan Lawan 113400 (titipan customer). Input-nya terkunci (tidak bisa
+   diketik, lihat resetTitipan()); picker dibuka 2 cara: langsung saat Lawan 113400 dipilih
+   (buttonAddPickLawan) atau tombol cari (buttonAddListTitipan). Baris yang dipilih mengisi
    No Titipan, Jumlah (= JumlahRp) dan Custsupp; NoTitipan/UrutTitipan ikut disimpan sebagai
    notitipan/uruttitipan supaya Sisa titipan tsb berkurang. Data: KasController::getNoTitipan(). */
 let listTitipanKas = []
@@ -5140,32 +5140,6 @@ function bukaListTitipan (rows, cari) {
 
 function buttonAddListTitipan () {
   bukaListTitipan(muatTitipan(), '')
-}
-
-// Enter: kosong -> daftar lengkap; NoBukti persis cocok -> langsung dipilih; selain itu ->
-// daftar disaring dengan teks yang diketik (sama seperti resolveBarang() di permintaanpemakaian).
-function onKeyPressNoTitipan (e) {
-  if (e.which !== 13) {
-    return
-  }
-  e.preventDefault()
-
-  let cari = ($("#AddAddNoTitipan").val() || '').trim()
-  let rows = muatTitipan()
-  if (rows === null) {
-    return
-  }
-
-  if (cari) {
-    let idx = rows.findIndex(item => String(item.NOBUKTI || '').trim().toLowerCase() === cari.toLowerCase())
-    if (idx !== -1) {
-      listTitipanKas = rows
-      buttonAddPickTitipan(idx)
-      return
-    }
-  }
-
-  bukaListTitipan(rows, cari)
 }
 
 function buttonAddPickTitipan (index) {
@@ -5436,7 +5410,13 @@ function buttonAddPickLawan (index, perkiraan, keterangan , simbol, kode, iscost
   xlawan = listLawan[index]
   aturTombolBukaTunai()
 
-  document.getElementById("AddAddJumlah").value = '0.00'
+  // Jumlah yang sudah diketik TIDAK dikosongkan saat ganti Lawan. Hanya Lawan yang mengunci
+  // Jumlah (read-only di atas, atau UHT BKM yang disabled di bawah) yang me-reset ke 0.00,
+  // karena nilainya wajib dari alur tsb. Lawan yang punya nilai sendiri (HT/PT/UHT BKK,
+  // Titipan, pelunasan) menimpanya saat barisnya dipilih / totalnya termuat.
+  if (document.getElementById("AddAddJumlah").readOnly) {
+    document.getElementById("AddAddJumlah").value = '0.00'
+  }
   document.getElementById("AddAddKodeCosting").value = ''
   document.getElementById("AddAddNamaCosting").value = ''
   document.getElementById("AddAddNamaSubCosting").value = ''
@@ -5481,10 +5461,6 @@ function buttonAddPickLawan (index, perkiraan, keterangan , simbol, kode, iscost
   }
 
   document.getElementById("AddAddJumlah").disabled = false
-  document.getElementById("AddAddJumlah").value = '0.00'
-
-
-
 
   if ( kode == 'HT' ) {
     modalDPH(listLawan[index])
