@@ -314,6 +314,7 @@ function ibRender () {
     ordering: false,
     paging: true,
     pageLength: ibPanjang,
+    drawCallback: function () { setTimeout(ibAturTinggiTabel, 0); },
     language: {
       emptyTable: 'Tidak ada data',
       info: 'Menampilkan _START_ - _END_ dari _TOTAL_ barang',
@@ -322,6 +323,33 @@ function ibRender () {
     }
   });
 }
+
+// Halaman tidak boleh discroll -- yang discroll hanya isi tabel. Kotak scroll tabel
+// (.po-table-wrap) dibuat setinggi sisa ruang #content, diukur dari DOM (bukan angka mati)
+// karena tinggi KPI/toolbar/bar kolom bisa berubah. Pola sama dengan soAturTinggiTabel()
+// (marketing/so.blade.php) dan aturTinggi() di public/js/master-list.js.
+function ibAturTinggiTabel () {
+  let area = document.getElementById('content');
+  let page = document.getElementById('page1');
+  let wrap = document.querySelector('#page1 .po-table-wrap');
+  if (!area || !page || !wrap || page.offsetParent === null) { return; }
+
+  wrap.style.maxHeight = 'none';
+
+  let padBawah = parseFloat(getComputedStyle(area).paddingBottom) || 0;
+  let batasBawah = area.getBoundingClientRect().bottom - padBawah;
+  let kotak = wrap.getBoundingClientRect();
+  let bawah = page.getBoundingClientRect().bottom - kotak.bottom;
+
+  let sisa = batasBawah - kotak.top - bawah - 4;
+  wrap.style.maxHeight = Math.max(200, Math.floor(sisa)) + 'px';
+}
+
+let ibTimerResize = null;
+window.addEventListener('resize', function () {
+  if (ibTimerResize) { clearTimeout(ibTimerResize); }
+  ibTimerResize = setTimeout(ibAturTinggiTabel, 150);
+});
 
 // KPI card di atas tabel (pengganti baris total): dihitung dari baris yang tampil (ikut Cari).
 // rows = null -> sedang memuat (nilai ditampilkan '...').
