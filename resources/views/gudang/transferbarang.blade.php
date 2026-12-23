@@ -9,6 +9,9 @@
 
   <link rel="stylesheet" href="{!! URL::asset('css/po-table-header.css') !!}?v={{ @filemtime(base_path('public/css/po-table-header.css')) ?: '1' }}">
 
+  {{-- Tampilan tabel list (#tabel, #tabel2, #tabel3) disamakan dengan Kas lewat kelas po-list-tb -
+       aturannya di public/css/tableMaster2.css (blok .po-list-tb), bukan di sini. --}}
+  {{-- Tabel form (#tabel_add, #tabel_add_harga_terakhir, #tabel_add_stock_proyeksi, #tabel_edit_harga_terakhir, #tabel_detail, #detailKoreksiTable) memakai .dph-table-outer/.dph-table-wrap/.dph-tb + .action-buttons/.btn-action-sm - aturannya di public/css/tableMaster2.css, bukan di sini. --}}
   <style>
   {{-- po-table-header.css cuma punya .sp-badge.is-active/is-inactive/is-user/is-supervisor
        -- kolom Status di tab Transfer Barang butuh state ketiga dan keempat ("Batal" abu-abu,
@@ -140,70 +143,12 @@
     background-position: right center;
   }
 
-  /* ---------- Kolom Aksi tabel (#tabel/#tabel2) - tombol bulat kecil, warna
-     pastel, sama seperti punya so.blade.php/purchaseOrder.blade.php. JANGAN pakai
-     display:flex pada <td>: sel yang di-flex berhenti jadi sel tabel, tingginya cuma
-     setinggi tombol dan tidak ikut vertical-align:middle baris. Cukup text-align +
-     vertical-align; font-size:0 membuang spasi antar tombol. #tabel3 tidak punya
-     kolom Actions, sama seperti #tabel7 milik SO. */
-  #tabel tbody td:first-child:not(.dataTables_empty),
-  #tabel2 tbody td:first-child:not(.dataTables_empty) {
-    text-align: center;
-    vertical-align: middle;
-    white-space: nowrap;
-    font-size: 0;
-  }
-
-  #tabel td:first-child .btn,
-  #tabel2 td:first-child .btn {
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 7px;
-    font-size: 13px;
-    border: 1px solid transparent;
-    box-shadow: none;
-    transition: all .12s ease;
-  }
-
-  #tabel td:first-child .btn:hover,
-  #tabel2 td:first-child .btn:hover {
-    filter: brightness(0.97);
-    transform: translateY(-1px);
-  }
-
-  #tabel td:first-child .btn-success,
-  #tabel2 td:first-child .btn-success {
-    color: #16a34a; border-color: #cdebd7; background: #e7f7ed;
-  }
-
-  #tabel td:first-child .btn-warning,
-  #tabel2 td:first-child .btn-warning {
-    color: #b45309; border-color: #fbe3bd; background: #fef3e0;
-  }
-
-  #tabel td:first-child .btn-primary,
-  #tabel2 td:first-child .btn-primary {
-    color: #2563eb; border-color: #cfdcff; background: #e8edff;
-  }
-
+  /* Ikon "+" tombol Add di kolom Aksi dibesarkan; skin tombolnya sendiri ada di
+     tableMaster2.css (.po-list-tb). */
   #tabel td:first-child .btn-primary .bi-plus-lg,
   #tabel2 td:first-child .btn-primary .bi-plus-lg {
     font-size: 20px;
     font-weight: bold;
-  }
-
-  #tabel td:first-child .btn-danger,
-  #tabel2 td:first-child .btn-danger {
-    color: #dc2626; border-color: #f7cfcf; background: #fdeaea;
-  }
-
-  #tabel td:first-child .btn-info,
-  #tabel2 td:first-child .btn-info {
-    color: #0891b2; border-color: #a5f3fc; background: #ecfeff;
   }
 
   /* Tombol "+"/buka-picker pastel biru, disalin verbatim dari so.blade.php -- dipakai
@@ -226,39 +171,6 @@
     background-color: #cfdcff !important;
     border-color: #a8bdff !important;
     color: #1d4ed8 !important;
-  }
-
-  {{-- Tabel statis (bukan #tabel/#tabel2/#tabel3) yang dulu pakai thead bg-primary
-       text-white -- diganti abu-abu + teks gelap, disamakan dengan thead th di atas,
-       sesuai UI baru yang sama di semua halaman. --}}
-  #tabel_add thead th,
-  #tabel_add_harga_terakhir thead th,
-  #tabel_add_stock_proyeksi thead th,
-  #tabel_detail thead th,
-  #detailKoreksiTable thead th,
-  #tabel thead th,
-  #tabel2 thead th,
-  #tabel3 thead th {
-    background: #f8f9fb !important;
-    color: #6b7280 !important;
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: .04em;
-    font-weight: 600;
-    border-bottom: 1px solid #e7e9ee;
-    border-top: none;
-  }
-
-  #tabel tbody tr:nth-of-type(odd),
-  #tabel2 tbody tr:nth-of-type(odd),
-  #tabel3 tbody tr:nth-of-type(odd) {
-    background-color: #fbfbfc;
-  }
-
-  #tabel tbody tr:hover,
-  #tabel2 tbody tr:hover,
-  #tabel3 tbody tr:hover {
-    background-color: #f5f3ff;
   }
 
   .data-table th,
@@ -297,26 +209,6 @@
   @keyframes tbMunculLoading {
     0%, 45% { opacity: 0; }
     100% { opacity: 1; }
-  }
-
-  /* Sembunyikan tombol aksi sampai barisnya di-hover, port 1:1 dari pola
-     .action-buttons-wrap milik master (public/css/tableMaster2.css) -- sama seperti
-     perintahreturjual.blade.php/so.blade.php. #tabel3 tidak punya kolom Actions. */
-  #tabel tbody .action-buttons-wrap,
-  #tabel2 tbody .action-buttons-wrap {
-    opacity: 0;
-    visibility: hidden;
-    transform: translateX(-6px);
-    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
-  }
-
-  #tabel tbody tr:hover .action-buttons-wrap,
-  #tabel tbody tr:focus-within .action-buttons-wrap,
-  #tabel2 tbody tr:hover .action-buttons-wrap,
-  #tabel2 tbody tr:focus-within .action-buttons-wrap {
-    opacity: 1;
-    visibility: visible;
-    transform: translateX(0);
   }
   </style>
 
@@ -597,7 +489,7 @@
                     </button>
                   </div>
                   <div id="rtBarTabel2"></div>
-                  <table id="tabel2" class="data-table po-aksi-hover">
+                  <table id="tabel2" class="data-table po-aksi-hover po-list-tb">
                     <thead style="white-space:nowrap;"></thead>
                     <tbody id="tabel2_data" class="text-left"></tbody>
                   </table>
@@ -629,7 +521,7 @@
                     </div>
                   </div>
                   <div id="rtBarTabel"></div>
-                  <table id="tabel" class="data-table">
+                  <table id="tabel" class="data-table po-aksi-hover po-list-tb">
                     <thead style="white-space:nowrap;"></thead>
                     <tbody id="tabel_data" class="text-left"></tbody>
                   </table>
@@ -663,7 +555,7 @@
                     </div>
                   </div>
                   <div id="rtBarTabel3"></div>
-                  <table id="tabel3" class="data-table">
+                  <table id="tabel3" class="data-table po-aksi-hover po-list-tb">
                     <thead style="white-space:nowrap;"></thead>
                     <tbody id="tabel3_data" class="text-left"></tbody>
                   </table>
@@ -1014,28 +906,32 @@
       <div class="showhidemodalbodyaddmain container-fluid" id="modalBodyAddMainItems">
         <div class="container-fluid" style="overflow:auto; margin-top:-35px;">
           <!-- <input type="hidden" name="noUrut" id="input_add_noUrut" value="" /> -->
-            <table id="tabel_add" class="table table-bordered table-hover table-striped table-responsive-lg">
-              <thead class="text-center">
-                <tr>
-                  <th style="padding: 4px 12px;" scope="col">Kode Barang</th>
-                  <th style="padding: 4px 12px;" scope="col">Nama Barang</th>
-                  <th style="padding: 4px 12px;" scope="col">Satuan</th>
-                  <th style="padding: 4px 12px;" scope="col">Qty Minta</th>
-                  <th id="qty_transfer" style="padding: 4px 12px;" scope="col">Qty Transfer</th>
-                  <th style="padding: 4px 12px;" scope="col">Qty</th>
-                </tr>
-              </thead>
-              <tbody id="tabel_data_add" class="text-left" >
-                <tr>
-                  <td>1</td>
-                  <td>1</td>
-                  <td>1</td>
-                  <td>1</td>
-                  <td>1</td>
-                  <td>1</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="dph-table-outer">
+              <div class="dph-table-wrap">
+                <table id="tabel_add" class="dph-tb">
+                  <thead class="text-center">
+                    <tr>
+                      <th style="padding: 4px 12px;" scope="col">Kode Barang</th>
+                      <th style="padding: 4px 12px;" scope="col">Nama Barang</th>
+                      <th style="padding: 4px 12px;" scope="col">Satuan</th>
+                      <th style="padding: 4px 12px;" scope="col">Qty Minta</th>
+                      <th id="qty_transfer" style="padding: 4px 12px;" scope="col">Qty Transfer</th>
+                      <th style="padding: 4px 12px;" scope="col">Qty</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabel_data_add" class="text-left" >
+                    <tr>
+                      <td>1</td>
+                      <td>1</td>
+                      <td>1</td>
+                      <td>1</td>
+                      <td>1</td>
+                      <td>1</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
         </div>
 
         <div class="row">
@@ -1296,34 +1192,38 @@
 
                   <div class="col-md-12 mb-4" style="overflow:auto;">
                     <div class="container-fluid col-sm-12" style="padding:0; margin:0; width:100%;">
-                      <table id="tabel_add_harga_terakhir" class="table table-bordered table-hover table-striped table-responsive-lg">
-                        <thead class="text-center">
-                          <tr>
-                            <th style="padding: 4px 12px;" scope="col">Supplier</th>
-                            <th style="padding: 4px 12px;" scope="col">Tanggal</th>
-                            <th style="padding: 4px 12px;" scope="col">Qnt</th>
-                            <th style="padding: 4px 12px;" scope="col">Satuan</th>
-                            <th style="padding: 4px 12px;" scope="col">Valas</th>
-                            <th style="padding: 4px 12px;" scope="col">Kurs</th>
-                            <th style="padding: 4px 12px;" scope="col">Harga</th>
-                            <th style="padding: 4px 12px;" scope="col">Disc Rp</th>
-                            <th style="padding: 4px 12px;" scope="col">Hrg. Nett</th>
-                          </tr>
-                        </thead>
-                        <tbody id="tabel_data_add_harga_terakhir" class="text-left" >
-                          <tr>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                          </tr>
-                        </tbody>
-                      </table>
+                      <div class="dph-table-outer">
+                        <div class="dph-table-wrap">
+                          <table id="tabel_add_harga_terakhir" class="dph-tb">
+                            <thead class="text-center">
+                              <tr>
+                                <th style="padding: 4px 12px;" scope="col">Supplier</th>
+                                <th style="padding: 4px 12px;" scope="col">Tanggal</th>
+                                <th style="padding: 4px 12px;" scope="col">Qnt</th>
+                                <th style="padding: 4px 12px;" scope="col">Satuan</th>
+                                <th style="padding: 4px 12px;" scope="col">Valas</th>
+                                <th style="padding: 4px 12px;" scope="col">Kurs</th>
+                                <th style="padding: 4px 12px;" scope="col">Harga</th>
+                                <th style="padding: 4px 12px;" scope="col">Disc Rp</th>
+                                <th style="padding: 4px 12px;" scope="col">Hrg. Nett</th>
+                              </tr>
+                            </thead>
+                            <tbody id="tabel_data_add_harga_terakhir" class="text-left" >
+                              <tr>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>-</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
@@ -1343,28 +1243,32 @@
 
                   <div class="col-md-12 mb-4" style="overflow:auto;">
                     <div class="container-fluid col-sm-12" style="padding:0; margin:0; width:100%;">
-                      <table id="tabel_add_stock_proyeksi" class="table table-bordered table-hover table-striped table-responsive-lg">
-                        <thead class="text-center">
-                          <tr>
-                            <th style="padding: 4px 12px;" scope="col">Kode Barang</th>
-                            <th style="padding: 4px 12px;" scope="col">Nama Barang</th>
-                            <th style="padding: 4px 12px;" scope="col">Stock</th>
-                            <th style="padding: 4px 12px;" scope="col">Out PO</th>
-                            <th style="padding: 4px 12px;" scope="col">Out SO</th>
-                            <th style="padding: 4px 12px;" scope="col">S Marketing</th>
-                          </tr>
-                        </thead>
-                        <tbody id="tabel_data_add_stock_proyeksi" class="text-left" >
-                          <tr>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                          </tr>
-                        </tbody>
-                      </table>
+                      <div class="dph-table-outer">
+                        <div class="dph-table-wrap">
+                          <table id="tabel_add_stock_proyeksi" class="dph-tb">
+                            <thead class="text-center">
+                              <tr>
+                                <th style="padding: 4px 12px;" scope="col">Kode Barang</th>
+                                <th style="padding: 4px 12px;" scope="col">Nama Barang</th>
+                                <th style="padding: 4px 12px;" scope="col">Stock</th>
+                                <th style="padding: 4px 12px;" scope="col">Out PO</th>
+                                <th style="padding: 4px 12px;" scope="col">Out SO</th>
+                                <th style="padding: 4px 12px;" scope="col">S Marketing</th>
+                              </tr>
+                            </thead>
+                            <tbody id="tabel_data_add_stock_proyeksi" class="text-left" >
+                              <tr>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>-</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
@@ -1565,32 +1469,36 @@
 
     <div class="col-md-12 mb-4">
       <div class="form-group">
-        <table id="tabel_edit_harga_terakhir" class="table table-bordered table-striped"  >
-          <thead class="text-center">
-            <tr>
-              <th scope="col">Tanggal</th>
-              <th scope="col">Qnt</th>
-              <th scope="col">Satuan</th>
-              <th scope="col">Valas</th>
-              <th scope="col">Kurs</th>
-              <th scope="col">Harga</th>
-              <th scope="col">Disc Rp</th>
-              <th scope="col">Total Diskon</th>
-            </tr>
-          </thead>
-          <tbody id="tabel_data_edit_harga_terakhir" class="text-left" >
-            <tr>
-              <td>-</td>
-              <td>-</td>
-              <td>-</td>
-              <td>-</td>
-              <td>-</td>
-              <td>-</td>
-              <td>-</td>
-              <td>-</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="dph-table-outer">
+          <div class="dph-table-wrap">
+            <table id="tabel_edit_harga_terakhir" class="dph-tb"  >
+              <thead class="text-center">
+                <tr>
+                  <th scope="col">Tanggal</th>
+                  <th scope="col">Qnt</th>
+                  <th scope="col">Satuan</th>
+                  <th scope="col">Valas</th>
+                  <th scope="col">Kurs</th>
+                  <th scope="col">Harga</th>
+                  <th scope="col">Disc Rp</th>
+                  <th scope="col">Total Diskon</th>
+                </tr>
+              </thead>
+              <tbody id="tabel_data_edit_harga_terakhir" class="text-left" >
+                <tr>
+                  <td>-</td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td>-</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -2396,38 +2304,42 @@
 <div class="container-fluid mt-4" style="overflow:auto;">
   <!-- <input type="hidden" name="noUrut" id="input_detail_noUrut" value="" /> -->
   <div class="row" style="overflow:auto;">
-    <table id="tabel_detail" class="table table-bordered table-hover table-striped table-responsive-lg">
-      <thead class="text-center">
-        <tr>
-          <th style="padding: 4px 12px;" scope="col">Kode Barang</th>
-          <th style="padding: 4px 12px;" scope="col">Nama Barang</th>
-          <th style="padding: 4px 12px;" scope="col">Qty</th>
-          <th style="padding: 4px 12px;" scope="col">Sat</th>
-          <th style="padding: 4px 12px;" scope="col">Harga</th>
-          <th style="padding: 4px 12px;" scope="col">Diskon</th>
-          <th style="padding: 4px 12px;" scope="col">NDPP</th>
-          <!-- <th scope="col">Actions</th> -->
+    <div class="dph-table-outer" style="width:100%;">
+      <div class="dph-table-wrap">
+        <table id="tabel_detail" class="dph-tb">
+          <thead class="text-center">
+            <tr>
+              <th style="padding: 4px 12px;" scope="col">Kode Barang</th>
+              <th style="padding: 4px 12px;" scope="col">Nama Barang</th>
+              <th style="padding: 4px 12px;" scope="col">Qty</th>
+              <th style="padding: 4px 12px;" scope="col">Sat</th>
+              <th style="padding: 4px 12px;" scope="col">Harga</th>
+              <th style="padding: 4px 12px;" scope="col">Diskon</th>
+              <th style="padding: 4px 12px;" scope="col">NDPP</th>
+              <!-- <th scope="col">Actions</th> -->
 
-        </tr>
-      </thead>
+            </tr>
+          </thead>
 
-      <tbody id="tabel_data_detail" class="text-left" >
+          <tbody id="tabel_data_detail" class="text-left" >
 
-        <tr >
+            <tr >
 
-          <td></td>
-          <td></td>
+              <td></td>
+              <td></td>
 
-            <td class="text-center">
-              <!-- <button class="btn btn-warning btn-sm" type="button" onclick="" ><i class="bi bi-info-lg"></i></button> -->
-              <button class="btn btn-success btn-sm" type="button" ><i class="bi bi-pen"></i></button>
-              <button class="btn btn-danger btn-sm" type="button" ><i class="bi bi-trash"></i></button>
-              <button class="btn btn-primary btn-sm" type="button" ><i class="bi bi-list"></i></button>
-            </td>
-      </tr>
-      </tbody>
+                <td class="text-center">
+                  <!-- <button class="btn btn-warning btn-sm" type="button" onclick="" ><i class="bi bi-info-lg"></i></button> -->
+                  <button class="btn btn-success btn-sm" type="button" ><i class="bi bi-pen"></i></button>
+                  <button class="btn btn-danger btn-sm" type="button" ><i class="bi bi-trash"></i></button>
+                  <button class="btn btn-primary btn-sm" type="button" ><i class="bi bi-list"></i></button>
+                </td>
+          </tr>
+          </tbody>
 
-    </table>
+        </table>
+      </div>
+    </div>
   </div>
     <!-- <button onclick="buttonSubKategori()">tes</button> -->
 </div>
@@ -2581,21 +2493,25 @@
     </div>
     <hr/>
         <div class="container-fluid mt-4" style="overflow-x: auto; padding:0; margin:0;">
-              <table id="detailKoreksiTable" class="table table-bordered table-striped"  >
-                <thead class="text-center">
-                <tr>
-                  <th scope="col">Kode Barang</th>
-                  <th scope="col">Nama Barang</th>
-                  <th scope="col">Sat</th>
-                  <th scope="col">Qty</th>
-                </tr>
-                </thead>
-                <tbody id="detailKoreksiTableData" class="" >
-                  <tr>
-                    <td colspan=4 class="text-center">Belum ada data</td>
-                </tr>
-                </tbody>
-              </table>
+              <div class="dph-table-outer">
+                <div class="dph-table-wrap">
+                  <table id="detailKoreksiTable" class="dph-tb"  >
+                    <thead class="text-center">
+                    <tr>
+                      <th scope="col">Kode Barang</th>
+                      <th scope="col">Nama Barang</th>
+                      <th scope="col">Sat</th>
+                      <th scope="col">Qty</th>
+                    </tr>
+                    </thead>
+                    <tbody id="detailKoreksiTableData" class="" >
+                      <tr>
+                        <td colspan=4 class="text-center">Belum ada data</td>
+                    </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
     </div>
   </div>
 </div>
@@ -4767,7 +4683,7 @@ function tbValueCell(row, col) {
 // reinitTabel()/reinitTabel2() di bawah, sama seperti so.blade.php melakukannya.
 function tbTabelActionsCell (row) {
   let nobukti = tbPickCI(row, 'nobukti')
-  return '<td class="text-center" style="white-space:nowrap;"><div class="action-buttons-wrap">'
+  return '<td class="text-center"><div class="po-aksi-wrap">'
     + '<button class="btn btn-warning btn-sm" type="button" data-toggle="tooltip" title="Detail" onclick="buttonDetailAdd(\'' + nobukti + '\')"><i class="bi bi-info"></i></button>'
     + '<button class="btn btn-primary btn-sm" type="button" data-toggle="tooltip" title="Add" onclick="buttonAdd(\'' + nobukti + '\')"><i class="bi bi-plus-lg"></i></button>'
     + '</div></td>'
@@ -4781,7 +4697,7 @@ function tbTabelActionsCell (row) {
 // bisnis transferbarang sendiri, PO tidak punya delete di tab ini.
 function tbTabel2ActionsCell (row) {
   let nobukti = tbPickCI(row, 'NOBUKTI')
-  let html = '<td class="text-center" style="white-space:nowrap;"><div class="action-buttons-wrap">'
+  let html = '<td class="text-center"><div class="po-aksi-wrap">'
   html += '<button class="btn btn-warning btn-sm" type="button" data-toggle="tooltip" title="Detail" onclick="buttonDetail(\'' + nobukti + '\')"><i class="bi bi-info"></i></button>'
   if (Number(tbPickCI(row, 'IsOtorisasi1')) === 0) {
     html += '<button class="btn btn-info btn-sm" type="button" data-toggle="tooltip" title="Otorisasi" onclick="buttonOtorisasi(\'' + nobukti + '\')"><i class="bi bi-key"></i></button>'

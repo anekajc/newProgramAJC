@@ -1,6 +1,5 @@
 <!doctype html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,39 +9,83 @@
     <link rel="apple-touch-icon" href="{!! URL::asset('img/pwa-192.png') !!}" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="AJC" />
-    <link rel="stylesheet" href="{!! URL::asset('css/otorisasi-push.css') !!}?v={{ @filemtime(base_path('public/css/otorisasi-push.css')) ?: '1' }}" />
-    <link rel="stylesheet" href="{!! URL::asset('css/header-mobile.css') !!}?v={{ @filemtime(base_path('public/css/header-mobile.css')) ?: '1' }}" />
+    <link
+        rel="stylesheet"
+        href="{!! URL::asset('css/otorisasi-push.css') !!}?v={{ @filemtime(base_path('public/css/otorisasi-push.css')) ?: '1' }} "
+    />
+    <link
+        rel="stylesheet"
+        href="{!! URL::asset('css/header-mobile.css') !!}?v={{ @filemtime(base_path('public/css/header-mobile.css')) ?: '1' }} "
+    />
     <link
         href="https://fonts.googleapis.com/css?family=Lato:300,400,400i,700|Poppins:300,400,500,600,700|PT+Serif:400,400i&display=swap"
-        rel="stylesheet" type="text/css" />
+        rel="stylesheet"
+        type="text/css"
+    />
 
     <link rel="stylesheet" href="{!! URL::asset('css/semantic.css') !!}" />
     <link rel="stylesheet" href="{!! URL::asset('css/select2.min.css') !!}" />
-    <link rel="stylesheet" href="{!! URL::asset('css/datatables.min.css') !!}" />
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.2/css/jquery.dataTables.css" />
+    <link
+        rel="stylesheet"
+        href="{!! URL::asset('css/datatables.min.css') !!}"
+    />
+    <link
+        rel="stylesheet"
+        type="text/css"
+        href="https://cdn.datatables.net/1.13.2/css/jquery.dataTables.css"
+    />
     <link rel="stylesheet" href="{!! URL::asset('css/jquery-ui.min.css') !!}" />
 
-    <link rel="stylesheet" href="{!! URL::asset('css/canvas/bootstrap.css') !!}" />
+    <link
+        rel="stylesheet"
+        href="{!! URL::asset('css/canvas/bootstrap.css') !!}"
+    />
     <link rel="stylesheet" href="{!! URL::asset('css/canvas/style.css') !!}" />
     <link rel="stylesheet" href="{!! URL::asset('css/canvas/dark.css') !!}" />
-    <link href="https://unpkg.com/gridjs/dist/theme/mermaid.min.css" rel="stylesheet" />
-    <link rel="stylesheet" href="{!! URL::asset('css/canvas/font-icons.css') !!}" />
-    <link rel="stylesheet" href="{!! URL::asset('css/canvas/animate.css') !!}" />
-    <link rel="stylesheet" href="{!! URL::asset('css/canvas/magnific-popup.css') !!}" />
+    <link
+        href="https://unpkg.com/gridjs/dist/theme/mermaid.min.css"
+        rel="stylesheet"
+    />
+    <link
+        rel="stylesheet"
+        href="{!! URL::asset('css/canvas/font-icons.css') !!}"
+    />
+    <link
+        rel="stylesheet"
+        href="{!! URL::asset('css/canvas/animate.css') !!}"
+    />
+    <link
+        rel="stylesheet"
+        href="{!! URL::asset('css/canvas/magnific-popup.css') !!}"
+    />
     <link rel="stylesheet" href="{!! URL::asset('css/canvas/custom.css') !!}" />
     <link rel="stylesheet" href="{!! URL::asset('css/alertify.css') !!}" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.3/font/bootstrap-icons.css" />
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.3/font/bootstrap-icons.css"
+    />
 
     <link rel="stylesheet" href="{!! URL::asset('css/style.css') !!}" />
-    <link rel="stylesheet"
-        href="{!! URL::asset('css/newmaster.css') !!}?v={{ @filemtime(base_path('public/css/newmaster.css')) ?: '1' }}">
-    <link rel="stylesheet" href="{!! URL::asset('css/po-table-header.css') !!}?v={{ @filemtime(base_path('public/css/po-table-header.css')) ?: '1' }}">
-    <link rel="stylesheet" href="{!! URL::asset('css/report-table.css') !!}?v={{ @filemtime(base_path('public/css/report-table.css')) ?: '1' }}">
+    <link
+        rel="stylesheet"
+        href="{!! URL::asset('css/newmaster.css') !!}?v={{ @filemtime(base_path('public/css/newmaster.css')) ?: '1' }}"
+    />
+    <link
+        rel="stylesheet"
+        href="{!! URL::asset('css/po-table-header.css') !!}?v={{ @filemtime(base_path('public/css/po-table-header.css')) ?: '1' }}"
+    />
+    <link
+        rel="stylesheet"
+        href="{!! URL::asset('css/report-table.css') !!}?v={{ @filemtime(base_path('public/css/report-table.css')) ?: '1' }}"
+    />
+    <link rel="stylesheet" href="{!! URL::asset('css/pengajuandphtunai.css') !!}?v={{ @filemtime(base_path('public/css/pengajuandphtunai.css')) ?: '1' }}">
+    <link rel="stylesheet" href="{!! URL::asset('css/tableMaster2.css') !!}?v={{ @filemtime(base_path('public/css/tableMaster2.css')) ?: '1' }}">
+
 
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>@yield('title')</title>
-    @yield('css')
+    <title>@yield ('title')</title>
+    @yield ('css')
     <style>
         * {
             margin: 0;
@@ -678,276 +721,308 @@
          they back the hover-flyout submenus and the sidebar-footer Report
          drill-down page that the dynamic sidebar (below) renders. --}}
     <style>
-
-      .report-card-has-sub {
-      position: relative;
-      padding-right: 34px;
-      }
-
-      .report-card-arrow {
-        position: absolute;
-        right: 12px;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 14px;
-        height: 14px;
-        opacity: 0.5;
-      }
-        .hover-tooltip {
-        position: relative;
-      }
-
-      .hover-tooltip::after {
-        content: attr(data-tooltip);
-        position: absolute;
-        bottom: 125%;
-        left: 50%;
-        transform: translateX(-50%);
-        background-color: black;
-        color: white;
-        padding: 6px 8px;
-        border-radius: 4px;
-        font-size: 12px;
-        white-space: nowrap;
-        opacity: 0;
-        visibility: hidden;
-        transition: opacity 0.3s, visibility 0.3s;
-        z-index: 1000;
-        pointer-events: none;
-      }
-
-      .hover-tooltip::before {
-        content: '';
-        position: absolute;
-        bottom: 115%;
-        left: 50%;
-        transform: translateX(-50%);
-        border: 5px solid transparent;
-        border-top-color: black;
-        opacity: 0;
-        visibility: hidden;
-        transition: opacity 0.3s, visibility 0.3s;
-        z-index: 1000;
-        pointer-events: none;
-      }
-
-      .hover-tooltip:hover::after,
-      .hover-tooltip:hover::before {
-        opacity: 1;
-        visibility: visible;
-      }
-
-      .bi-plus {
-        font-size: 1.5rem;
-        line-height: 0;
-        vertical-align: middle;
+        .report-card-has-sub {
+            position: relative;
+            padding-right: 34px;
         }
-      </style>
+
+        .report-card-arrow {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 14px;
+            height: 14px;
+            opacity: 0.5;
+        }
+        .hover-tooltip {
+            position: relative;
+        }
+
+        .hover-tooltip::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: black;
+            color: white;
+            padding: 6px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition:
+                opacity 0.3s,
+                visibility 0.3s;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        .hover-tooltip::before {
+            content: "";
+            position: absolute;
+            bottom: 115%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 5px solid transparent;
+            border-top-color: black;
+            opacity: 0;
+            visibility: hidden;
+            transition:
+                opacity 0.3s,
+                visibility 0.3s;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        .hover-tooltip:hover::after,
+        .hover-tooltip:hover::before {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .bi-plus {
+            font-size: 1.5rem;
+            line-height: 0;
+            vertical-align: middle;
+        }
+    </style>
 
     <style>
+        .sidebar-footer {
+            margin-top: auto;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            padding-top: 4px;
+        }
 
-      .sidebar-footer {
-        margin-top: auto;
-        border-top: 1px solid rgba(255,255,255,0.08);
-        padding-top: 4px;
-      }
+        .nav-report-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            cursor: pointer;
+            color: rgba(255, 255, 255, 0.85);
+            transition: background 0.12s ease;
+        }
 
-      .nav-report-item {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 12px 16px;
-        cursor: pointer;
-        color: rgba(255,255,255,0.85);
-        transition: background 0.12s ease;
-      }
+        .nav-report-item:hover,
+        .nav-report-item.active {
+            background: rgba(255, 255, 255, 0.08);
+        }
 
-      .nav-report-item:hover,
-      .nav-report-item.active {
-        background: rgba(255,255,255,0.08);
-      }
+        .nav-report-item .nav-icon {
+            display: flex;
+            width: 18px;
+            height: 18px;
+        }
 
-      .nav-report-item .nav-icon {
-        display: flex;
-        width: 18px;
-        height: 18px;
-      }
+        /* Report page layout (prototype) */
+        .report-back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: none;
+            border: none;
+            color: #ff0000;
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 16px;
+            padding: 0;
+            transition: color 0.4s ease;
+        }
 
-      /* Report page layout (prototype) */
-      .report-back-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: none;
-        border: none;
-        color: #ff0000;
-        font-size: 14px;
-        cursor: pointer;
-        margin-bottom: 16px;
-        padding: 0;
-        transition: color 0.4s ease
-      }
+        .report-back-btn:hover {
+            color: #730202;
+        }
 
-      .report-back-btn:hover {
-        color: #730202;
-      }
+        .report-back-btn svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
 
-      .report-back-btn svg {
-        width: 16px;
-        height: 16px;
-        flex-shrink: 0;
-      }
+        .report-category {
+            margin-bottom: 28px;
+        }
 
-      .report-category {
-        margin-bottom: 28px;
-      }
+        .report-category-title {
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #888;
+            margin-bottom: 10px;
+        }
 
-      .report-category-title {
-        font-size: 13px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: #888;
-        margin-bottom: 10px;
-      }
+        .report-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 14px;
+        }
 
-      .report-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-        gap: 14px;
-      }
+        .report-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #fff;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            border-radius: 8px;
+            padding: 14px;
+            cursor: pointer;
+            transition:
+                box-shadow 0.12s ease,
+                transform 0.12s ease;
+        }
 
-      .report-card {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        background: #fff;
-        border: 1px solid rgba(0,0,0,0.08);
-        border-radius: 8px;
-        padding: 14px;
-        cursor: pointer;
-        transition: box-shadow 0.12s ease, transform 0.12s ease;
-      }
+        .report-card:hover {
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+            transform: translateY(-1px);
+        }
 
-      .report-card:hover {
-        box-shadow: 0 4px 14px rgba(0,0,0,0.08);
-        transform: translateY(-1px);
-      }
+        .report-card-icon {
+            width: 34px;
+            height: 34px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            background: rgba(0, 0, 0, 0.04);
+        }
 
-      .report-card-icon {
-        width: 34px;
-        height: 34px;
-        flex-shrink: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 6px;
-        background: rgba(0,0,0,0.04);
-      }
-
-      .report-card-label {
-        font-size: 14px;
-        font-weight: 500;
-        color: #222;
-      }
+        .report-card-label {
+            font-size: 14px;
+            font-weight: 500;
+            color: #222;
+        }
 
         #sidebar.flyout-pinned {
-          width: var(--sidebar-exp, 240px) !important;
+            width: var(--sidebar-exp, 240px) !important;
         }
         #sidebar.flyout-pinned .logo-text,
         #sidebar.flyout-pinned .nav-label,
         #sidebar.flyout-pinned .nav-chevron {
-          opacity: 1 !important;
+            opacity: 1 !important;
         }
 
         #sidebar.flyout-pinned .nav-group.flyout-owner > .nav-children {
-          max-height: 600px !important;
+            max-height: 600px !important;
         }
 
-        #sidebar.flyout-pinned .nav-group.flyout-owner > .nav-item .nav-chevron {
-          transform: rotate(90deg) !important;
-          color: rgba(255, 255, 255, 0.6);
+        #sidebar.flyout-pinned
+            .nav-group.flyout-owner
+            > .nav-item
+            .nav-chevron {
+            transform: rotate(90deg) !important;
+            color: rgba(255, 255, 255, 0.6);
         }
 
         .nav-child.has-sub {
-          justify-content: flex-start; /* was space-between */
+            justify-content: flex-start; /* was space-between */
         }
 
         .nav-child.has-sub .nav-child-label {
-          flex: 1;
-          text-align: left;
+            flex: 1;
+            text-align: left;
         }
 
         .nav-child.has-sub .nav-child-arrow {
-          margin-left: auto;
+            margin-left: auto;
         }
 
         .nav-child-arrow {
-          width: 14px;
-          height: 14px;
-          flex-shrink: 0;
-          opacity: 0.6;
-          transition: transform 0.15s ease, opacity 0.15s ease;
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+            opacity: 0.6;
+            transition:
+                transform 0.15s ease,
+                opacity 0.15s ease;
         }
 
         .nav-child.has-sub:hover .nav-child-arrow {
-          opacity: 1;
+            opacity: 1;
         }
 
         .nav-flyout {
-          position: fixed !important;
-          min-width: 200px;
-          max-width: 280px;
-          background: #fff;
-          border: 1px solid rgba(0, 0, 0, 0.08);
-          border-radius: 8px;
-          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
-          padding: 6px;
-          z-index: 9999 !important;
-          margin: 0;
+            position: fixed !important;
+            min-width: 200px;
+            max-width: 280px;
+            background: #fff;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            border-radius: 8px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+            padding: 6px;
+            z-index: 9999 !important;
+            margin: 0;
 
-          /* hidden by default; JS toggles a .flyout-visible class on hover */
-          opacity: 0;
-          visibility: hidden;
-          transform: translateX(-4px);
-          transition: opacity 0.12s ease, transform 0.12s ease, visibility 0.12s ease;
-          pointer-events: none;
+            /* hidden by default; JS toggles a .flyout-visible class on hover */
+            opacity: 0;
+            visibility: hidden;
+            transform: translateX(-4px);
+            transition:
+                opacity 0.12s ease,
+                transform 0.12s ease,
+                visibility 0.12s ease;
+            pointer-events: none;
         }
 
         .nav-flyout.flyout-visible {
-          opacity: 1;
-          visibility: visible;
-          transform: translateX(0);
-          pointer-events: auto;
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(0);
+            pointer-events: auto;
         }
 
         .nav-flyout-item {
-          padding: 8px 12px;
-          border-radius: 6px;
-          font-size: 13px;
-          white-space: nowrap;
-          color: #333;
-          cursor: pointer;
-          transition: background 0.12s ease;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            white-space: nowrap;
+            color: #333;
+            cursor: pointer;
+            transition: background 0.12s ease;
         }
 
         .nav-flyout-item:hover {
-          background: rgba(0, 0, 0, 0.06);
+            background: rgba(0, 0, 0, 0.06);
         }
 
         /* Menu items rendered as real A-HREF links (so "Open link in new tab" works):
            keep them looking exactly like the old DIV versions. */
-        a.nav-child, a.nav-child:hover, a.nav-child:focus,
-        a.nav-flyout-item, a.nav-flyout-item:hover, a.nav-flyout-item:focus,
-        a.card, a.card:hover, a.card:focus,
-        a.report-card, a.report-card:hover, a.report-card:focus {
-          text-decoration: none;
+        a.nav-child,
+        a.nav-child:hover,
+        a.nav-child:focus,
+        a.nav-flyout-item,
+        a.nav-flyout-item:hover,
+        a.nav-flyout-item:focus,
+        a.card,
+        a.card:hover,
+        a.card:focus,
+        a.report-card,
+        a.report-card:hover,
+        a.report-card:focus {
+            text-decoration: none;
         }
-        a.nav-flyout-item { display: block; }
-        a.nav-flyout-item, a.nav-flyout-item:hover, a.nav-flyout-item:focus { color: #333; }
-        a.card, a.card:hover, a.card:focus,
-        a.report-card, a.report-card:hover, a.report-card:focus { color: inherit; }
-      </style>
+        a.nav-flyout-item {
+            display: block;
+        }
+        a.nav-flyout-item,
+        a.nav-flyout-item:hover,
+        a.nav-flyout-item:focus {
+            color: #333;
+        }
+        a.card,
+        a.card:hover,
+        a.card:focus,
+        a.report-card,
+        a.report-card:hover,
+        a.report-card:focus {
+            color: inherit;
+        }
+    </style>
 </head>
 
 <body>
@@ -955,35 +1030,43 @@
          hover flyouts, module-home card grid and the Report drill-down page
          (see the boot script near the end of this file). --}}
     <aside class="sidebar" id="sidebar">
-      <div class="sidebar-logo" onclick="goHome()" style="cursor:pointer;">
-        {{-- Ikon sidebar memakai Logo NPWP 1 dari menu Set Nomor Transaksi
+        <div class="sidebar-logo" onclick="goHome()" style="cursor: pointer">
+            {{-- Ikon sidebar memakai Logo NPWP 1 dari menu Set Nomor Transaksi
              (storage/app/gambar-perusahaan/logoperusahaan/npwp1.*). Belum ada logo = kotak "SPL" lama. --}}
-        @php
+            @php
           $fileLogoSidebar = \App\Http\Controllers\Berkas\SetNomorTransaksiController::fileLogoSidebar();
         @endphp
-        @if ($fileLogoSidebar)
-          <div class="logo-icon" style="background:#fff; overflow:hidden;">
-            <img src="{{ url('setnomortransaksilogo') }}?v={{ @filemtime($fileLogoSidebar) }}" alt="Logo" style="width:100%; height:100%; object-fit:contain;">
-          </div>
-        @else
-          <div class="logo-icon">SPL</div>
-        @endif
-        {{-- Nama di sidebar mengikuti Inisial Perusahaan di menu Set Nomor Transaksi (DBNOMOR.ALIAS),
+            @if ($fileLogoSidebar)
+                <div
+                    class="logo-icon"
+                    style="background: #fff; overflow: hidden"
+                >
+                    <img
+                        src="{{ url('setnomortransaksilogo') }}?v={{ @filemtime($fileLogoSidebar) }} alt=Logo style=width:100%; height:100%; object-fit:contain;"
+                    />
+                </div>
+            @else
+                <div class="logo-icon">SPL</div>
+            @endif
+            {{-- Nama di sidebar mengikuti Inisial Perusahaan di menu Set Nomor Transaksi (DBNOMOR.ALIAS),
              bukan hardcode lagi. Kalau query gagal, tetap tampil teks lama supaya layout tidak error. --}}
-        @php
+            @php
           try {
             $inisialPerusahaan = trim((string) (\DB::connection('SML')->select('select top 1 ALIAS from DBNOMOR')[0]->ALIAS ?? ''));
           } catch (\Throwable $e) {
             $inisialPerusahaan = '';
           }
         @endphp
-        <span class="logo-text">{{ $inisialPerusahaan !== '' ? $inisialPerusahaan : 'PT. SPL' }}</span>
-      </div>
-      <nav class="sidebar-nav" id="nav"></nav>
+            <span
+                class="logo-text"
+                >{{ $inisialPerusahaan !== '' ? $inisialPerusahaan : 'PT. SPL' }}</span
+            >
+        </div>
+        <nav class="sidebar-nav" id="nav"></nav>
 
-      <div class="sidebar-footer" id="sidebar-footer">
-        <!-- filled in by JS, see renderSidebarFooter() below -->
-      </div>
+        <div class="sidebar-footer" id="sidebar-footer">
+            <!-- filled in by JS, see renderSidebarFooter() below -->
+        </div>
     </aside>
 
     <!-- MAIN -->
@@ -991,18 +1074,35 @@
         <!-- PAGE1 -->
         <header class="header">
             <div class="header-left">
-                <div id='pageTitleBreadcrumb'class="page-title">
-                    @yield('page-title')
+                <div id="pageTitleBreadcrumb" class="page-title">
+                    @yield ('page-title')
                 </div>
-                <div class="breadcrumb" id="breadcrumb"><span>Beranda</span></div>
+                <div class="breadcrumb" id="breadcrumb">
+                    <span>Beranda</span>
+                </div>
             </div>
             <div class="header-right">
-                <button type="button" id="otoPushToggle" class="oto-bell" title="Aktifkan notifikasi otorisasi di perangkat ini" style="display:none">
-                  <i class="bi bi-bell-slash"></i>
+                <button
+                    type="button"
+                    id="otoPushToggle"
+                    class="oto-bell"
+                    title="Aktifkan notifikasi otorisasi di perangkat ini"
+                    style="display: none"
+                >
+                    <i class="bi bi-bell-slash"></i>
                 </button>
-                <a href="{{ url('otorisasiinbox') }}" class="oto-bell" title="Permintaan otorisasi">
-                  <i class="bi bi-bell"></i>
-                  <span id="otoBellCount" class="oto-bell-count" style="display:none">0</span>
+                <a
+                    href="{{ url('otorisasiinbox') }}"
+                    class="oto-bell"
+                    title="Permintaan otorisasi"
+                >
+                    <i class="bi bi-bell"></i>
+                    <span
+                        id="otoBellCount"
+                        class="oto-bell-count"
+                        style="display: none"
+                        >0</span
+                    >
                 </a>
                 @php
                   $namaBulanHeader = [
@@ -1022,20 +1122,31 @@
                 @endphp
                 {{-- .pb-full (layar lebar) / .pb-short (mobile < 768px) - lihat css/header-mobile.css.
                      berkas/newsetupperiodekerja.blade.php menulis ulang isi badge ini dengan pola yang sama. --}}
-                <div class="period-badge"><span class="pb-full">Username: {{ Auth::user()->username }}
-          &nbsp;–&nbsp;
-                    Periode: {{ $namaBulanHeader }}
-                    {!! $periode->tahun !!}</span><span class="pb-short">{{ mb_substr($namaBulanHeader, 0, 3) }} {!! $periode->tahun !!}</span></div>
-                <div id="avatar" class="avatar">{{ \Auth::user()->username[0] }}</div>
-                <a class="logout-link" href="{{ route('logout') }}" title="Log Out">
-                  <i class="bi bi-power"></i><span class="logout-text"> Log Out</span>
+                <div class="period-badge">
+                    <span class="pb-full"
+                        >Username: {{ Auth::user()->username }} &nbsp;–&nbsp;
+                        Periode: {{ $namaBulanHeader }} {!! $periode->tahun !!}</span
+                    ><span class="pb-short"
+                        >{{ mb_substr($namaBulanHeader, 0, 3) }} {!! $periode->tahun !!}</span
+                    >
+                </div>
+                <div id="avatar" class="avatar">
+                    {{ \Auth::user()->username[0] }}
+                </div>
+                <a
+                    class="logout-link"
+                    href="{{ route('logout') }}"
+                    title="Log Out"
+                >
+                    <i class="bi bi-power"></i
+                    ><span class="logout-text"> Log Out</span>
                 </a>
             </div>
         </header>
         <div class="content" id="content">
-          <div id="content-dynamic" style="display:none;"></div>
-          <div id="content-report" style="display:none;"></div>
-          <div id="content-blade">@yield('content')</div>
+            <div id="content-dynamic" style="display: none"></div>
+            <div id="content-report" style="display: none"></div>
+            <div id="content-blade">@yield ('content')</div>
         </div>
     </div>
 
@@ -1054,7 +1165,7 @@
         // Modal Bootstrap 4 menarik fokus kembali ke dalam modal, sehingga kolom ketik di dialog alertify yang dibuka
         // dari dalam modal (mis. alasan "Minta Batal Otorisasi") tidak bisa diisi. Layout master lain sudah mematikannya.
         if ($.fn.modal && $.fn.modal.Constructor) {
-            $.fn.modal.Constructor.prototype._enforceFocus = function() {};
+            $.fn.modal.Constructor.prototype._enforceFocus = function () {};
         }
     </script>
 
@@ -1064,7 +1175,7 @@
     <script src="{!! URL::asset('js/canvas/JsBarcode.all.min.js') !!}"></script>
 
     <script type="text/javascript">
-        document.onkeydown = function(e) {
+        document.onkeydown = function (e) {
             if (event.keyCode == 123) {
                 return false;
             }
@@ -1080,16 +1191,17 @@
         };
         $("button").addClass("btn-sm");
         $(".form-control").addClass("form-control-sm");
-        $(document).on("hidden.bs.modal", ".modal", function() {
-            $(".modal:visible").length && $(document.body).addClass("modal-open");
+        $(document).on("hidden.bs.modal", ".modal", function () {
+            $(".modal:visible").length &&
+                $(document.body).addClass("modal-open");
         });
         $(".modal").modal({
             show: false,
             keyboard: false,
-            backdrop: "static"
+            backdrop: "static",
         });
         $("title").html($("#title_page").html());
-        $(function() {
+        $(function () {
             $('[data-toggle="tooltip"]').tooltip();
         });
         $("[rel='tooltip']").tooltip();
@@ -1131,701 +1243,762 @@
          module-home/report views format consistently with the rest of
          newmaster's sidebar. --}}
     <script>
-
-  function round(value, precision) {
-    const multiplier = Math.pow(10, precision || 0);
-    return Math.round(value * multiplier) / multiplier;
-  }
-
-  function format_date(date) {
-    if (!date) return '';
-    const [y, m, d] = date.split('-');
-    return `${d}/${m}/${y}`;
-  }
-
-  function formatNumber(input) {
-      let value = input.value.replace(/[^\d.]/g, '');
-      let parts = value.split('.');
-      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-      input.value = parts.join('.');
-  }
-
-  function formatNumberDisplay(value) {
-      if (value === null || value === undefined || value === '') return '';
-      let parts = String(value).replace(/[^\d.]/g, '').split('.');
-      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-      return parts.join('.');
-  }
-
-  function format_timestamp(date) {
-    if (!date) return '';
-    const [tgl, waktu] = date.split(' ');
-    const [y, m, d] = tgl.split('-');
-    return `${d}/${m}/${y} ${waktu}`;
-  }
-
-  // ── Icon SVGs ────────────────────────────────────────────────────────
-  // The `icons` object + `icon()` helper used to be defined inline here (frozen at
-  // ~25 keys, missing 'arrow-left' among others). Now loaded from the shared
-  // public/js/sidebar-icons.js file (see the <script> tag added above this block),
-  // same file gudang/newmasterx.blade.php and report/newmaster2x.blade.php use, so DB
-  // `icon` values and the Report/module-home back button render consistently across
-  // layouts and stay in sync going forward.
-
-  // ── Color palette cycling for cards ─────────────────────────────────
-  const cardColors = ['c-blue','c-green','c-orange','c-purple','c-teal','c-pink','c-yellow','c-red','c-indigo','c-cyan'];
-
-  // ── Per-child icon mapping (by partial label keyword) ────────────────
-  const childIconMap = [
-    ['valas',         'dollar'],
-    ['devisi',        'layers'],
-    ['perkiraan',     'layers'],
-    ['aktiva',        'package'],
-    ['hutang',        'credit-card'],
-    ['piutang',       'credit-card'],
-    ['giro',          'repeat'],
-    ['laba',          'trending-up'],
-    ['neraca',        'bar-chart'],
-    ['costing',       'sliders'],
-    ['posting',       'send'],
-    ['supplier',      'truck'],
-    ['gudang',        'warehouse'],
-    ['group',         'grid'],
-    ['merk',          'tag'],
-    ['bahan',         'package'],
-    ['barang',        'box'],
-    ['jasa',          'clipboard'],
-    ['lokasi',        'map-pin'],
-    ['satuan',        'sliders'],
-    ['area',          'map-pin'],
-    ['kota',          'map-pin'],
-    ['customer',      'users'],
-    ['sales',         'trending-up'],
-    ['expedisi',      'truck'],
-    ['departemen',    'grid'],
-    ['jabatan',       'layers'],
-    ['karyawan',      'users'],
-    ['biaya',         'dollar'],
-    ['pajak',         'percent'],
-    ['kendaraan',     'truck'],
-    ['sopir',         'truck'],
-    ['periode',       'settings'],
-    ['kunci',         'lock'],
-    ['nomor',         'settings'],
-    ['pemakai',       'users'],
-    ['password',      'lock'],
-    ['kalkulator',    'sliders'],
-    ['log',           'file-text'],
-    ['jurnal',        'file-text'],
-    ['kas',           'dollar'],
-    ['bank',          'credit-card'],
-    ['bon',           'clipboard'],
-    ['memorial',      'file-text'],
-    ['koreksi',       'rotate-ccw'],
-    ['pelunasan',     'check-square'],
-    ['permintaan',    'clipboard'],
-    ['penerimaan',    'package'],
-    ['inspeksi',      'check-square'],
-    ['invoice',       'file-text'],
-    ['retur',         'rotate-ccw'],
-    ['debet',         'dollar'],
-    ['penawaran',     'tag'],
-    ['verifikasi',    'check-square'],
-    ['uang muka',     'dollar'],
-    ['surat jalan',   'send'],
-    ['closing',       'lock'],
-    ['performance',   'trending-up'],
-    ['opname',        'check-square'],
-    ['transfer',      'repeat'],
-    ['sample',        'package'],
-    ['konsinyasi',    'package'],
-    ['kasir',         'dollar'],
-    ['laporan',       'bar-chart'],
-    ['dashboard',     'bar-chart'],
-    ['hitung',        'sliders'],
-    ['proses',        'zap'],
-    ['aktivitas',     'file-text'],
-    ['cascade',       'layers'],
-    ['tile',          'grid'],
-    ['arrange',       'grid'],
-    ['po',            'clipboard'],
-    ['so',            'clipboard'],
-    ['faktur',        'file-text'],
-    ['nota',          'file-text'],
-    ['kredit',        'credit-card'],
-    ['pemakaian',     'package'],
-    ['informasi',     'layers'],
-    ['cetak',         'printer'],
-  ];
-
-  function getChildIcon(label, dbIcon) {
-    if (dbIcon && icons[dbIcon]) return dbIcon;
-    const l = (label || '').toLowerCase();
-    for (const [kw, ic] of childIconMap) {
-      if (l.includes(kw)) return ic;
-    }
-    return 'box';
-  }
-
-  // ── Menu state ───────────────────────────────────────────────────────
-  let modules = [];
-  let activeModuleKey = null;
-
-  // Current page, for highlighting the matching sidebar row/module on load —
-  // same client-side approach as gudang/newmasterx.blade.php's $activePath, but
-  // resolved from the AJAX /getmenu/1 tree instead of a server-side $menul0,
-  // since most controllers on this shared layout don't pass one.
-  const currentHref = @json(trim(request()->path(), '/'));
-
-  const moduleIcons = {
-    'berkas':          'archive',
-    'master data':     'users',
-    'accounting':      'bar-chart',
-    'pengadaan':       'credit-card',
-    'marketing':       'shopping-cart',
-    'gudang':          'warehouse',
-    'pos':             'trending-up',
-    'produksi':        'settings',     // roda gigi -- proses produksi
-    'dokumen bc':      'scroll-text',  // dokumen resmi (Bea Cukai)
-    'laporan-laporan': 'file-text',
-    'utilitas':        'tool',         // kunci pas
-    'jendela':         'monitor',
-  };
-
-  // Di DBMENUWEB, Produksi/Dokumen BC/Utilitas masih berisi icon 'shopping-cart' (bawaan salin) yang
-  // dalam getModuleIcon() menang atas peta di atas -- untuk ketiganya peta di atas dipakai LEBIH DULU.
-  // Modul lain (mis. POS yang icon DB-nya memang diisi) tetap mengikuti urutan lama: icon DB dulu.
-  const moduleIconTimpaDB = ['produksi', 'dokumen bc', 'utilitas'];
-
-  function getModuleIcon(label, dbIcon) {
-    const k = (label || '').toLowerCase().trim();
-    if (moduleIconTimpaDB.includes(k) && moduleIcons[k]) return moduleIcons[k];
-    if (dbIcon && icons[dbIcon]) return dbIcon;
-    if (moduleIcons[k]) return moduleIcons[k];
-    for (const [pattern, iconName] of Object.entries(moduleIcons)) {
-      if (k.includes(pattern)) return iconName;
-    }
-    return 'box';
-  }
-
-  function mapMenuNode(row) {
-    return {
-      key: row.KODEMENU,
-      label: row.Keterangan,
-      href: row.href,
-      access: row.ACCESS,
-      icon: row.icon || null,
-      color: row.color || null,
-      children: (row.child || []).map(mapMenuNode)
-    };
-  }
-
-  // Prefer the DB-supplied color for report cards, same as
-  // gudang/newmasterx.blade.php's getCardColor() -- falls back to cycling through
-  // cardColors by index when the row has no color (or an unrecognized one).
-  function getCardColor(dbColor, index) {
-    if (dbColor && cardColors.includes(dbColor)) return dbColor;
-    return cardColors[index % cardColors.length];
-  }
-
-  function buildMenu(rows) {
-    return (rows || []).map(mapMenuNode);
-  }
-
-  function toggleModuleSubmenu(moduleKey) {
-    const ng = document.getElementById('ng-' + moduleKey);
-    if (!ng) return;
-    const willOpen = !ng.classList.contains('open');
-    document.querySelectorAll('.nav-group.open').forEach(g => g.classList.remove('open'));
-    if (willOpen) ng.classList.add('open');
-  }
-
-  // ── Module-home card grid, with drill-down for cards that have their own
-  // children -- port 1:1 dari stack-based drill milik Report (reportViewStack/
-  // reportDrillInto/reportGoBack/renderReportView), scoped per module lewat
-  // moduleViewStack. Cards without children still navigate straight to href.
-  let moduleViewStack = [];
-
-  function showModuleHome(moduleKey) {
-    closeReportPage();
-    const mod = modules.find(m => m.key === moduleKey);
-    if (!mod) return;
-
-    activeModuleKey = moduleKey;
-    moduleViewStack = [];
-
-    document.querySelectorAll('.nav-group').forEach(g => g.classList.remove('active'));
-    const ng = document.getElementById('ng-' + moduleKey);
-    if (ng) ng.classList.add('active');
-
-    renderModuleView();
-  }
-
-  function moduleDrillInto(node) {
-    moduleViewStack.push(node);
-    renderModuleView();
-  }
-
-  function moduleGoBack() {
-    if (moduleViewStack.length > 0) {
-      moduleViewStack.pop();
-      renderModuleView();
-    } else {
-      goHome();
-    }
-  }
-
-  function renderModuleView() {
-    const mod = modules.find(m => m.key === activeModuleKey);
-    if (!mod) return;
-
-    const currentNode = moduleViewStack[moduleViewStack.length - 1] || mod;
-    const trail = moduleViewStack.map(n => n.label);
-
-    document.getElementById('breadcrumb').innerHTML =
-      `<span>Beranda</span><span class="bc-sep">›</span>` +
-      (trail.length
-        ? `<span>${mod.label}</span><span class="bc-sep">›</span>` +
-          trail.map((label, i) => i === trail.length - 1 ? `<b>${label}</b>` : `${label} <span class="bc-sep">›</span> `).join('')
-        : `<b>${mod.label}</b>`);
-
-    const cards = (currentNode.children || []).map((c, i) => {
-      const color    = cardColors[i % cardColors.length];
-      const iconName = getChildIcon(c.label, c.icon);
-      const hasSub   = c.children && c.children.length > 0;
-
-      if (hasSub) {
-        return `
-          <div class="card" onclick='moduleDrillInto(${JSON.stringify(c).replace(/'/g, "&#39;")})'>
-            <div class="card-icon-wrap ${color}">${icon(iconName)}</div>
-            <div class="card-label">${c.label}</div>
-            <span class="card-arrow">${icon('chevron')}</span>
-          </div>`;
-      }
-
-      // Real <a href> so right-click "Open link in new tab" / Ctrl+click work.
-      const url = cardUrl(c.href);
-      const tag = url ? 'a' : 'div';
-      return `
-        <${tag} class="card" ${url ? `href="${url}"` : ''}>
-          <div class="card-icon-wrap ${color}">${icon(iconName)}</div>
-          <div class="card-label">${c.label}</div>
-        </${tag}>`;
-    }).join('');
-
-    const dyn   = document.getElementById('content-dynamic');
-    const blade = document.getElementById('content-blade');
-    if (blade) blade.style.display = 'none';
-    dyn.style.display = 'block';
-    dyn.innerHTML = `
-      <div class="page-subtitle">
-      <button class="report-back-btn" id="report-back-btn" onclick="goHome()">
-        ${icon('arrow-left')} Kembali
-      </button></div>
-      <div class="page-title">${currentNode.label}</div>
-      <div class="page-subtitle">${moduleViewStack.length ? '' : (mod.subtitle ?? '')}</div>
-      <div class="card-grid">${cards}</div>
-    `;
-  }
-
-  function navToChild(encodedHref) {
-    const href = decodeURIComponent(encodedHref);
-    if (href && href !== 'undefined' && href !== '') {
-      window.location.href = href;
-    }
-  }
-
-  function goTo(encodedHref) {
-    const href = decodeURIComponent(encodedHref);
-    if (href && href !== 'undefined' && href !== '') {
-      window.location.href = '{{ url('') }}/' + href.replace(/^\//, '');
-    }
-  }
-
-  // Escape a value for use inside a double-quoted HTML attribute.
-  function escAttr(v) {
-    return String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-  }
-
-  // Same URL goTo() navigates to, as an href ('' when the node has no link).
-  function menuUrl(href) {
-    if (!href || href === 'undefined') return '';
-    return escAttr('{{ url('') }}/' + String(href).replace(/^\//, ''));
-  }
-
-  // Same URL navToChild() navigates to, as an href ('' when the node has no link).
-  function cardUrl(href) {
-    if (!href || href === 'undefined') return '';
-    return escAttr(href);
-  }
-
-  // Matches a menu node's href against the current page's path — trim both sides
-  // like PHP's trim($href, '/'), compare case-insensitively, same as newmasterx's
-  // $isCurrent check.
-  function nodeMatchesCurrent(node) {
-    const h = (node.href || '').replace(/^\/+|\/+$/g, '');
-    return h !== '' && h.toLowerCase() === currentHref.toLowerCase();
-  }
-
-  function subtreeHasCurrent(node) {
-    return nodeMatchesCurrent(node) || (node.children || []).some(subtreeHasCurrent);
-  }
-
-  // Re-derives which module group should start expanded/highlighted, by walking
-  // the client-side menu tree for the node matching currentHref. Ported from
-  // gudang/newmasterx.blade.php's applyActiveState(), adapted since this layout
-  // has no server-side $activePath available.
-  function applyActiveState() {
-    document.querySelectorAll('.nav-group').forEach(g => g.classList.remove('active', 'open'));
-    if (!currentHref) return;
-    const mod = modules.find(subtreeHasCurrent);
-    if (!mod) return;
-    const ng = document.getElementById('ng-' + mod.key);
-    if (ng) ng.classList.add('active', 'open');
-  }
-
-  function renderNav() {
-    const nav = document.getElementById('nav');
-    nav.innerHTML = modules.map(m => `
-      <div class="nav-group" id="ng-${m.key}">
-        <div class="nav-item" onclick="toggleModuleSubmenu('${m.key}')">
-          <span class="nav-icon" onclick="event.stopPropagation(); showModuleHome('${m.key}')">${icon(getModuleIcon(m.label, m.icon))}</span>
-          <span class="nav-label">${m.label}</span>
-          <span class="nav-chevron">${icon('chevron')}</span>
-        </div>
-        <div class="nav-children">
-          ${m.children.map(c => {
-            const hasSub = c.children && c.children.length > 0;
-            const isCurrent = !hasSub && nodeMatchesCurrent(c);
-            // Real <a href> so right-click "Open link in new tab" / Ctrl+click work.
-            const url = hasSub ? '' : menuUrl(c.href);
-            const tag = url ? 'a' : 'div';
-            return `
-            <${tag} class="nav-child ${hasSub ? 'has-sub' : ''} ${isCurrent ? 'active-child' : ''}"
-                 ${url ? `href="${url}"` : ''}
-                 data-flyout-id="${hasSub ? 'flyout-' + c.key : ''}"
-                 data-access="${c.access ?? ''}"
-                 onclick="event.stopPropagation();">
-              <span class="nav-child-label">${c.label}</span>
-              ${hasSub ? `<span class="nav-child-arrow">${icon('chevron')}</span>` : ''}
-            </${tag}>`;
-          }).join('')}
-        </div>
-      </div>
-    `).join('');
-
-    let flyoutRoot = document.getElementById('flyout-root');
-    if (!flyoutRoot) {
-      flyoutRoot = document.createElement('div');
-      flyoutRoot.id = 'flyout-root';
-      document.body.appendChild(flyoutRoot);
-    }
-    flyoutRoot.innerHTML = modules.flatMap(m =>
-      m.children.filter(c => c.children && c.children.length > 0).map(c => `
-        <div class="nav-flyout" id="flyout-${c.key}">
-          ${c.children.map(sub => {
-            const url = menuUrl(sub.href);
-            return url
-              ? `<a class="nav-flyout-item" href="${url}" data-access="${sub.access ?? ''}">${sub.label}</a>`
-              : `<div class="nav-flyout-item" data-access="${sub.access ?? ''}">${sub.label}</div>`;
-          }).join('')}
-        </div>
-      `)
-    ).join('');
-
-    attachFlyoutHoverHandlers();
-    applyActiveState();
-  }
-
-  // ── Position + show/hide flyouts on hover using real coordinates ─────
-  function attachFlyoutHoverHandlers() {
-    const allFlyouts = Array.from(document.querySelectorAll('.nav-flyout'));
-    const hideTimers = new Map();
-    const HIDE_DELAY = 400;
-    const sidebarEl = document.getElementById('sidebar');
-
-    function anyFlyoutOpen() {
-      return allFlyouts.some(f => f.classList.contains('flyout-visible'));
-    }
-
-    function syncSidebarPin() {
-      if (!sidebarEl) return;
-      const open = anyFlyoutOpen();
-      sidebarEl.classList.toggle('flyout-pinned', open);
-      document.querySelectorAll('.nav-group.flyout-owner').forEach(g => {
-        if (!open) g.classList.remove('flyout-owner');
-      });
-    }
-
-    function hideAllExcept(keepEl) {
-      allFlyouts.forEach(f => {
-        if (f !== keepEl) {
-          clearTimeout(hideTimers.get(f));
-          f.classList.remove('flyout-visible');
-        }
-      });
-      syncSidebarPin();
-    }
-
-    document.querySelectorAll('.nav-child.has-sub').forEach(rowEl => {
-      const flyoutId = rowEl.getAttribute('data-flyout-id');
-      const flyoutEl = document.getElementById(flyoutId);
-      if (!flyoutEl) return;
-
-      function showFlyout() {
-        clearTimeout(hideTimers.get(flyoutEl));
-        hideAllExcept(flyoutEl);
-
-        const ownerGroup = rowEl.closest('.nav-group');
-        if (ownerGroup) ownerGroup.classList.add('flyout-owner');
-
-        const rect = rowEl.getBoundingClientRect();
-        const OVERLAP = 6;
-
-        flyoutEl.style.visibility = 'hidden';
-        flyoutEl.style.opacity = '0';
-        flyoutEl.style.display = 'block';
-
-        const flyoutWidth  = flyoutEl.offsetWidth  || 220;
-        const flyoutHeight = flyoutEl.offsetHeight || 0;
-
-        flyoutEl.style.display = '';
-        flyoutEl.style.visibility = '';
-        flyoutEl.style.opacity = '';
-
-        let left = rect.right - OVERLAP;
-        let top  = rect.top;
-
-        if (left + flyoutWidth > window.innerWidth) {
-          left = rect.left - flyoutWidth + OVERLAP;
-        }
-        if (top + flyoutHeight > window.innerHeight) {
-          top = Math.max(8, window.innerHeight - flyoutHeight - 8);
+        function round(value, precision) {
+            const multiplier = Math.pow(10, precision || 0);
+            return Math.round(value * multiplier) / multiplier;
         }
 
-        flyoutEl.style.left = left + 'px';
-        flyoutEl.style.top  = top  + 'px';
-        flyoutEl.classList.add('flyout-visible');
-        syncSidebarPin();
-      }
+        function format_date(date) {
+            if (!date) return "";
+            const [y, m, d] = date.split("-");
+            return `${d}/${m}/${y}`;
+        }
 
-      function scheduleHide() {
-        const t = setTimeout(() => {
-          flyoutEl.classList.remove('flyout-visible');
-          syncSidebarPin();
-        }, HIDE_DELAY);
-        hideTimers.set(flyoutEl, t);
-      }
+        function formatNumber(input) {
+            let value = input.value.replace(/[^\d.]/g, "");
+            let parts = value.split(".");
+            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+            input.value = parts.join(".");
+        }
 
-      rowEl.addEventListener('mouseenter', showFlyout);
-      rowEl.addEventListener('mouseleave', scheduleHide);
-      flyoutEl.addEventListener('mouseenter', () => clearTimeout(hideTimers.get(flyoutEl)));
-      flyoutEl.addEventListener('mouseleave', scheduleHide);
-    });
-  }
+        function formatNumberDisplay(value) {
+            if (value === null || value === undefined || value === "") return "";
+            let parts = String(value)
+                .replace(/[^\d.]/g, "")
+                .split(".");
+            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+            return parts.join(".");
+        }
 
-  // ── Boot ─────────────────────────────────────────────────────────────
-  $.get('{{ url('getmenu/1') }}', function (data) {
-    modules = buildMenu(data);
-    renderNav();
-    renderSidebarFooter();
-  }).fail(function () {
-    console.error('Failed to load menu from /getmenu');
-  });
+        function format_timestamp(date) {
+            if (!date) return "";
+            const [tgl, waktu] = date.split(" ");
+            const [y, m, d] = tgl.split("-");
+            return `${d}/${m}/${y} ${waktu}`;
+        }
 
-let reportCategories = [];
+        // ── Icon SVGs ────────────────────────────────────────────────────────
+        // The `icons` object + `icon()` helper used to be defined inline here (frozen at
+        // ~25 keys, missing 'arrow-left' among others). Now loaded from the shared
+        // public/js/sidebar-icons.js file (see the <script> tag added above this block),
+        // same file gudang/newmasterx.blade.php and report/newmaster2x.blade.php use, so DB
+        // `icon` values and the Report/module-home back button render consistently across
+        // layouts and stay in sync going forward.
 
-function renderSidebarFooter() {
-  const footer = document.getElementById('sidebar-footer');
-  if (!footer) return;
-  footer.innerHTML = `
-    <div class="nav-report-item" id="nav-report-item" onclick="showReportPage()">
-      <span class="nav-icon">${icon('bar-chart')}</span>
-      <span class="nav-label">Report</span>
-    </div>
-  `;
-}
+        // ── Color palette cycling for cards ─────────────────────────────────
+        const cardColors = [
+            "c-blue",
+            "c-green",
+            "c-orange",
+            "c-purple",
+            "c-teal",
+            "c-pink",
+            "c-yellow",
+            "c-red",
+            "c-indigo",
+            "c-cyan",
+        ];
 
-let reportViewStack = [];
+        // ── Per-child icon mapping (by partial label keyword) ────────────────
+        const childIconMap = [
+            ["valas", "dollar"],
+            ["devisi", "layers"],
+            ["perkiraan", "layers"],
+            ["aktiva", "package"],
+            ["hutang", "credit-card"],
+            ["piutang", "credit-card"],
+            ["giro", "repeat"],
+            ["laba", "trending-up"],
+            ["neraca", "bar-chart"],
+            ["costing", "sliders"],
+            ["posting", "send"],
+            ["supplier", "truck"],
+            ["gudang", "warehouse"],
+            ["group", "grid"],
+            ["merk", "tag"],
+            ["bahan", "package"],
+            ["barang", "box"],
+            ["jasa", "clipboard"],
+            ["lokasi", "map-pin"],
+            ["satuan", "sliders"],
+            ["area", "map-pin"],
+            ["kota", "map-pin"],
+            ["customer", "users"],
+            ["sales", "trending-up"],
+            ["expedisi", "truck"],
+            ["departemen", "grid"],
+            ["jabatan", "layers"],
+            ["karyawan", "users"],
+            ["biaya", "dollar"],
+            ["pajak", "percent"],
+            ["kendaraan", "truck"],
+            ["sopir", "truck"],
+            ["periode", "settings"],
+            ["kunci", "lock"],
+            ["nomor", "settings"],
+            ["pemakai", "users"],
+            ["password", "lock"],
+            ["kalkulator", "sliders"],
+            ["log", "file-text"],
+            ["jurnal", "file-text"],
+            ["kas", "dollar"],
+            ["bank", "credit-card"],
+            ["bon", "clipboard"],
+            ["memorial", "file-text"],
+            ["koreksi", "rotate-ccw"],
+            ["pelunasan", "check-square"],
+            ["permintaan", "clipboard"],
+            ["penerimaan", "package"],
+            ["inspeksi", "check-square"],
+            ["invoice", "file-text"],
+            ["retur", "rotate-ccw"],
+            ["debet", "dollar"],
+            ["penawaran", "tag"],
+            ["verifikasi", "check-square"],
+            ["uang muka", "dollar"],
+            ["surat jalan", "send"],
+            ["closing", "lock"],
+            ["performance", "trending-up"],
+            ["opname", "check-square"],
+            ["transfer", "repeat"],
+            ["sample", "package"],
+            ["konsinyasi", "package"],
+            ["kasir", "dollar"],
+            ["laporan", "bar-chart"],
+            ["dashboard", "bar-chart"],
+            ["hitung", "sliders"],
+            ["proses", "zap"],
+            ["aktivitas", "file-text"],
+            ["cascade", "layers"],
+            ["tile", "grid"],
+            ["arrange", "grid"],
+            ["po", "clipboard"],
+            ["so", "clipboard"],
+            ["faktur", "file-text"],
+            ["nota", "file-text"],
+            ["kredit", "credit-card"],
+            ["pemakaian", "package"],
+            ["informasi", "layers"],
+            ["cetak", "printer"],
+        ];
 
-function hasLeafDescendant(node) {
-  if (node.href && node.href !== '#' && node.href !== '') return true;
-  return (node.children || []).some(hasLeafDescendant);
-}
+        function getChildIcon(label, dbIcon) {
+            if (dbIcon && icons[dbIcon]) return dbIcon;
+            const l = (label || "").toLowerCase();
+            for (const [kw, ic] of childIconMap) {
+                if (l.includes(kw)) return ic;
+            }
+            return "box";
+        }
 
-function loadReportMenu(callback) {
-  $.get('{{ url("getmenureport/1") }}', function (data) {
-    const tree = buildMenu(data);
-    reportCategories = tree.filter(hasLeafDescendant);
-    if (callback) callback();
-  }).fail(function () {
-    console.error('Failed to load report menu from /getmenureport');
-    reportCategories = [];
-    if (callback) callback();
-  });
-}
+        // ── Menu state ───────────────────────────────────────────────────────
+        let modules = [];
+        let activeModuleKey = null;
 
-function showReportPage() {
-  activeModuleKey = null;
-  reportViewStack = [];
+        // Current page, for highlighting the matching sidebar row/module on load —
+        // same client-side approach as gudang/newmasterx.blade.php's $activePath, but
+        // resolved from the AJAX /getmenu/1 tree instead of a server-side $menul0,
+        // since most controllers on this shared layout don't pass one.
+        const currentHref = @json (trim(request()->path(), '/'));
 
-  document.querySelectorAll('.nav-group').forEach(g => g.classList.remove('active'));
-  const reportItem = document.getElementById('nav-report-item');
-  if (reportItem) reportItem.classList.add('active');
+        const moduleIcons = {
+            berkas: "archive",
+            "master data": "users",
+            accounting: "bar-chart",
+            pengadaan: "credit-card",
+            marketing: "shopping-cart",
+            gudang: "warehouse",
+            pos: "trending-up",
+            produksi: "settings", // roda gigi -- proses produksi
+            "dokumen bc": "scroll-text", // dokumen resmi (Bea Cukai)
+            "laporan-laporan": "file-text",
+            utilitas: "tool", // kunci pas
+            jendela: "monitor",
+        };
 
-  document.getElementById('breadcrumb').innerHTML =
-    `<span>Beranda</span><span class="bc-sep">›</span><b>Report</b>`;
+        // Di DBMENUWEB, Produksi/Dokumen BC/Utilitas masih berisi icon 'shopping-cart' (bawaan salin) yang
+        // dalam getModuleIcon() menang atas peta di atas -- untuk ketiganya peta di atas dipakai LEBIH DULU.
+        // Modul lain (mis. POS yang icon DB-nya memang diisi) tetap mengikuti urutan lama: icon DB dulu.
+        const moduleIconTimpaDB = ["produksi", "dokumen bc", "utilitas"];
 
-  const blade  = document.getElementById('content-blade');
-  const dyn    = document.getElementById('content-dynamic');
-  const report = document.getElementById('content-report');
+        function getModuleIcon(label, dbIcon) {
+            const k = (label || "").toLowerCase().trim();
+            if (moduleIconTimpaDB.includes(k) && moduleIcons[k]) return moduleIcons[k];
+            if (dbIcon && icons[dbIcon]) return dbIcon;
+            if (moduleIcons[k]) return moduleIcons[k];
+            for (const [pattern, iconName] of Object.entries(moduleIcons)) {
+                if (k.includes(pattern)) return iconName;
+            }
+            return "box";
+        }
 
-  if (blade) blade.style.display = 'none';
-  if (dyn)   dyn.style.display = 'none';
+        function mapMenuNode(row) {
+            return {
+                key: row.KODEMENU,
+                label: row.Keterangan,
+                href: row.href,
+                access: row.ACCESS,
+                icon: row.icon || null,
+                color: row.color || null,
+                children: (row.child || []).map(mapMenuNode),
+            };
+        }
 
-  report.style.display = 'block';
-  report.innerHTML = `
-    <div class="container-fluid clearfix">
-      <button class="report-back-btn" id="report-back-btn" onclick="reportGoBack()">
-        ${icon('arrow-left')} Kembali
-      </button>
-      <div id="report-crumb" class="page-subtitle"></div>
-      <div id="report-categories-container" class="text-muted">Memuat data laporan...</div>
-    </div>
-  `;
+        // Prefer the DB-supplied color for report cards, same as
+        // gudang/newmasterx.blade.php's getCardColor() -- falls back to cycling through
+        // cardColors by index when the row has no color (or an unrecognized one).
+        function getCardColor(dbColor, index) {
+            if (dbColor && cardColors.includes(dbColor)) return dbColor;
+            return cardColors[index % cardColors.length];
+        }
 
-  loadReportMenu(renderReportView);
-}
+        function buildMenu(rows) {
+            return (rows || []).map(mapMenuNode);
+        }
 
-function reportDrillInto(node) {
-  reportViewStack.push(node);
-  renderReportView();
-}
+        function toggleModuleSubmenu(moduleKey) {
+            const ng = document.getElementById("ng-" + moduleKey);
+            if (!ng) return;
+            const willOpen = !ng.classList.contains("open");
+            document
+                .querySelectorAll(".nav-group.open")
+                .forEach((g) => g.classList.remove("open"));
+            if (willOpen) ng.classList.add("open");
+        }
 
-function reportGoBack() {
-  if (reportViewStack.length > 0) {
-    reportViewStack.pop();
-    renderReportView();
-  } else {
-    closeReportPage();
-  }
-}
+        // ── Module-home card grid, with drill-down for cards that have their own
+        // children -- port 1:1 dari stack-based drill milik Report (reportViewStack/
+        // reportDrillInto/reportGoBack/renderReportView), scoped per module lewat
+        // moduleViewStack. Cards without children still navigate straight to href.
+        let moduleViewStack = [];
 
-function renderReportView() {
-  const container = document.getElementById('report-categories-container');
-  const crumbEl   = document.getElementById('report-crumb');
-  if (!container) return;
+        function showModuleHome(moduleKey) {
+            closeReportPage();
+            const mod = modules.find((m) => m.key === moduleKey);
+            if (!mod) return;
 
-  if (crumbEl) {
-    const trail = reportViewStack.map(n => n.label);
-    crumbEl.innerHTML = trail.length
-      ? trail.map((label, i) => i === trail.length - 1 ? `<b>${label}</b>` : `${label} <span class="bc-sep">›</span> `).join('')
-      : '';
-  }
+            activeModuleKey = moduleKey;
+            moduleViewStack = [];
 
-  const currentNode = reportViewStack[reportViewStack.length - 1] || null;
+            document
+                .querySelectorAll(".nav-group")
+                .forEach((g) => g.classList.remove("active"));
+            const ng = document.getElementById("ng-" + moduleKey);
+            if (ng) ng.classList.add("active");
 
-  if (currentNode) {
-    const children = (currentNode.children || []).filter(hasLeafDescendant);
-    container.className = '';
-    container.innerHTML = `<div class="report-grid">${renderReportCards(children)}</div>`;
-    return;
-  }
+            renderModuleView();
+        }
 
-  if (!reportCategories.length) {
-    container.className = 'text-muted';
-    container.innerHTML = `Tidak ada laporan tersedia.`;
-    return;
-  }
+        function moduleDrillInto(node) {
+            moduleViewStack.push(node);
+            renderModuleView();
+        }
 
-  container.className = '';
-  container.innerHTML = reportCategories.map(cat => {
-    const children = (cat.children || []).filter(hasLeafDescendant);
-    return `
-      <div class="report-category">
-        <div class="report-category-title">${cat.label}</div>
-        <div class="report-grid">${renderReportCards(children)}</div>
-      </div>`;
-  }).join('');
-}
+        function moduleGoBack() {
+            if (moduleViewStack.length > 0) {
+                moduleViewStack.pop();
+                renderModuleView();
+            } else {
+                goHome();
+            }
+        }
 
-function renderReportCards(nodes) {
-  return nodes.map((node, i) => {
-    const color    = getCardColor(node.color, i);
-    const iconName = getChildIcon(node.label, node.icon);
-    const subChildren = (node.children || []).filter(hasLeafDescendant);
-    const hasSub   = subChildren.length > 0;
+        function renderModuleView() {
+            const mod = modules.find((m) => m.key === activeModuleKey);
+            if (!mod) return;
 
-    if (hasSub) {
-      return `
-        <div class="report-card report-card-has-sub" onclick='reportDrillInto(${JSON.stringify(node).replace(/'/g, "&#39;")})'>
-          <div class="report-card-icon ${color}">${icon(iconName)}</div>
-          <div class="report-card-label">${node.label}</div>
-          <span class="report-card-arrow">${icon('chevron')}</span>
-        </div>`;
-    }
+            const currentNode = moduleViewStack[moduleViewStack.length - 1] || mod;
+            const trail = moduleViewStack.map((n) => n.label);
 
-    // Real <a href> so right-click "Open link in new tab" / Ctrl+click work.
-    const url = menuUrl(node.href);
-    const tag = url ? 'a' : 'div';
-    return `
-      <${tag} class="report-card" ${url ? `href="${url}"` : ''}>
-        <div class="report-card-icon ${color}">${icon(iconName)}</div>
-        <div class="report-card-label">${node.label}</div>
-      </${tag}>`;
-  }).join('');
-}
+            document.getElementById("breadcrumb").innerHTML =
+                `<span>Beranda</span><span class="bc-sep">›</span>` +
+                (trail.length
+                    ? `<span>${mod.label}</span><span class="bc-sep">›</span>` +
+                      trail
+                          .map((label, i) =>
+                              i === trail.length - 1
+                                  ? `<b>${label}</b>`
+                                  : `${label} <span class="bc-sep">›</span> `,
+                          )
+                          .join("")
+                    : `<b>${mod.label}</b>`);
 
-function closeReportPage() {
-  const reportItem = document.getElementById('nav-report-item');
-  if (reportItem) reportItem.classList.remove('active');
+            const cards = (currentNode.children || [])
+                .map((c, i) => {
+                    const color = cardColors[i % cardColors.length];
+                    const iconName = getChildIcon(c.label, c.icon);
+                    const hasSub = c.children && c.children.length > 0;
 
-  reportViewStack = [];
+                    if (hasSub) {
+                        return `
+                  <div class="card" onclick='moduleDrillInto(${JSON.stringify(c).replace(/'/g, "&#39;")})'>
+                    <div class="card-icon-wrap ${color}">${icon(iconName)}</div>
+                    <div class="card-label">${c.label}</div>
+                    <span class="card-arrow">${icon("chevron")}</span>
+                  </div>`;
+                    }
 
-  document.getElementById('content-report').style.display = 'none';
-  document.getElementById('content-blade').style.display = 'block';
+                    // Real <a href> so right-click "Open link in new tab" / Ctrl+click work.
+                    const url = cardUrl(c.href);
+                    const tag = url ? "a" : "div";
+                    return `
+                <${tag} class="card" ${url ? `href="${url}"` : ""}>
+                  <div class="card-icon-wrap ${color}">${icon(iconName)}</div>
+                  <div class="card-label">${c.label}</div>
+                </${tag}>`;
+                })
+                .join("");
 
-  document.getElementById('breadcrumb').innerHTML =
-    `<span>Beranda</span>`;
-  applyActiveState();
-}
+            const dyn = document.getElementById("content-dynamic");
+            const blade = document.getElementById("content-blade");
+            if (blade) blade.style.display = "none";
+            dyn.style.display = "block";
+            dyn.innerHTML = `
+              <div class="page-subtitle">
+              <button class="report-back-btn" id="report-back-btn" onclick="goHome()">
+                ${icon("arrow-left")} Kembali
+              </button></div>
+              <div class="page-title">${currentNode.label}</div>
+              <div class="page-subtitle">${moduleViewStack.length ? "" : (mod.subtitle ?? "")}</div>
+              <div class="card-grid">${cards}</div>
+            `;
+        }
 
-function openReport(encodedHref) {
-  goTo(encodedHref);
-}
+        function navToChild(encodedHref) {
+            const href = decodeURIComponent(encodedHref);
+            if (href && href !== "undefined" && href !== "") {
+                window.location.href = href;
+            }
+        }
 
-function goHome() {
-  closeReportPage();
+        function goTo(encodedHref) {
+            const href = decodeURIComponent(encodedHref);
+            if (href && href !== "undefined" && href !== "") {
+                window.location.href =
+                    "{{ url('') }}/" + href.replace(/^\//, "");
+            }
+        }
 
-  activeModuleKey = null;
+        // Escape a value for use inside a double-quoted HTML attribute.
+        function escAttr(v) {
+            return String(v)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/</g, "&lt;");
+        }
 
-  const dyn = document.getElementById('content-dynamic');
-  if (dyn) {
-    dyn.style.display = 'none';
-    dyn.innerHTML = '';
-  }
+        // Same URL goTo() navigates to, as an href ('' when the node has no link).
+        function menuUrl(href) {
+            if (!href || href === "undefined") return "";
+            return escAttr(
+                "{{ url('') }}/" +
+                    String(href).replace(/^\//, ""),
+            );
+        }
 
-  document.getElementById('content-blade').style.display = 'block';
-  document.getElementById('breadcrumb').innerHTML = `<span>Beranda</span>`;
-}
+        // Same URL navToChild() navigates to, as an href ('' when the node has no link).
+        function cardUrl(href) {
+            if (!href || href === "undefined") return "";
+            return escAttr(href);
+        }
 
-</script>
+        // Matches a menu node's href against the current page's path — trim both sides
+        // like PHP's trim($href, '/'), compare case-insensitively, same as newmasterx's
+        // $isCurrent check.
+        function nodeMatchesCurrent(node) {
+            const h = (node.href || "").replace(/^\/+|\/+$/g, "");
+            return h !== "" && h.toLowerCase() === currentHref.toLowerCase();
+        }
+
+        function subtreeHasCurrent(node) {
+            return (
+                nodeMatchesCurrent(node) ||
+                (node.children || []).some(subtreeHasCurrent)
+            );
+        }
+
+        // Re-derives which module group should start expanded/highlighted, by walking
+        // the client-side menu tree for the node matching currentHref. Ported from
+        // gudang/newmasterx.blade.php's applyActiveState(), adapted since this layout
+        // has no server-side $activePath available.
+        function applyActiveState() {
+            document
+                .querySelectorAll(".nav-group")
+                .forEach((g) => g.classList.remove("active", "open"));
+            if (!currentHref) return;
+            const mod = modules.find(subtreeHasCurrent);
+            if (!mod) return;
+            const ng = document.getElementById("ng-" + mod.key);
+            if (ng) ng.classList.add("active", "open");
+        }
+
+        function renderNav() {
+            const nav = document.getElementById("nav");
+            nav.innerHTML = modules
+                .map(
+                    (m) => `
+              <div class="nav-group" id="ng-${m.key}">
+                <div class="nav-item" onclick="toggleModuleSubmenu('${m.key}')">
+                  <span class="nav-icon" onclick="event.stopPropagation(); showModuleHome('${m.key}')">${icon(getModuleIcon(m.label, m.icon))}</span>
+                  <span class="nav-label">${m.label}</span>
+                  <span class="nav-chevron">${icon("chevron")}</span>
+                </div>
+                <div class="nav-children">
+                  ${m.children
+                      .map((c) => {
+                          const hasSub = c.children && c.children.length > 0;
+                          const isCurrent = !hasSub && nodeMatchesCurrent(c);
+                          // Real <a href> so right-click "Open link in new tab" / Ctrl+click work.
+                          const url = hasSub ? "" : menuUrl(c.href);
+                          const tag = url ? "a" : "div";
+                          return `
+                    <${tag} class="nav-child ${hasSub ? "has-sub" : ""} ${isCurrent ? "active-child" : ""}"
+                         ${url ? `href="${url}"` : ""}
+                         data-flyout-id="${hasSub ? "flyout-" + c.key : ""}"
+                         data-access="${c.access ?? ""}"
+                         onclick="event.stopPropagation();">
+                      <span class="nav-child-label">${c.label}</span>
+                      ${hasSub ? `<span class="nav-child-arrow">${icon("chevron")}</span>` : ""}
+                    </${tag}>`;
+                      })
+                      .join("")}
+                </div>
+              </div>
+            `,
+                )
+                .join("");
+
+            let flyoutRoot = document.getElementById("flyout-root");
+            if (!flyoutRoot) {
+                flyoutRoot = document.createElement("div");
+                flyoutRoot.id = "flyout-root";
+                document.body.appendChild(flyoutRoot);
+            }
+            flyoutRoot.innerHTML = modules
+                .flatMap((m) =>
+                    m.children
+                        .filter((c) => c.children && c.children.length > 0)
+                        .map(
+                            (c) => `
+                <div class="nav-flyout" id="flyout-${c.key}">
+                  ${c.children
+                      .map((sub) => {
+                          const url = menuUrl(sub.href);
+                          return url
+                              ? `<a class="nav-flyout-item" href="${url}" data-access="${sub.access ?? ""}">${sub.label}</a>`
+                              : `<div class="nav-flyout-item" data-access="${sub.access ?? ""}">${sub.label}</div>`;
+                      })
+                      .join("")}
+                </div>
+              `,
+                        ),
+                )
+                .join("");
+
+            attachFlyoutHoverHandlers();
+            applyActiveState();
+        }
+
+        // ── Position + show/hide flyouts on hover using real coordinates ─────
+        function attachFlyoutHoverHandlers() {
+            const allFlyouts = Array.from(document.querySelectorAll(".nav-flyout"));
+            const hideTimers = new Map();
+            const HIDE_DELAY = 400;
+            const sidebarEl = document.getElementById("sidebar");
+
+            function anyFlyoutOpen() {
+                return allFlyouts.some((f) => f.classList.contains("flyout-visible"));
+            }
+
+            function syncSidebarPin() {
+                if (!sidebarEl) return;
+                const open = anyFlyoutOpen();
+                sidebarEl.classList.toggle("flyout-pinned", open);
+                document.querySelectorAll(".nav-group.flyout-owner").forEach((g) => {
+                    if (!open) g.classList.remove("flyout-owner");
+                });
+            }
+
+            function hideAllExcept(keepEl) {
+                allFlyouts.forEach((f) => {
+                    if (f !== keepEl) {
+                        clearTimeout(hideTimers.get(f));
+                        f.classList.remove("flyout-visible");
+                    }
+                });
+                syncSidebarPin();
+            }
+
+            document.querySelectorAll(".nav-child.has-sub").forEach((rowEl) => {
+                const flyoutId = rowEl.getAttribute("data-flyout-id");
+                const flyoutEl = document.getElementById(flyoutId);
+                if (!flyoutEl) return;
+
+                function showFlyout() {
+                    clearTimeout(hideTimers.get(flyoutEl));
+                    hideAllExcept(flyoutEl);
+
+                    const ownerGroup = rowEl.closest(".nav-group");
+                    if (ownerGroup) ownerGroup.classList.add("flyout-owner");
+
+                    const rect = rowEl.getBoundingClientRect();
+                    const OVERLAP = 6;
+
+                    flyoutEl.style.visibility = "hidden";
+                    flyoutEl.style.opacity = "0";
+                    flyoutEl.style.display = "block";
+
+                    const flyoutWidth = flyoutEl.offsetWidth || 220;
+                    const flyoutHeight = flyoutEl.offsetHeight || 0;
+
+                    flyoutEl.style.display = "";
+                    flyoutEl.style.visibility = "";
+                    flyoutEl.style.opacity = "";
+
+                    let left = rect.right - OVERLAP;
+                    let top = rect.top;
+
+                    if (left + flyoutWidth > window.innerWidth) {
+                        left = rect.left - flyoutWidth + OVERLAP;
+                    }
+                    if (top + flyoutHeight > window.innerHeight) {
+                        top = Math.max(8, window.innerHeight - flyoutHeight - 8);
+                    }
+
+                    flyoutEl.style.left = left + "px";
+                    flyoutEl.style.top = top + "px";
+                    flyoutEl.classList.add("flyout-visible");
+                    syncSidebarPin();
+                }
+
+                function scheduleHide() {
+                    const t = setTimeout(() => {
+                        flyoutEl.classList.remove("flyout-visible");
+                        syncSidebarPin();
+                    }, HIDE_DELAY);
+                    hideTimers.set(flyoutEl, t);
+                }
+
+                rowEl.addEventListener("mouseenter", showFlyout);
+                rowEl.addEventListener("mouseleave", scheduleHide);
+                flyoutEl.addEventListener("mouseenter", () =>
+                    clearTimeout(hideTimers.get(flyoutEl)),
+                );
+                flyoutEl.addEventListener("mouseleave", scheduleHide);
+            });
+        }
+
+        // ── Boot ─────────────────────────────────────────────────────────────
+        $.get("{{ url('getmenu/1') }}", function (data) {
+            modules = buildMenu(data);
+            renderNav();
+            renderSidebarFooter();
+        }).fail(function () {
+            console.error("Failed to load menu from /getmenu");
+        });
+
+        let reportCategories = [];
+
+        function renderSidebarFooter() {
+            const footer = document.getElementById("sidebar-footer");
+            if (!footer) return;
+            footer.innerHTML = `
+            <div class="nav-report-item" id="nav-report-item" onclick="showReportPage()">
+              <span class="nav-icon">${icon("bar-chart")}</span>
+              <span class="nav-label">Report</span>
+            </div>
+          `;
+        }
+
+        let reportViewStack = [];
+
+        function hasLeafDescendant(node) {
+            if (node.href && node.href !== "#" && node.href !== "") return true;
+            return (node.children || []).some(hasLeafDescendant);
+        }
+
+        function loadReportMenu(callback) {
+            $.get("{{ url("getmenureport/1") }}", function (data) {
+                const tree = buildMenu(data);
+                reportCategories = tree.filter(hasLeafDescendant);
+                if (callback) callback();
+            }).fail(function () {
+                console.error("Failed to load report menu from /getmenureport");
+                reportCategories = [];
+                if (callback) callback();
+            });
+        }
+
+        function showReportPage() {
+            activeModuleKey = null;
+            reportViewStack = [];
+
+            document
+                .querySelectorAll(".nav-group")
+                .forEach((g) => g.classList.remove("active"));
+            const reportItem = document.getElementById("nav-report-item");
+            if (reportItem) reportItem.classList.add("active");
+
+            document.getElementById("breadcrumb").innerHTML =
+                `<span>Beranda</span><span class="bc-sep">›</span><b>Report</b>`;
+
+            const blade = document.getElementById("content-blade");
+            const dyn = document.getElementById("content-dynamic");
+            const report = document.getElementById("content-report");
+
+            if (blade) blade.style.display = "none";
+            if (dyn) dyn.style.display = "none";
+
+            report.style.display = "block";
+            report.innerHTML = `
+            <div class="container-fluid clearfix">
+              <button class="report-back-btn" id="report-back-btn" onclick="reportGoBack()">
+                ${icon("arrow-left")} Kembali
+              </button>
+              <div id="report-crumb" class="page-subtitle"></div>
+              <div id="report-categories-container" class="text-muted">Memuat data laporan...</div>
+            </div>
+          `;
+
+            loadReportMenu(renderReportView);
+        }
+
+        function reportDrillInto(node) {
+            reportViewStack.push(node);
+            renderReportView();
+        }
+
+        function reportGoBack() {
+            if (reportViewStack.length > 0) {
+                reportViewStack.pop();
+                renderReportView();
+            } else {
+                closeReportPage();
+            }
+        }
+
+        function renderReportView() {
+            const container = document.getElementById("report-categories-container");
+            const crumbEl = document.getElementById("report-crumb");
+            if (!container) return;
+
+            if (crumbEl) {
+                const trail = reportViewStack.map((n) => n.label);
+                crumbEl.innerHTML = trail.length
+                    ? trail
+                          .map((label, i) =>
+                              i === trail.length - 1
+                                  ? `<b>${label}</b>`
+                                  : `${label} <span class="bc-sep">›</span> `,
+                          )
+                          .join("")
+                    : "";
+            }
+
+            const currentNode = reportViewStack[reportViewStack.length - 1] || null;
+
+            if (currentNode) {
+                const children = (currentNode.children || []).filter(hasLeafDescendant);
+                container.className = "";
+                container.innerHTML = `<div class="report-grid">${renderReportCards(children)}</div>`;
+                return;
+            }
+
+            if (!reportCategories.length) {
+                container.className = "text-muted";
+                container.innerHTML = `Tidak ada laporan tersedia.`;
+                return;
+            }
+
+            container.className = "";
+            container.innerHTML = reportCategories
+                .map((cat) => {
+                    const children = (cat.children || []).filter(hasLeafDescendant);
+                    return `
+              <div class="report-category">
+                <div class="report-category-title">${cat.label}</div>
+                <div class="report-grid">${renderReportCards(children)}</div>
+              </div>`;
+                })
+                .join("");
+        }
+
+        function renderReportCards(nodes) {
+            return nodes
+                .map((node, i) => {
+                    const color = getCardColor(node.color, i);
+                    const iconName = getChildIcon(node.label, node.icon);
+                    const subChildren = (node.children || []).filter(hasLeafDescendant);
+                    const hasSub = subChildren.length > 0;
+
+                    if (hasSub) {
+                        return `
+                <div class="report-card report-card-has-sub" onclick='reportDrillInto(${JSON.stringify(node).replace(/'/g, "&#39;")})'>
+                  <div class="report-card-icon ${color}">${icon(iconName)}</div>
+                  <div class="report-card-label">${node.label}</div>
+                  <span class="report-card-arrow">${icon("chevron")}</span>
+                </div>`;
+                    }
+
+                    // Real <a href> so right-click "Open link in new tab" / Ctrl+click work.
+                    const url = menuUrl(node.href);
+                    const tag = url ? "a" : "div";
+                    return `
+              <${tag} class="report-card" ${url ? `href="${url}"` : ""}>
+                <div class="report-card-icon ${color}">${icon(iconName)}</div>
+                <div class="report-card-label">${node.label}</div>
+              </${tag}>`;
+                })
+                .join("");
+        }
+
+        function closeReportPage() {
+            const reportItem = document.getElementById("nav-report-item");
+            if (reportItem) reportItem.classList.remove("active");
+
+            reportViewStack = [];
+
+            document.getElementById("content-report").style.display = "none";
+            document.getElementById("content-blade").style.display = "block";
+
+            document.getElementById("breadcrumb").innerHTML = `<span>Beranda</span>`;
+            applyActiveState();
+        }
+
+        function openReport(encodedHref) {
+            goTo(encodedHref);
+        }
+
+        function goHome() {
+            closeReportPage();
+
+            activeModuleKey = null;
+
+            const dyn = document.getElementById("content-dynamic");
+            if (dyn) {
+                dyn.style.display = "none";
+                dyn.innerHTML = "";
+            }
+
+            document.getElementById("content-blade").style.display = "block";
+            document.getElementById("breadcrumb").innerHTML = `<span>Beranda</span>`;
+        }
+    </script>
 
     <script>
-      window.OTO_PUSH = {
-        vapidKey: @json(config('services.webpush.public_key')),
-        swUrl: "{!! URL::asset('sw.js') !!}",
-        subscribeUrl: "{!! url('pushsubscribe') !!}",
-        unsubscribeUrl: "{!! url('pushunsubscribe') !!}",
-        countUrl: "{!! url('otorisasicount') !!}",
-        token: "{!! csrf_token() !!}",
-      };
+        window.OTO_PUSH = {
+            vapidKey: @json (config('services.webpush.public_key')),
+            swUrl: "{!! URL::asset('sw.js') !!}",
+            subscribeUrl: "{!! url('pushsubscribe') !!}",
+            unsubscribeUrl: "{!! url('pushunsubscribe') !!}",
+            countUrl: "{!! url('otorisasicount') !!}",
+            token: "{!! csrf_token() !!}",
+        };
     </script>
     <script src="{!! URL::asset('js/otorisasi-push.js') !!}?v={{ @filemtime(base_path('public/js/otorisasi-push.js')) ?: '1' }}"></script>
 
-    @include('partials.ajax-error-logger')
-    @include('partials.user-filter')
-    @yield('js')
+    @include ('partials.ajax-error-logger')
+    @include ('partials.user-filter')
+    @yield ('js')
 </body>
-
 </html>

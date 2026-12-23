@@ -8,6 +8,9 @@
 
 @section('css')
 
+{{-- Tampilan tabel list (#tabel) disamakan dengan Kas lewat kelas po-list-tb -
+     aturannya di public/css/tableMaster2.css (blok .po-list-tb), bukan di sini. --}}
+{{-- Tabel form (#tabelitem) memakai .dph-table-outer/.dph-table-wrap/.dph-tb + .action-buttons/.btn-action-sm - aturannya di public/css/tableMaster2.css, bukan di sini. --}}
 <link rel="stylesheet" href="{!! URL::asset('css/po-table-header.css') !!}?v={{ @filemtime(base_path('public/css/po-table-header.css')) ?: '1' }}">
 <link rel="stylesheet" href="{!! URL::asset('css/picker-kas.css') !!}?v={{ @filemtime(base_path('public/css/picker-kas.css')) ?: '1' }}">
 
@@ -25,54 +28,6 @@
 
 .pick-row { cursor: pointer; }
 .pick-row:hover { background-color: #f5f3ff !important; }
-
-{{-- Tabel item form Add/Edit/Detail (#tabelitem) -- bungkus kartu berbingkai + thead
-     abu-abu, sama seperti #tabelitem di ubahkemasanbarang.blade.php. --}}
-#pageForm .po-item-card {
-  background: var(--white, #fff);
-  border: 1.5px solid var(--border, #e5e7eb);
-  border-radius: var(--radius, 12px);
-  overflow: hidden;
-}
-
-#tabelitem thead th {
-  background: #f8f9fb !important;
-  color: #6b7280 !important;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  font-weight: 600;
-  border-bottom: 1px solid #e7e9ee;
-  border-top: none;
-}
-
-{{-- Tombol Edit/Hapus di tabel item (#tabelitem) -- warna pastel bulat, sama seperti
-     #tabel_add di gudangreturpenyerahansample.blade.php. --}}
-#tabelitem td:last-child {
-  display: flex;
-  gap: 4px;
-  justify-content: center;
-  align-items: center;
-}
-#tabelitem td:last-child .btn {
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 7px;
-  font-size: 13px;
-  border: 1px solid transparent;
-  box-shadow: none;
-  transition: all .12s ease;
-}
-#tabelitem td:last-child .btn:hover {
-  filter: brightness(0.97);
-  transform: translateY(-1px);
-}
-#tabelitem td:last-child .btn-success { color: #16a34a; border-color: #cdebd7; background: #e7f7ed; }
-#tabelitem td:last-child .btn-danger  { color: #dc2626; border-color: #f7cfcf; background: #fdeaea; }
 </style>
 @endsection
 
@@ -159,7 +114,7 @@
             </div>
 
             <div id="rtBarTabel"></div>
-            <table id="tabel" class="data-table po-aksi-hover">
+            <table id="tabel" class="data-table po-aksi-hover po-list-tb">
               <thead style="white-space:nowrap;"></thead>
               <tbody id="tabel_data" class="text-left"></tbody>
             </table>
@@ -268,8 +223,9 @@
 
       <div class="showhidemodalbodyaddmain container-fluid" id="modalBodyAddMainItems">
         <div class="container-fluid mt-4">
-          <div class="po-item-card">
-            <table id="tabelitem" class="table table-bordered table-hover table-striped table-responsive-lg">
+          <div class="dph-table-outer">
+            <div class="dph-table-wrap">
+            <table id="tabelitem" class="dph-tb">
               <thead id="tabelitem_header">
                 <tr>
                   <th  style="padding: 4px 12px;" scope="col" colspan="3"></th>
@@ -288,6 +244,7 @@
               <tbody id="tabelitem_data" class="text-left lockableModeDetail" >
               </tbody>
             </table>
+            </div>
           </div>
         </div>
 
@@ -900,7 +857,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function bbsTabelActionsCell (row) {
     let nobukti = bbsPickCI(row, 'NoBukti');
     let sudah = Number(bbsPickCI(row, 'IsOtorisasi1')) === 1;
-    let html = '<td class="text-center">';
+    let html = '<td class="text-center"><div class="po-aksi-wrap">';
     html += '<button class="btn btn-warning btn-sm" type="button" title="Detail" onclick="buttonDetail(\'' + nobukti + '\')"><i class="bi bi-info"></i></button>';
     if (sudah) {
       html += '<button class="btn btn-danger btn-sm" type="button" title="Batal Otorisasi" onclick="buttonBatalOtorisasi(\'' + nobukti + '\')"><i class="bi bi-key"></i></button>';
@@ -909,7 +866,7 @@ document.addEventListener('DOMContentLoaded', function () {
       html += '<button class="btn btn-success btn-sm" type="button" title="Edit" onclick="buttonEdit(\'' + nobukti + '\')"><i class="bi bi-pen"></i></button>';
       html += '<button class="btn btn-primary btn-sm" type="button" title="Otorisasi" onclick="buttonOtorisasi(\'' + nobukti + '\')"><i class="bi bi-key"></i></button>';
     }
-    html += '</td>';
+    html += '</div></td>';
     return html;
   }
 
@@ -1725,10 +1682,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td>${nullToEmpty(item.Sat)}</td>
 
                 ${gtipeform == g_tipeformDetail ? `` :
-                `<td class="text-center">
-                  <button class="btn btn-success btn-sm" type="button" onclick="buttonItemEdit(${i})"><i class="bi bi-pen"></i></button>
-                  <button class="btn btn-danger btn-sm" type="button" onclick="buttonItemDelete(${i})"><i class="bi bi-trash"></i></button>
-                </td>`}
+                `<td class="text-center"><div class="action-buttons">
+                  <button class="btn-action-sm btn-action-success" type="button" onclick="buttonItemEdit(${i})"><i class="bi bi-pen"></i></button>
+                  <button class="btn-action-sm btn-action-danger" type="button" onclick="buttonItemDelete(${i})"><i class="bi bi-trash"></i></button>
+                </div></td>`}
               </tr>`;
             });
             

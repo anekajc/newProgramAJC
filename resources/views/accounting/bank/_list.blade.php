@@ -60,7 +60,7 @@
       {{-- #rtBar diisi lewat JS oleh ReportTable.init() - lihat bankInitReportTableSekali(). --}}
       <div id="rtBar"></div>
 
-      <table id="tabel" class="data-table po-aksi-hover">
+      <table id="tabel" class="data-table po-aksi-hover po-list-tb">
         <thead id="tabel_header" class="text-center">
           <tr>
             <th style="padding: 4px 12px;" scope="col">Actions</th>

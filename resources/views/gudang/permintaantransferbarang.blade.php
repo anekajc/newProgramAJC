@@ -20,65 +20,12 @@
     <link rel="stylesheet"
         href="{!! URL::asset('css/scrollbar-autohide.css') !!}?v={{ @filemtime(base_path('public/css/scrollbar-autohide.css')) ?: '1' }}">
 
+    {{-- Tampilan tabel list (#tabel) disamakan dengan Kas lewat kelas po-list-tb -
+         aturannya di public/css/tableMaster2.css (blok .po-list-tb), bukan di sini. --}}
+    {{-- Tabel form (#tabel_add, #tabel_edit_harga_terakhir, #tabel_detail) memakai .dph-table-outer/.dph-table-wrap/.dph-tb + .action-buttons/.btn-action-sm - aturannya di public/css/tableMaster2.css, bukan di sini. --}}
     <style>
         .showhide {
             display: none;
-        }
-    </style>
-
-    <style>
-        /* Tabel item form Add/Edit/Detail (#tabel_add) — tampilannya disamakan dengan tabel daftar
-               #tabel di #page1: kartu berbingkai (sama seperti .card di layout newmasterTest), judul
-               kolom abu huruf besar yang menempel (sticky) di kotak scroll, garis baris tipis, dan warna
-               hover. Nilai disalin dari blok .po-list-page + #tabel th.rt-th .th-inner di
-               po-table-header.css; blok itu sendiri tidak dipakai di sini karena #page2 bukan
-               .po-list-page. Padding sel isi sengaja tidak ditulis: `table tbody td { padding: 0 10px
-               !important }` di newmaster.css berlaku sama seperti di #tabel (baris rapat). */
-        #page2 .po-item-card {
-            background: var(--white, #fff);
-            border: 1.5px solid var(--border, #e5e7eb);
-            border-radius: var(--radius, 12px);
-            overflow: hidden;
-        }
-
-        #tabel_add {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 14px;
-        }
-
-        #tabel_add thead th {
-            position: sticky;
-            top: 0;
-            z-index: 20;
-            background: #f9fafb;
-            padding: 10px 14px;
-            text-align: left;
-            font-weight: 600;
-            font-size: 12px;
-            color: var(--text-muted, #6b7280);
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            white-space: nowrap;
-            border-bottom: 1px solid var(--border, #e5e7eb);
-        }
-
-        #tabel_add thead th.num {
-            text-align: right;
-        }
-
-        #tabel_add tbody td {
-            border-bottom: 1px solid #f3f4f6;
-            color: var(--text-main, #1f2937);
-            vertical-align: middle;
-        }
-
-        #tabel_add tbody tr:last-child td {
-            border-bottom: none;
-        }
-
-        #tabel_add tbody tr:hover td {
-            background: #f9fafb;
         }
     </style>
 
@@ -339,7 +286,7 @@
                     {{-- Bar kolom tersembunyi — diisi ReportTable.init() (lihat $(document).ready). --}}
                     <div id="rtBar"></div>
 
-                    <table id="tabel" class="data-table po-aksi-hover">
+                    <table id="tabel" class="data-table po-aksi-hover po-list-tb">
                         <thead>
                             <tr>
                                 <th style="padding: 4px 12px;" scope="col">Actions</th>
@@ -697,14 +644,13 @@
         </div>
 
         <div class="showhidemodalbodyaddmain container-fluid" id="modalBodyAddMainItems">
-            {{-- Tampilan tabel item disamakan dengan tabel daftar #tabel (lihat blok CSS #tabel_add di
-             @section('css')): kartu berbingkai + kotak scroll .po-table-wrap dengan judul kolom
-             sticky. Isi tbody dirender ulang oleh refreshDataTableAdd(); id #thAction / class
+            {{-- Tabel item memakai .dph-table-outer/.dph-table-wrap/.dph-tb (tableMaster2.css).
+             Isi tbody dirender ulang oleh refreshDataTableAdd(); id #thAction / class
              .tdAction dipakai setFormMode() untuk menyembunyikan kolom Actions di mode Detail. --}}
             <div class="container-fluid mt-2">
-                <div class="po-item-card">
-                    <div class="po-table-wrap" style="max-height:40vh;">
-                        <table id="tabel_add" class="data-table">
+                <div class="dph-table-outer">
+                    <div class="dph-table-wrap" style="max-height:40vh;">
+                        <table id="tabel_add" class="dph-tb">
                             <thead>
                                 <tr>
                                     <th style="width:120px;">Kode Barang</th>
@@ -952,32 +898,36 @@
 
                             <div class="col-md-12 mb-4">
                                 <div class="form-group">
-                                    <table id="tabel_edit_harga_terakhir" class="table table-bordered table-striped">
-                                        <thead class="text-center">
-                                            <tr>
-                                                <th scope="col">Tanggal</th>
-                                                <th scope="col">Qty</th>
-                                                <th scope="col">Satuan</th>
-                                                <th scope="col">Valas</th>
-                                                <th scope="col">Kurs</th>
-                                                <th scope="col">Harga</th>
-                                                <th scope="col">Disc Rp</th>
-                                                <th scope="col">Total Diskon</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="tabel_data_edit_harga_terakhir" class="text-left">
-                                            <tr>
-                                                <td>-</td>
-                                                <td>-</td>
-                                                <td>-</td>
-                                                <td>-</td>
-                                                <td>-</td>
-                                                <td>-</td>
-                                                <td>-</td>
-                                                <td>-</td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
+                                    <div class="dph-table-outer">
+                                        <div class="dph-table-wrap">
+                                            <table id="tabel_edit_harga_terakhir" class="dph-tb">
+                                                <thead class="text-center">
+                                                    <tr>
+                                                        <th scope="col">Tanggal</th>
+                                                        <th scope="col">Qty</th>
+                                                        <th scope="col">Satuan</th>
+                                                        <th scope="col">Valas</th>
+                                                        <th scope="col">Kurs</th>
+                                                        <th scope="col">Harga</th>
+                                                        <th scope="col">Disc Rp</th>
+                                                        <th scope="col">Total Diskon</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="tabel_data_edit_harga_terakhir" class="text-left">
+                                                    <tr>
+                                                        <td>-</td>
+                                                        <td>-</td>
+                                                        <td>-</td>
+                                                        <td>-</td>
+                                                        <td>-</td>
+                                                        <td>-</td>
+                                                        <td>-</td>
+                                                        <td>-</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
@@ -1854,42 +1804,45 @@
                 <div class="container-fluid mt-4" style="overflow:auto;">
                     <!-- <input type="hidden" name="noUrut" id="input_detail_noUrut" value="" /> -->
                     <div class="row" style="overflow:auto;">
-                        <table id="tabel_detail"
-                            class="table table-bordered table-hover table-striped table-responsive-lg">
-                            <thead class="text-center bg-primary text-white">
-                                <tr>
-                                    <th style="padding: 4px 12px;" scope="col">Kode Barang</th>
-                                    <th style="padding: 4px 12px;" scope="col">Nama Barang</th>
-                                    <th style="padding: 4px 12px;" scope="col">Qty</th>
-                                    <th style="padding: 4px 12px;" scope="col">Sat</th>
-                                    <th style="padding: 4px 12px;" scope="col">Harga</th>
-                                    <th style="padding: 4px 12px;" scope="col">Diskon</th>
-                                    <th style="padding: 4px 12px;" scope="col">NDPP</th>
-                                    <!-- <th scope="col">Actions</th> -->
+                        <div class="dph-table-outer" style="width:100%;">
+                            <div class="dph-table-wrap">
+                                <table id="tabel_detail" class="dph-tb">
+                                    <thead class="text-center bg-primary text-white">
+                                        <tr>
+                                            <th style="padding: 4px 12px;" scope="col">Kode Barang</th>
+                                            <th style="padding: 4px 12px;" scope="col">Nama Barang</th>
+                                            <th style="padding: 4px 12px;" scope="col">Qty</th>
+                                            <th style="padding: 4px 12px;" scope="col">Sat</th>
+                                            <th style="padding: 4px 12px;" scope="col">Harga</th>
+                                            <th style="padding: 4px 12px;" scope="col">Diskon</th>
+                                            <th style="padding: 4px 12px;" scope="col">NDPP</th>
+                                            <!-- <th scope="col">Actions</th> -->
 
-                                </tr>
-                            </thead>
+                                        </tr>
+                                    </thead>
 
-                            <tbody id="tabel_data_detail" class="text-left">
+                                    <tbody id="tabel_data_detail" class="text-left">
 
-                                <tr>
+                                        <tr>
 
-                                    <td></td>
-                                    <td></td>
+                                            <td></td>
+                                            <td></td>
 
-                                    <td class="text-center action-buttons">
-                                        <!-- <button class="btn btn-warning btn-sm" type="button" onclick="" ><i class="bi bi-info-lg"></i></button> -->
-                                        <button class="btn btn-success btn-sm" type="button"><i
-                                                class="bi bi-pen"></i></button>
-                                        <button class="btn btn-danger btn-sm" type="button"><i
-                                                class="bi bi-trash"></i></button>
-                                        <button class="btn btn-primary btn-sm" type="button"><i
-                                                class="bi bi-list"></i></button>
-                                    </td>
-                                </tr>
-                            </tbody>
+                                            <td class="text-center action-buttons">
+                                                <!-- <button class="btn btn-warning btn-sm" type="button" onclick="" ><i class="bi bi-info-lg"></i></button> -->
+                                                <button class="btn btn-success btn-sm" type="button"><i
+                                                        class="bi bi-pen"></i></button>
+                                                <button class="btn btn-danger btn-sm" type="button"><i
+                                                        class="bi bi-trash"></i></button>
+                                                <button class="btn btn-primary btn-sm" type="button"><i
+                                                        class="bi bi-list"></i></button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
 
-                        </table>
+                                </table>
+                            </div>
+                        </div>
                     </div>
                     <!-- <button onclick="buttonSubKategori()">tes</button> -->
                 </div>
@@ -5186,9 +5139,9 @@
               <td class="text-center">${item.SAT_1}</td>
               <td class="text-center tdAction">
                 ${tipeform == 'edit' ?
-                `<div class="">
-                          <button class="btn btn-action-sm btn-action-success" type="button" onclick="buttonAddEditItem(${i})"><i class="bi bi-pen"></i></button>
-                          <button class="btn btn-action-sm btn-action-danger" type="button" onclick="buttonAddDeleteItem(${i})"><i class="bi bi-trash"></i></button>
+                `<div class="action-buttons">
+                          <button class="btn-action-sm btn-action-success" type="button" onclick="buttonAddEditItem(${i})"><i class="bi bi-pen"></i></button>
+                          <button class="btn-action-sm btn-action-danger" type="button" onclick="buttonAddDeleteItem(${i})"><i class="bi bi-trash"></i></button>
                         </div>`
                 : `-`
                 }

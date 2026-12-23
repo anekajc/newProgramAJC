@@ -15,6 +15,9 @@
      -- antrian PRS outstanding, tetap terpisah) dan #tabel2 (SSP Belum+Sudah Otorisasi
      digabung jadi satu tabel dengan kolom Status dan filter Status di toolbar, sama seperti
      merge di perintahopname.blade.php/koreksistock.blade.php/gudangpermintaansample.blade.php). --}}
+{{-- Tampilan tabel list (#tabel, #tabel2) disamakan dengan Kas lewat kelas po-list-tb -
+     aturannya di public/css/tableMaster2.css (blok .po-list-tb), bukan di sini. --}}
+{{-- Tabel form (#addTable, #koreksiTable, #detailKoreksiTable, #DetailAddTable) memakai .dph-table-outer/.dph-table-wrap/.dph-tb + .action-buttons/.btn-action-sm - aturannya di public/css/tableMaster2.css, bukan di sini. --}}
 <style>
 .custom-tabs {
   display: inline-flex;
@@ -81,72 +84,10 @@
   max-width: 100%;
 }
 
-{{-- #tabel sudah dapat width/min-width/warna tombol Aksi dari CSS terpusat
-     (:where(.po-list-page) ...) sejak #page1 diberi class "po-list-page" -- lihat
-     po-table-header.css. #tabel2/#koreksiTable tidak disentuh aturan #tabel di sana (id
-     berbeda), jadi tetap butuh aturan manual di sini. --}}
-#tabel2 { min-width: 100%; }
-
-#tabel2 td:first-child {
-  display: flex;
-  gap: 4px;
-  justify-content: center;
-  align-items: center;
-}
-
-#tabel2 td:first-child .btn,
-#koreksiTable td:last-child .btn {
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 7px;
-  font-size: 13px;
-  border: 1px solid transparent;
-  box-shadow: none;
-  transition: all .12s ease;
-}
-
-#tabel2 td:first-child .btn:hover,
-#koreksiTable td:last-child .btn:hover {
-  filter: brightness(0.97);
-  transform: translateY(-1px);
-}
-
-#tabel2 td:first-child .btn-success,
-#koreksiTable td:last-child .btn-success {
-  color: #16a34a; border-color: #cdebd7; background: #e7f7ed;
-}
-
-#tabel2 td:first-child .btn-info {
-  color: #0891b2; border-color: #a5f3fc; background: #ecfeff;
-}
-
-#tabel2 td:first-child .btn-primary {
-  color: #2563eb; border-color: #cfdcff; background: #e8edff;
-}
-
-#tabel2 td:first-child .btn-danger,
-#koreksiTable td:last-child .btn-danger {
-  color: #dc2626; border-color: #f7cfcf; background: #fdeaea;
-}
-
-#tabel2 td:first-child .btn-warning {
-  color: #b45309; border-color: #fbe3bd; background: #fef3e0;
-}
-
 {{-- Tabel statis (bukan #tabel/#tabel2) yang dulu pakai thead bg-primary text-white --
      diganti abu-abu + teks gelap, sesuai UI baru yang sama di semua halaman. --}}
-#addTable thead th,
-#koreksiTable thead th,
-#detailKoreksiTable thead th,
-#DetailAddTable thead th,
 #tabel_add_list_gudangasal thead th,
-#tabel_add_list_gudangtujuan thead th,
-#tabel thead th,
-#tabel2 thead th {
+#tabel_add_list_gudangtujuan thead th {
   background: #f8f9fb !important;
   color: #6b7280 !important;
   font-size: 12px;
@@ -157,35 +98,14 @@
   border-top: none;
 }
 
-#tabel tbody tr:hover,
-#tabel2 tbody tr:hover {
-  background-color: #f5f3ff;
-}
-
 .data-table th,
 .data-table td {
   white-space: nowrap;
 }
 
-#tabel tbody .action-buttons-wrap,
-#tabel2 tbody .action-buttons-wrap {
-  opacity: 0;
-  visibility: hidden;
-  transform: translateX(-6px);
-  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
-}
-#tabel tbody tr:hover .action-buttons-wrap,
-#tabel2 tbody tr:hover .action-buttons-wrap,
-#tabel tbody tr:focus-within .action-buttons-wrap,
-#tabel2 tbody tr:focus-within .action-buttons-wrap {
-  opacity: 1;
-  visibility: visible;
-  transform: translateX(0);
-}
-
 {{-- Perbesar glyph + pada tombol Tambah (psTabelActionsCell) tanpa mengubah ukuran
      bingkai tombol -- port 1:1 dari notareturpenjualan.blade.php. --}}
-#tabel .action-buttons-wrap .btn-primary .bi-plus {
+#tabel .po-aksi-wrap .btn-primary .bi-plus {
   font-size: 1.5rem;
   line-height: 0;
   vertical-align: middle;
@@ -252,7 +172,7 @@
                   </div>
                 </div>
                 <div id="rtBarTabel"></div>
-                <table id="tabel" class="data-table">
+                <table id="tabel" class="data-table po-aksi-hover po-list-tb">
                   <thead style="white-space:nowrap;"></thead>
                   <tbody id="tabel_data" class="text-left"></tbody>
                 </table>
@@ -321,7 +241,7 @@
                 </div>
 
                 <div id="rtBarTabel2"></div>
-                <table id="tabel2" class="data-table">
+                <table id="tabel2" class="data-table po-aksi-hover po-list-tb">
                   <thead style="white-space:nowrap;"></thead>
                   <tbody id="tabel2_data" class="text-left"></tbody>
                 </table>
@@ -422,9 +342,11 @@
       </div>
     </div>
     <hr/>
-        <div class="container-fluid mt-4" style="overflow-x: auto; padding:0; margin:0;">
+        <div class="container-fluid mt-4" style="padding:0; margin:0;">
 
-              <table id="addTable" class="table table-bordered table-striped"  >
+              <div class="dph-table-outer">
+              <div class="dph-table-wrap">
+              <table id="addTable" class="dph-tb"  >
                 <thead class="text-center">
                   <tr>
                     <th style="padding: 4px 12px;" scope="col">Serahkan</th>
@@ -441,6 +363,8 @@
                   </tr>
                 </tbody>
               </table>
+              </div>
+              </div>
     </div>
     <div class="row mt-2" style="margin-top: 0">
       <div class="col-md-12 text-right mt-4">
@@ -518,8 +442,10 @@
           </div>
         </div>
 
-        <div class="container-fluid mt-4" style="overflow-x: auto; padding:0; margin:0;">
-              <table id="koreksiTable" class="table table-bordered table-striped"  >
+        <div class="container-fluid mt-4" style="padding:0; margin:0;">
+              <div class="dph-table-outer">
+              <div class="dph-table-wrap">
+              <table id="koreksiTable" class="dph-tb"  >
                 <thead class="text-center">
                 <tr>
                   <th colspan="4">Deskripsi Barang</th>
@@ -542,6 +468,8 @@
                 </tr>
                 </tbody>
               </table>
+              </div>
+              </div>
     </div>
 
     <div id="formKoreksiEdit" class="container-fluid showhideitem">
@@ -796,8 +724,10 @@
           </div>
         </div>
     <hr/>
-        <div class="container-fluid mt-4" style="overflow-x: auto; padding:0; margin:0;">
-              <table id="detailKoreksiTable" class="table table-bordered table-striped"  >
+        <div class="container-fluid mt-4" style="padding:0; margin:0;">
+              <div class="dph-table-outer">
+              <div class="dph-table-wrap">
+              <table id="detailKoreksiTable" class="dph-tb"  >
                 <thead class="text-center">
                 <tr>
                   <th colspan="4">Deskripsi Barang</th>
@@ -818,6 +748,8 @@
                 </tr>
                 </tbody>
               </table>
+              </div>
+              </div>
     </div>
   </div>
 </div>
@@ -900,9 +832,11 @@
       </div>
     </div>
     <hr/>
-        <div class="container-fluid mt-4" style="overflow-x: auto; padding:0; margin:0;">
+        <div class="container-fluid mt-4" style="padding:0; margin:0;">
 
-              <table id="DetailAddTable" class="table table-bordered table-striped"  >
+              <div class="dph-table-outer">
+              <div class="dph-table-wrap">
+              <table id="DetailAddTable" class="dph-tb"  >
                 <thead class="text-center">
                   <tr>
                     <th style="padding: 4px 12px;" scope="col">Kode Barang</th>
@@ -918,6 +852,8 @@
                   </tr>
                 </tbody>
               </table>
+              </div>
+              </div>
     </div>
     {{-- <div class="row mt-2" style="margin-top: 0">
       <div class="col-md-12 text-right mt-4">
@@ -1175,7 +1111,7 @@ function psValueCell (row, col) {
 
 function psTabelActionsCell (row) {
   let nobukti = psPickCI(row, 'NoBukti');
-  let html = '<td class="text-center" style="white-space:nowrap;"><div class="action-buttons-wrap">';
+  let html = '<td class="text-center"><div class="po-aksi-wrap">';
   html += '<button class="btn btn-warning btn-sm" type="button" title="Detail" onclick="buttonDetailAdd(\'' + nobukti + '\')"><i class="bi bi-info"></i></button>';
   html += '<button class="btn btn-primary btn-sm" type="button" title="Tambah" onclick="buttonAdd(\'' + nobukti + '\')"><i class="bi bi-plus"></i></button>';
   html += '</div></td>';
@@ -1187,7 +1123,7 @@ function psTabelActionsCell (row) {
 function psTabel2ActionsCell (row) {
   let nobukti = psPickCI(row, 'NOBUKTI');
   let sudah = Number(psPickCI(row, 'IsOtorisasi1')) === 1;
-  let html = '<td class="text-center" style="white-space:nowrap;"><div class="action-buttons-wrap">';
+  let html = '<td class="text-center"><div class="po-aksi-wrap">';
   html += '<button class="btn btn-warning btn-sm" type="button" title="Detail" onclick="buttonDetailKoreksi(\'' + nobukti + '\')"><i class="bi bi-info"></i></button>';
   if (sudah) {
     html += '<button class="btn btn-danger btn-sm" type="button" title="Batal Otorisasi" onclick="buttonBatalOtorisasi(\'' + nobukti + '\')"><i class="bi bi-key"></i></button>';
@@ -1546,14 +1482,14 @@ function refreshDataTableKoreksi (nobukti) {
           <td>${item.GDGTUJUAN} - ${item.NAMA_GDGTUJUAN}</td>
           <td class="text-right">${item.QNT ? parseFloat(item.QNT).toLocaleString() : '0.00'}</td>
           <td class="text-center">${item.SAT_1}</td>
-          <td class="text-center">
-            <button class="btn btn-success btn-sm" onclick="buttonKoreksiEditItem(${i})">
+          <td class="text-center"><div class="action-buttons">
+            <button class="btn-action-sm btn-action-success" onclick="buttonKoreksiEditItem(${i})">
               <i class="bi bi-pen"></i>
             </button>
-            <button class="btn btn-danger btn-sm" onclick="buttonKoreksiDeleteItem(${i})">
+            <button class="btn-action-sm btn-action-danger" onclick="buttonKoreksiDeleteItem(${i})">
               <i class="bi bi-trash"></i>
             </button>
-          </td>
+          </div></td>
         </tr>`;
       });
 
@@ -1895,10 +1831,10 @@ function buttonKoreksi (nobukti) {
           <td>${item.GDGTUJUAN} - ${item.NAMA_GDGTUJUAN}</td>
           <td class="text-right">${parseFloat(item.QNT).toLocaleString()}</td>
           <td>${item.SAT_1}</td>
-          <td class="text-center">
-            <button class="btn btn-success btn-sm" onclick="buttonKoreksiEditItem(${i})"><i class="bi bi-pen"></i></button>
-            <button class="btn btn-danger btn-sm" onclick="buttonKoreksiDeleteItem(${i})"><i class="bi bi-trash"></i></button>
-          </td>
+          <td class="text-center"><div class="action-buttons">
+            <button class="btn-action-sm btn-action-success" onclick="buttonKoreksiEditItem(${i})"><i class="bi bi-pen"></i></button>
+            <button class="btn-action-sm btn-action-danger" onclick="buttonKoreksiDeleteItem(${i})"><i class="bi bi-trash"></i></button>
+          </div></td>
         </tr>`;
       });
 
