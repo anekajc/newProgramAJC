@@ -45,6 +45,7 @@ Route::controller(NewSetPemakaiController::class)->group(function () {
 Route::get('/kunciperiodekerja', [KunciPeriodeKerjaController::class, 'index']);
 Route::get('kunciperiodeload', [KunciPeriodeKerjaController::class, 'kunciPeriodeLoad']);
 Route::post('kunciperiodetoggle', [KunciPeriodeKerjaController::class, 'kunciPeriodeToggle']);
+Route::post('kunciperiodesimpan', [KunciPeriodeKerjaController::class, 'kunciPeriodeSimpan']);
 
 Route::get('/setnomortransaksi', [SetNomorTransaksiController::class, 'index']);
 Route::get('/dbnomorspdetail', [SetNomorTransaksiController::class, 'spDetail']);
