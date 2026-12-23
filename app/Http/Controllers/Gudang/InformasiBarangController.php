@@ -21,7 +21,11 @@ class InformasiBarangController extends Controller
       return redirect('/home');
     }
 
+    // $periode wajib: dipakai header layout newmasterTest (badge periode).
+    $periode = app('App\Http\Controllers\GlobalController')->getPeriode();
+
     return view('gudang.informasibarang' , [
+      "periode" => $periode,
       "akses" => $akses,
       "listGudang" => $this->listGudangInformasiBarang(),
     ]);
