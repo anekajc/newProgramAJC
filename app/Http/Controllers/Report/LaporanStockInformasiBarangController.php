@@ -30,13 +30,8 @@ class LaporanStockInformasiBarangController extends Controller {
     }
   }
 
+  // Coba ulang + batas waktu PHP longgar ada di jalankanInformasiBarang() (InformasiBarangTrait).
   public function doReport(Request $req) {
-    try {
-      $gudang = $this->gudangInformasiBarang($req->query('inputGudang'));
-      return response()->json($this->queryInformasiBarang($gudang));
-    } catch (\Throwable $e) {
-      Log::error('LaporanStockInformasiBarang doReport: ' . $e->getMessage());
-      return response()->json(['message' => 'Gagal memuat data Informasi Barang'], 500);
-    }
+    return $this->jalankanInformasiBarang($req->query('inputGudang'), 'LaporanStockInformasiBarang doReport');
   }
 }

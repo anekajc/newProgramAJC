@@ -226,15 +226,19 @@
 
   // Data dimuat dengan AJAX sendiri (bukan doMakeTable) supaya error dari server bisa
   // ditampilkan - doMakeTable di layout tidak punya penanganan error.
-  function makeTable(_mode, _callback) {
+  // _coba: 1 = percobaan pertama. Gagal (500/timeout/koneksi putus) -> otomatis dicoba sekali
+  // lagi; baru kalau tetap gagal pesan error (berisi penyebab dari server) ditampilkan.
+  function makeTable(_mode, _callback, _coba) {
     if (_mode !== 'REPORT') { return; }
+    const coba = _coba || 1;
 
     $('#btnTampilkan').prop('disabled', true);
-    document.getElementById('footerLabel').innerHTML = loadingHtml('Memuat data...');
+    document.getElementById('footerLabel').innerHTML = loadingHtml(coba > 1 ? 'Memuat ulang data...' : 'Memuat data...');
 
     $.ajax({
       url: "{!! url('laporanstockinformasibarang_doReport') !!}",
       type: 'get',
+      timeout: 300000,
       data: { inputGudang: $('#inputGudang').val() },
       success: function (res) {
         gcart_res = Array.isArray(res) ? res : [];
@@ -243,14 +247,19 @@
         alertify.success('Report ditampilkan');
         if (typeof _callback === 'function') { _callback(res); }
       },
-      error: function (xhr) {
+      error: function (xhr, status) {
+        if (coba < 2) {
+          setTimeout(function () { makeTable(_mode, _callback, 2); }, 1500);
+          return;
+        }
         document.getElementById('footerLabel').textContent = 'Gagal memuat data';
-        alertify.error((xhr.responseJSON && xhr.responseJSON.message) || 'Gagal memuat data Informasi Barang');
-      },
-      complete: function () {
+        const pesan = (xhr.responseJSON && xhr.responseJSON.message)
+          || (status === 'timeout' ? 'Gagal memuat data Informasi Barang: waktu habis'
+            : 'Gagal memuat data Informasi Barang (HTTP ' + (xhr.status || '-') + ')');
+        alertify.error(pesan + '. Klik Tampilkan untuk mencoba lagi.');
         $('#btnTampilkan').prop('disabled', false);
       }
-    });
+    }).done(function () { $('#btnTampilkan').prop('disabled', false); });
   }
 
   // Ganti gudang: data lama (gudang sebelumnya) dikosongkan supaya tidak tertukar;
