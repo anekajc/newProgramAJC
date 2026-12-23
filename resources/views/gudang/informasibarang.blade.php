@@ -8,7 +8,8 @@
 
 {{-- Gudang > Informasi Barang (Gudang/InformasiBarangController, DBMENUWEB 0607).
      Versi transaksi (read-only) dari report/reportstockinformasibarang.blade.php -- data sama:
-     stock 1 gudang pilihan (di modal tombol Filter, default GSML3), out PO, out SO, stock marketing.
+     stock 1 gudang pilihan atau Semua (di modal tombol Filter, default GSML3; Semua = 1 baris per
+     barang per gudang, kolom Gudang), out PO, out SO, stock marketing. Hanya barang Stock > 0.
      Total ditampilkan sebagai KPI card di atas tabel (bukan baris total), 2026-12-23.
      Toolbar mengikuti po-toolbar (gudang/koreksistock.blade.php), kolom bisa digeser/disembunyikan
      lewat ReportTable (public/js/report-table.js), klik judul kolom = sort, Export XLSX/Cetak lewat
@@ -163,6 +164,7 @@
                     <div>
                       <label class="rt-field-label" for="ibFilterGudang">Gudang</label>
                       <select class="rt-native" id="ibFilterGudang">
+                        <option value="SEMUA">Semua</option>
                         @foreach ($listGudang as $g)
                           <option value="{{ trim($g->KODEGDG) }}" {{ trim($g->KODEGDG) === 'GSML3' ? 'selected' : '' }}>{{ trim($g->KODEGDG) }} - {{ trim($g->NAMA) }}</option>
                         @endforeach
@@ -212,7 +214,7 @@ function setDefaultHeader () {
   window.gcart_header = [
     ['KODEBRG',    'Kode Barang',     1, 'varchar', 0, 0],
     ['PartNumber', 'PartNumber',      1, 'varchar', 0, 0],
-    ['SKU',        'SKU',             1, 'varchar', 0, 0],
+    ['KODEGDG',    'Gudang',          1, 'varchar', 0, 0],
     ['NamaBrgx',   'Nama Barang',     1, 'varchar', 0, 0],
     ['NAMAMERK',   'Merk',            1, 'varchar', 0, 0],
     ['sat1',       'Satuan',          1, 'varchar', 0, 0],
@@ -360,8 +362,8 @@ function ibRenderKpi (rows) {
   let cards = [
     ['Total Item',            rows ? ibFmt(rows.length, 0) : '...', '#dc2626', '#fee2e2', 'bi bi-box-seam'],
     ['Total Stock',           jumlah('SALDOQNT'),                   '#4f46e5', '#ede9fe', 'bi bi-boxes'],
-    // KPI = jumlah kolom dari barang yang tampil; barang yang tampil = punya Stock/Out PO di
-    // gudang terpilih, jadi semua KPI mengikuti gudang terpilih.
+    // KPI = jumlah kolom dari baris yang tampil; baris yang tampil = Stock > 0 di
+    // gudang terpilih (Semua: Out SO hanya di 1 baris per barang, jadi tidak dobel).
     ['Total Out PO',          jumlah('Qnt1outPO'),                  '#0891b2', '#cffafe', 'bi bi-truck'],
     ['Total Out SO',          jumlah('Qnt1OutSO'),                  '#d97706', '#fef3c7', 'bi bi-cart-check'],
     ['Total Stock Marketing', jumlah('Qnt1Fiktif'),                 '#16a34a', '#dcfce7', 'bi bi-graph-up']
@@ -448,7 +450,7 @@ function ibExport (fmt) {
     return cols.map(function (c) { return (c[3] === 'float' || c[3] === 'int') ? ibNum(r[c[0]]) : (r[c[0]] == null ? '' : r[c[0]]); });
   });
   let gdg = $('#ibGudang').val() || '';
-  ReportExport.fromRows([header].concat(body), fmt, { baseName: 'InformasiBarang_' + gdg, title: 'INFORMASI BARANG - GUDANG ' + gdg });
+  ReportExport.fromRows([header].concat(body), fmt, { baseName: 'InformasiBarang_' + gdg, title: gdg === 'SEMUA' ? 'INFORMASI BARANG - SEMUA GUDANG' : 'INFORMASI BARANG - GUDANG ' + gdg });
 }
 
 $(document).ready(function () {
