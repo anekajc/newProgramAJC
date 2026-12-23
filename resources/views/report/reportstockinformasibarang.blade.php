@@ -2,8 +2,8 @@
 {{-- Report > Gudang > Stock > Informasi Barang (LaporanStockInformasiBarangController).
      Tampilan mengikuti reportstocksaldostock.blade.php (toolbar cari + Tampilkan + Export,
      geser/sembunyikan kolom lewat ReportTable, baris Grand Total), TANPA periode. Disalin dari
-     newSML 2026-12-22; bedanya di sini ada dropdown Gudang (1 gudang, default GSML3) -- kolom
-     Stock hanya dari gudang itu. Tambahan khusus halaman ini: sort dengan klik judul kolom
+     newSML 2026-12-22; bedanya di sini ada dropdown Gudang (1 gudang atau Semua, default GSML3) -- kolom
+     Stock hanya dari gudang itu, kolom SKU diganti kolom Gudang, hanya barang Stock > 0 (2026-12-23). Tambahan khusus halaman ini: sort dengan klik judul kolom
      (lihat ibSort). Halaman transaksinya: gudang/informasibarang.blade.php. --}}
 
 @section('title', 'Informasi Barang')
@@ -64,10 +64,11 @@
     <!-- TOOLBAR -->
     <div class="toolbar">
 
-      <!-- Gudang: hanya 1 gudang, stock dihitung dari gudang ini saja -->
+      <!-- Gudang: 1 gudang (stock dari gudang ini saja) atau Semua (1 baris per barang per gudang) -->
       <div class="filter-wrap">
         <label for="inputGudang">Gudang</label>
         <select class="filter-inp" id="inputGudang" onchange="ibGantiGudang()">
+          <option value="SEMUA">Semua</option>
           @foreach ($listGudang as $g)
             <option value="{{ trim($g->KODEGDG) }}" {{ trim($g->KODEGDG) === 'GSML3' ? 'selected' : '' }}>{{ trim($g->KODEGDG) }} - {{ trim($g->NAMA) }}</option>
           @endforeach
@@ -102,7 +103,7 @@
             <tr>
               <th>KODE BARANG</th>
               <th>PART NUMBER</th>
-              <th>SKU</th>
+              <th>GUDANG</th>
               <th>NAMA BARANG</th>
               <th>MERK</th>
               <th>SAT1</th>
@@ -201,7 +202,7 @@
     gcart_header = [
       ['KODEBRG',    'Kode Barang',     1, 'varchar', 0, 0],
       ['PartNumber', 'PartNumber',      1, 'varchar', 0, 0],
-      ['SKU',        'SKU',             1, 'varchar', 0, 0],
+      ['KODEGDG',    'Gudang',          1, 'varchar', 0, 0],
       ['NamaBrgx',   'Nama Barang',     1, 'varchar', 0, 0],
       ['NAMAMERK',   'Merk',            1, 'varchar', 0, 0],
       ['sat1',       'Sat1',            1, 'varchar', 0, 0],
@@ -339,7 +340,7 @@
     const header = cols.map(c => c[1]);
     const body = ibTampil.map(r => cols.map(c => c[3] === 'float' || c[3] === 'int' ? currencyNormalizer(r[c[0]]) : (r[c[0]] || '')));
     const gdg = $('#inputGudang').val() || '';
-    ReportExport.fromRows([header].concat(body), fmt, { baseName: 'InformasiBarang_' + gdg, title: 'INFORMASI BARANG - GUDANG ' + gdg });
+    ReportExport.fromRows([header].concat(body), fmt, { baseName: 'InformasiBarang_' + gdg, title: gdg === 'SEMUA' ? 'INFORMASI BARANG - SEMUA GUDANG' : 'INFORMASI BARANG - GUDANG ' + gdg });
   }
 </script>
 
