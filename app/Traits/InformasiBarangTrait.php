@@ -3,13 +3,14 @@
 namespace App\Traits;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 // Query Informasi Barang, dipakai bersama oleh:
 //   - Report > Stock > Informasi Barang (Report/LaporanStockInformasiBarangController, dbmenureportweb 040709)
 //   - Gudang > Informasi Barang         (Gudang/InformasiBarangController, DBMENUWEB 0607)
 // Disalin dari newSML LaporanStockInformasiBarangController (2026-12-22). Bedanya: di newSML stock
 // dikunci ke gudang GSML3 & GMPL; di sini stock hanya dari SATU gudang pilihan user (default GSML3).
-// Out PO & Out SO tetap total semua gudang (dokumennya tidak per gudang), sama seperti query asal.
+// Out PO per gudang pilihan (DBPO.KodeGDG); barang tampil = punya Stock/Out PO di gudang itu (2026-12-23).
 trait InformasiBarangTrait {
 
   // Gudang yang boleh dipilih di dropdown: gudang aktif, bukan gudang takeinout
@@ -23,6 +24,39 @@ trait InformasiBarangTrait {
     ");
   }
 
+  // Jalankan query untuk endpoint JSON (Gudang loadAll & Report doReport) supaya tidak gagal memuat:
+  //  - batas waktu PHP dilonggarkan khusus request ini (DB dipakai bersama transaksi lain, query
+  //    sesekali bisa lama; tanpa ini PHP mati di tengah jalan -> 500 tanpa pesan);
+  //  - gagal sekali (lock/timeout/koneksi putus sesaat) -> tunggu 1 dtk lalu coba sekali lagi
+  //    dengan koneksi baru;
+  //  - tetap gagal -> 500 + pesan penyebab singkat (untuk ditampilkan di layar) dan dicatat di log.
+  public function jalankanInformasiBarang($kodegdg, $namaLog) {
+    @set_time_limit(300);
+    $gudang = trim((string) $kodegdg);
+
+    $errTerakhir = null;
+    for ($coba = 1; $coba <= 2; $coba++) {
+      try {
+        $gudang = $this->gudangInformasiBarang($kodegdg);
+        return response()->json($this->queryInformasiBarang($gudang));
+      } catch (\Throwable $e) {
+        $errTerakhir = $e;
+        Log::warning("$namaLog gudang $gudang percobaan $coba gagal: " . $e->getMessage());
+        if ($coba < 2) {
+          DB::purge('SML'); // buang koneksi yang mungkin rusak, percobaan berikut buka koneksi baru
+          sleep(1);
+        }
+      }
+    }
+
+    Log::error("$namaLog gudang $gudang gagal: " . $errTerakhir->getMessage());
+    $sebab = preg_replace('/\s+/', ' ', $errTerakhir->getMessage());
+    $sebab = preg_replace('/\(Connection: .*$/', '', $sebab); // jangan tampilkan host/SQL
+    return response()->json([
+      'message' => 'Gagal memuat data Informasi Barang: ' . mb_substr(trim($sebab), 0, 200),
+    ], 500);
+  }
+
   // Kode gudang dari request, divalidasi ke daftar gudang di atas. Kosong / tidak dikenal = GSML3.
   public function gudangInformasiBarang($kodegdg) {
     $kodegdg = trim((string) $kodegdg);
@@ -33,8 +67,13 @@ trait InformasiBarangTrait {
   }
 
   // Stock    = saldo awal Januari + mutasi 1 Jan s/d @tgl, hanya gudang @gdg (bukan gudang takeinout)
-  // Out PO   = sisa PO yang sudah otorisasi penuh (tahun > 2019) dalam satuan 1
-  // Out SO   = sisa SO yang sudah otorisasi penuh dalam satuan 1
+  // Out PO   = sisa PO yang sudah otorisasi penuh (tahun > 2019) dalam satuan 1, hanya PO yang
+  //            DBPO.KodeGDG = @gdg (keputusan user 2026-12-23; query newSML: semua gudang)
+  // Out SO   = sisa SO yang sudah otorisasi penuh per barang, satuan 1 (semua SO: SO outstanding
+  //            tidak menyimpan kode gudang di DBSO/DBSODET).
+  // Baris    = hanya barang yang punya Stock atau Out PO di gudang @gdg, sehingga kolom & KPI
+  //            (jumlah kolom dari baris yang tampil) mengikuti gudang terpilih -- keputusan user
+  //            2026-12-23. Gudang tanpa barang = hasil kosong.
   // Qnt1Fiktif (Stock Marketing) = Stock + Out PO - Out SO
   // Barang jasa (IsJasa=1) tidak ditampilkan. @tgl = hari ini (jam server SQL).
   //
@@ -58,10 +97,18 @@ if object_id('tempdb..#ibPO') is not null drop table #ibPO
 if object_id('tempdb..#ibSO') is not null drop table #ibSO
 if object_id('tempdb..#ibStock') is not null drop table #ibStock
 
--- Out PO: sisa PO otorisasi penuh (tahun > 2019), satuan 1
+-- Tabel sementara dibuat dulu lalu diisi INSERT ... SELECT. JANGAN pakai SELECT ... INTO:
+-- di SQL Server 2008 R2 RTM, SELECT INTO bisa gagal acak 'Schema changed after the target
+-- table was created' saat DB sibuk (statistik tabel sumber berubah) -> error 500.
+-- COLLATE DATABASE_DEFAULT: kolom #temp ikut collation DB, bukan tempdb (aman untuk join).
+create table #ibPO (KodeBrg varchar(50) COLLATE DATABASE_DEFAULT, QNTOS numeric(38,6))
+create table #ibSO (KodeBrg varchar(50) COLLATE DATABASE_DEFAULT, qnt1outso numeric(38,6))
+create table #ibStock (KodeBrg varchar(50) COLLATE DATABASE_DEFAULT, SaldoQnt numeric(38,6))
+
+-- Out PO: sisa PO otorisasi penuh (tahun > 2019), satuan 1, hanya PO gudang @gdg (DBPO.KodeGDG)
+insert into #ibPO (KodeBrg, QNTOS)
 select A.KodeBrg,
        sum((((A.Qnt*A.Isi)+ISNULL(A.Tolerate,0))-(A.QntBatal*isi)) - Isnull(B.QntSat1,0)) QNTOS
-into #ibPO
 from DBO.dbPODet A WITH (NOLOCK)
 left outer join (select A.NOPO, A.UrutPO, A.KodeBrg,
                         sum((A.QntTerima*A.ISI)-(A.QntReject*A.Isi)) QntSat1
@@ -82,11 +129,12 @@ and Cast(Case when Case when D.IsOtorisasi1=1 then 1 else 0 end+
                    Case when D.IsOtorisasi5=1 then 1 else 0 end=D.MaxOL then 0
          else 1 end As Bit)=0
 and year(D.TANGGAL)>2019
+and ltrim(rtrim(D.KodeGDG))=@gdg
 group by A.KodeBrg, c.ISI2
 
--- Out SO: sisa SO otorisasi penuh, satuan 1
+-- Out SO: sisa SO otorisasi penuh per barang, satuan 1 (semua SO -- SO tidak menyimpan gudang)
+insert into #ibSO (KodeBrg, qnt1outso)
 select s.kodebrg, SUM(ISNULL(s.qnt1outso,0)) qnt1outso
-into #ibSO
 from (select A.KodeBrg, A.NOBUKTI, A.URUT,
              (A.Qnt-
               case when a.NOSAT=1 then ISnull(A.QNTBATAL,0)
@@ -114,8 +162,8 @@ from (select A.KodeBrg, A.NOBUKTI, A.URUT,
 group by s.KODEBRG
 
 -- Stock gudang @gdg: saldo awal Januari + mutasi 1 Jan s/d @tgl (bukan gudang takeinout)
+insert into #ibStock (KodeBrg, SaldoQnt)
 select x.KODEBRG, sum(SaldoQnt) SaldoQnt
-into #ibStock
 from (select KodeBrg, sum(QNTAWAL) SaldoQnt
       from dbStockBrg WITH (NOLOCK)
       where Tahun=year(@tgl) and Bulan=1
@@ -146,8 +194,9 @@ left outer join #ibSO G on B.KODEBRG = G.KodeBrg
 left outer join DBO.dbMerk C WITH (NOLOCK) on B.kodeMerk = C.KodeMerk
 left outer join #ibStock c1 on b.KODEBRG = c1.KODEBRG
 where B.isaktif=1
-and (ISNULL(c1.SaldoQnt,0)<>0 or isnull(F.QNTOS,0)<>0 or G.Qnt1OutSo<>0
-     or (ISNULL(c1.SaldoQnt,0)+isnull(F.QNTOS,0)-ISnull(G.Qnt1OutSo,0)<>0))
+-- Barang tampil hanya bila punya Stock atau Out PO di gudang @gdg (keputusan user 2026-12-23):
+-- barang yang cuma punya Out SO tidak tampil, jadi tabel & KPI mengikuti gudang terpilih.
+and (ISNULL(c1.SaldoQnt,0)<>0 or isnull(F.QNTOS,0)<>0)
 and isnull(B.IsJasa,0)=0
 group by B.KODEBRG, B.NamaBrg, B.qntmin,
          F.QntOS, G.Qnt1OutSo, c.NAMAMERK, b.PartNumber, B.Mlokasi, c1.SaldoQnt, b.lokasi, b.sku, b.sat1

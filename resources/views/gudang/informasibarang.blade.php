@@ -360,6 +360,8 @@ function ibRenderKpi (rows) {
   let cards = [
     ['Total Item',            rows ? ibFmt(rows.length, 0) : '...', '#dc2626', '#fee2e2', 'bi bi-box-seam'],
     ['Total Stock',           jumlah('SALDOQNT'),                   '#4f46e5', '#ede9fe', 'bi bi-boxes'],
+    // KPI = jumlah kolom dari barang yang tampil; barang yang tampil = punya Stock/Out PO di
+    // gudang terpilih, jadi semua KPI mengikuti gudang terpilih.
     ['Total Out PO',          jumlah('Qnt1outPO'),                  '#0891b2', '#cffafe', 'bi bi-truck'],
     ['Total Out SO',          jumlah('Qnt1OutSO'),                  '#d97706', '#fef3c7', 'bi bi-cart-check'],
     ['Total Stock Marketing', jumlah('Qnt1Fiktif'),                 '#16a34a', '#dcfce7', 'bi bi-graph-up']
@@ -383,24 +385,44 @@ function ibTerapkanFilter () {
   $('#ibGudang').val($('#ibFilterGudang').val() || 'GSML3');
   // Muat setelah modal tertutup penuh: tabel-memuat.js tidak menampilkan lapisan
   // "Memuat data..." selama masih ada .modal.show.
-  $('#modalFilterIB').one('hidden.bs.modal', loadAll).modal('hide');
+  $('#modalFilterIB').one('hidden.bs.modal', function () { loadAll(); }).modal('hide');
 }
 
-function loadAll () {
+// Nomor permintaan terakhir: jawaban dari permintaan lama (mis. user sudah ganti gudang
+// sebelum data gudang sebelumnya selesai dimuat) diabaikan supaya data tidak tertukar.
+let ibNoMuat = 0;
+
+// _coba: 1 = percobaan pertama. Gagal (500/timeout/koneksi putus) -> otomatis dicoba sekali
+// lagi; baru kalau tetap gagal pesan error (berisi penyebab dari server) ditampilkan.
+function loadAll (_coba) {
+  let coba = _coba || 1;
+  if (coba === 1) { ibNoMuat++; }
+  let noIni = ibNoMuat;
+  let gudang = $('#ibGudang').val();
   ibRenderKpi(null);
 
   $.ajax({
     url: "{!! url('informasibarangloadall') !!}",
     type: 'get',
-    data: { gudang: $('#ibGudang').val() },
+    timeout: 300000,
+    data: { gudang: gudang },
     success: function (res) {
+      if (noIni !== ibNoMuat) { return; }
       ibRows = Array.isArray(res) ? res : [];
       ibRender();
     },
-    error: function (xhr) {
+    error: function (xhr, status) {
+      if (noIni !== ibNoMuat) { return; }
+      if (coba < 2) {
+        setTimeout(function () { if (noIni === ibNoMuat) { loadAll(2); } }, 1500);
+        return;
+      }
       ibRows = [];
       ibRender();
-      alertify.error((xhr.responseJSON && xhr.responseJSON.message) || 'Gagal memuat data Informasi Barang');
+      let pesan = (xhr.responseJSON && xhr.responseJSON.message)
+        || (status === 'timeout' ? 'Gagal memuat data Informasi Barang: waktu habis'
+          : 'Gagal memuat data Informasi Barang (HTTP ' + (xhr.status || '-') + ')');
+      alertify.error(pesan + '. Klik Filter > Terapkan untuk mencoba lagi.');
     }
   });
 }
