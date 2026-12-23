@@ -8,7 +8,8 @@
 
 {{-- Gudang > Informasi Barang (Gudang/InformasiBarangController, DBMENUWEB 0607).
      Versi transaksi (read-only) dari report/reportstockinformasibarang.blade.php -- data sama:
-     stock 1 gudang pilihan (dropdown, default GSML3), outstanding PO, out SO, stock marketing.
+     stock 1 gudang pilihan (di modal tombol Filter, default GSML3), out PO, out SO, stock marketing.
+     Total ditampilkan sebagai KPI card di atas tabel (bukan baris total), 2026-12-23.
      Toolbar mengikuti po-toolbar (gudang/koreksistock.blade.php), kolom bisa digeser/disembunyikan
      lewat ReportTable (public/js/report-table.js), klik judul kolom = sort, Export XLSX/Cetak lewat
      ReportExport (public/js/report-export.js). Dibuat 2026-12-22. --}}
@@ -27,9 +28,41 @@
   transform: none !important;
   box-shadow: none !important;
 }
-#ibGudang {
-  min-width: 220px;
+/* KPI card di atas tabel -- pola .po-kpi-* dari marketing/so.blade.php, 5 kartu sebaris. */
+.po-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
 }
+@media (max-width: 1200px) {
+  .po-kpi-strip { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 900px) {
+  .po-kpi-strip { grid-template-columns: 1fr; }
+}
+.po-kpi-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 18px 22px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.po-kpi-ic {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.po-kpi-label { font-size: 13px; color: #64748b; margin-bottom: 4px; }
+.po-kpi-val { font-size: 22px; font-weight: 700; color: #1e293b; }
 #tabel thead th.rt-th .th-label {
   cursor: pointer;
 }
@@ -40,12 +73,6 @@
 }
 #tabel tbody tr.ib-kurang td {
   color: #dc2626;
-}
-#tabel tfoot td {
-  font-weight: 800;
-  border-top: 2px solid #4F46E5;
-  background: #EEF2FF;
-  white-space: nowrap;
 }
 .ib-export-wrap {
   position: relative;
@@ -82,18 +109,13 @@
 @section('content')
 <div id="page1" class="container-fluid mainpage po-list-page">
   <div id="contentContainer" class="container-fluid">
+    {{-- KPI: total dari baris yang tampil (ikut kotak Cari), diisi ibRenderKpi(). --}}
+    <div class="po-kpi-strip" id="ibKpiStrip"></div>
+
     <div class="card">
       <div class="card-body" style="padding:0;">
         <div class="container-fluid col-sm-12" style="padding:0; margin:0; width:100%;">
           <div class="po-toolbar">
-            <div class="po-filter-wrap">
-              <label for="ibGudang">Gudang</label>
-              <select class="po-filter-inp" id="ibGudang" onchange="loadAll()">
-                @foreach ($listGudang as $g)
-                  <option value="{{ trim($g->KODEGDG) }}" {{ trim($g->KODEGDG) === 'GSML3' ? 'selected' : '' }}>{{ trim($g->KODEGDG) }} - {{ trim($g->NAMA) }}</option>
-                @endforeach
-              </select>
-            </div>
             <input type="search" id="ibSearch" class="po-search-inp" placeholder="Cari data">
             <div class="po-len-wrap">
               <label for="ibLen">Tampilkan</label>
@@ -105,8 +127,10 @@
                 <option value="-1">Semua</option>
               </select>
             </div>
+            <button class="po-btn-filter" type="button" onclick="ibBukaFilter()">
+              <i class="bi bi-funnel"></i> Filter
+            </button>
             <div class="po-toolbar-act">
-              <button class="btn btn-chip-biru" type="button" id="ibBtnMuat" onclick="loadAll()"><i class="bi bi-arrow-clockwise"></i> Muat Ulang</button>
               @if ($akses->ISEXPORT || $akses->ISCETAK)
               <div class="ib-export-wrap" id="ibExportWrap">
                 <button class="btn btn-chip-biru" type="button" onclick="ibToggleExport()"><i class="bi bi-arrow-down"></i> Export <i class="bi bi-caret-down-fill"></i></button>
@@ -123,17 +147,50 @@
             </div>
           </div>
 
+          {{-- Modal Filter -- pola .rt-filter sama seperti gudang/koreksistock.blade.php.
+               #ibGudang = gudang yang sedang dipakai; pilihan di modal baru berlaku saat Terapkan. --}}
+          <input type="hidden" id="ibGudang" value="GSML3">
+          <div class="modal fade rt-filter" id="modalFilterIB">
+            <div class="modal-dialog modal-md">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h5 class="modal-title"><i class="bi bi-funnel"></i>Filter Data</h5>
+                  <button type="button" class="close" data-dismiss="modal" aria-label="Close" onclick="$('#modalFilterIB').modal('hide')"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                  <div class="rt-section">
+                    <div class="rt-group-label">Gudang</div>
+                    <div>
+                      <label class="rt-field-label" for="ibFilterGudang">Gudang</label>
+                      <select class="rt-native" id="ibFilterGudang">
+                        @foreach ($listGudang as $g)
+                          <option value="{{ trim($g->KODEGDG) }}" {{ trim($g->KODEGDG) === 'GSML3' ? 'selected' : '' }}>{{ trim($g->KODEGDG) }} - {{ trim($g->NAMA) }}</option>
+                        @endforeach
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="rt-reset-link" onclick="$('#ibFilterGudang').val('GSML3')">Reset semua</button>
+                  <div class="rt-footer-buttons">
+                    <button type="button" class="rt-btn rt-btn-ghost" data-dismiss="modal" onclick="$('#modalFilterIB').modal('hide')">Batal</button>
+                    <button type="button" class="rt-btn rt-btn-primary" onclick="ibTerapkanFilter()">Terapkan</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div id="rtBarTabel"></div>
           <table id="tabel" class="data-table">
             <thead style="white-space:nowrap;"></thead>
             <tbody id="tabel_data" class="text-left"></tbody>
-            <tfoot id="tabel_foot"></tfoot>
           </table>
           <div class="po-rt-hint">
             <i class="bi bi-info-circle"></i>
             Klik judul kolom untuk mengurutkan data. Seret judul kolom untuk mengubah urutannya. Klik <i class="bi bi-gear"></i>
             pada judul kolom untuk menyembunyikan kolom atau mengatur jumlah desimal.
-            Baris merah = Stock Marketing di bawah Qnt Minim.
+            Baris merah = Stock Marketing di bawah Qty Minim.
           </div>
         </div>
       </div>
@@ -155,11 +212,11 @@ function setDefaultHeader () {
     ['SKU',        'SKU',             1, 'varchar', 0, 0],
     ['NamaBrgx',   'Nama Barang',     1, 'varchar', 0, 0],
     ['NAMAMERK',   'Merk',            1, 'varchar', 0, 0],
-    ['sat1',       'Sat1',            1, 'varchar', 0, 0],
+    ['sat1',       'Satuan',          1, 'varchar', 0, 0],
     ['SALDOQNT',   'Stock',           1, 'float',   1, 2],
-    ['Qnt1outPO',  'Outstanding PO',  1, 'float',   1, 2],
+    ['Qnt1outPO',  'Out PO',          1, 'float',   1, 2],
     ['Qnt1OutSO',  'Out SO',          1, 'float',   1, 2],
-    ['qntmin',     'Qnt Minim',       1, 'float',   0, 2],
+    ['qntmin',     'Qty Minim',       1, 'float',   0, 2],
     ['Qnt1Fiktif', 'Stock Marketing', 1, 'float',   1, 2],
     ['lokasi',     'Lokasi',          1, 'varchar', 0, 0]
   ];
@@ -245,23 +302,7 @@ function ibRender () {
   });
   document.getElementById('tabel_data').innerHTML = html;
 
-  // Baris total: kolom angka yang diberi tanda total (c[4]) di semua baris hasil cari.
-  let foot = '';
-  if (rows.length) {
-    foot = '<tr>';
-    cols.forEach(function (c, i) {
-      if (i === 0) {
-        foot += '<td>Total Item : ' + rows.length + '</td>';
-      } else if ((c[3] === 'float' || c[3] === 'int') && Number(c[4]) === 1) {
-        let tot = rows.reduce(function (s, r) { return s + ibNum(r[c[0]]); }, 0);
-        foot += '<td class="text-right">' + ibFmt(tot, Number(c[5]) || 0) + '</td>';
-      } else {
-        foot += '<td></td>';
-      }
-    });
-    foot += '</tr>';
-  }
-  document.getElementById('tabel_foot').innerHTML = foot;
+  ibRenderKpi(rows);
 
   $('#tabel').DataTable({
     dom: "<'po-table-wrap't><'row'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
@@ -279,11 +320,43 @@ function ibRender () {
   });
 }
 
+// KPI card di atas tabel (pengganti baris total): dihitung dari baris yang tampil (ikut Cari).
+// rows = null -> sedang memuat (nilai ditampilkan '...').
+function ibRenderKpi (rows) {
+  let jumlah = function (field) {
+    return rows ? ibFmt(rows.reduce(function (s, r) { return s + ibNum(r[field]); }, 0), 2) : '...';
+  };
+  let cards = [
+    ['Total Item',            rows ? ibFmt(rows.length, 0) : '...', '#dc2626', '#fee2e2', 'bi bi-box-seam'],
+    ['Total Stock',           jumlah('SALDOQNT'),                   '#4f46e5', '#ede9fe', 'bi bi-boxes'],
+    ['Total Out PO',          jumlah('Qnt1outPO'),                  '#0891b2', '#cffafe', 'bi bi-truck'],
+    ['Total Out SO',          jumlah('Qnt1OutSO'),                  '#d97706', '#fef3c7', 'bi bi-cart-check'],
+    ['Total Stock Marketing', jumlah('Qnt1Fiktif'),                 '#16a34a', '#dcfce7', 'bi bi-graph-up']
+  ];
+  document.getElementById('ibKpiStrip').innerHTML = cards.map(function (c) {
+    return '<div class="po-kpi-card">' +
+             '<div class="po-kpi-ic" style="background:' + c[3] + ';color:' + c[2] + '"><i class="' + c[4] + '"></i></div>' +
+             '<div><div class="po-kpi-label">' + c[0] + '</div><div class="po-kpi-val">' + c[1] + '</div></div>' +
+           '</div>';
+  }).join('');
+}
+
+// Tombol Filter: modal menampilkan gudang yang sedang dipakai.
+function ibBukaFilter () {
+  $('#ibFilterGudang').val($('#ibGudang').val());
+  $('#modalFilterIB').modal('show');
+}
+
+// Terapkan: simpan gudang pilihan lalu muat ulang data (stock gudang itu).
+function ibTerapkanFilter () {
+  $('#ibGudang').val($('#ibFilterGudang').val() || 'GSML3');
+  $('#modalFilterIB').modal('hide');
+  loadAll();
+}
+
 function loadAll () {
-  $('#ibBtnMuat').prop('disabled', true);
-  $('#ibGudang').prop('disabled', true);
+  ibRenderKpi(null);
   if ($.fn.DataTable.isDataTable('#tabel')) { $('#tabel').DataTable().destroy(); }
-  document.getElementById('tabel_foot').innerHTML = '';
   document.getElementById('tabel_data').innerHTML =
     '<tr><td colspan="' + ibKolomTampil().length + '" class="text-center"><i class="fas fa-spinner fa-spin"></i> Memuat data...</td></tr>';
 
@@ -299,10 +372,6 @@ function loadAll () {
       ibRows = [];
       ibRender();
       alertify.error((xhr.responseJSON && xhr.responseJSON.message) || 'Gagal memuat data Informasi Barang');
-    },
-    complete: function () {
-      $('#ibBtnMuat').prop('disabled', false);
-      $('#ibGudang').prop('disabled', false);
     }
   });
 }
