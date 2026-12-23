@@ -200,6 +200,9 @@
 @endsection
 
 @section('js')
+{{-- Lapisan "Memuat data..." standar (public/js/tabel-memuat.js), sama seperti menu lain:
+     otomatis tampil selama $.ajax async loadAll() berjalan di #page1. --}}
+@include('partials.tabel-memuat')
 <script src="{!! URL::asset('js/report-table.js') !!}?v={{ @filemtime(base_path('public/js/report-table.js')) ?: '1' }}"></script>
 <script src="{{ asset('js/exceljs.min.js') }}?v={{ @filemtime(public_path('js/exceljs.min.js')) ?: '1' }}"></script>
 <script src="{{ asset('js/report-export.js') }}?v={{ @filemtime(public_path('js/report-export.js')) ?: '1' }}"></script>
@@ -350,15 +353,13 @@ function ibBukaFilter () {
 // Terapkan: simpan gudang pilihan lalu muat ulang data (stock gudang itu).
 function ibTerapkanFilter () {
   $('#ibGudang').val($('#ibFilterGudang').val() || 'GSML3');
-  $('#modalFilterIB').modal('hide');
-  loadAll();
+  // Muat setelah modal tertutup penuh: tabel-memuat.js tidak menampilkan lapisan
+  // "Memuat data..." selama masih ada .modal.show.
+  $('#modalFilterIB').one('hidden.bs.modal', loadAll).modal('hide');
 }
 
 function loadAll () {
   ibRenderKpi(null);
-  if ($.fn.DataTable.isDataTable('#tabel')) { $('#tabel').DataTable().destroy(); }
-  document.getElementById('tabel_data').innerHTML =
-    '<tr><td colspan="' + ibKolomTampil().length + '" class="text-center"><i class="fas fa-spinner fa-spin"></i> Memuat data...</td></tr>';
 
   $.ajax({
     url: "{!! url('informasibarangloadall') !!}",
