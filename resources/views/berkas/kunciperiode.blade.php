@@ -34,8 +34,8 @@
           <i class="bi bi-lock-fill"></i>
         </div>
         <div>
-          <div class="kp-header-title">Buka/Tutup Periode</div>
-          <div class="kp-header-subtitle">Centang bulan untuk mengunci, hapus centang untuk membuka</div>
+          <div class="kp-header-title">Kunci Periode</div>
+          <div class="kp-header-subtitle">Ketik Tahun, centang bulan yang dikunci, lalu klik Simpan</div>
         </div>
       </div>
 
@@ -47,7 +47,7 @@
             <div class="input-group-prepend">
               <button type="button" class="btn btn-chip-biru" title="Tahun sebelumnya" onclick="geserTahun(-1)"><i class="bi bi-chevron-left"></i></button>
             </div>
-            <input type="text" id="input_tahun" class="form-control text-center" value="{{ date('Y') }}" maxlength="4" inputmode="numeric" onchange="loadKunciPeriode()">
+            <input type="text" id="input_tahun" class="form-control text-center" value="{{ date('Y') }}" maxlength="4" inputmode="numeric" onchange="kpGantiTahun()">
             <div class="input-group-append">
               <button type="button" class="btn btn-chip-biru" title="Tahun berikutnya" onclick="geserTahun(1)"><i class="bi bi-chevron-right"></i></button>
             </div>
@@ -57,62 +57,72 @@
         <div class="kp-month-list kp-month-list-cols">
           <div class="kp-month-col">
             <label class="kp-month-item">
-              <input type="checkbox" id="bulan_1" value="1" onchange="toggleBulan(this)">
+              <input type="checkbox" id="bulan_1" value="1" onchange="kpTandaiUbah()">
               <span>Januari</span>
             </label>
             <label class="kp-month-item">
-              <input type="checkbox" id="bulan_2" value="2" onchange="toggleBulan(this)">
+              <input type="checkbox" id="bulan_2" value="2" onchange="kpTandaiUbah()">
               <span>Februari</span>
             </label>
             <label class="kp-month-item">
-              <input type="checkbox" id="bulan_3" value="3" onchange="toggleBulan(this)">
+              <input type="checkbox" id="bulan_3" value="3" onchange="kpTandaiUbah()">
               <span>Maret</span>
             </label>
             <label class="kp-month-item">
-              <input type="checkbox" id="bulan_4" value="4" onchange="toggleBulan(this)">
+              <input type="checkbox" id="bulan_4" value="4" onchange="kpTandaiUbah()">
               <span>April</span>
             </label>
             <label class="kp-month-item">
-              <input type="checkbox" id="bulan_5" value="5" onchange="toggleBulan(this)">
+              <input type="checkbox" id="bulan_5" value="5" onchange="kpTandaiUbah()">
               <span>Mei</span>
             </label>
             <label class="kp-month-item">
-              <input type="checkbox" id="bulan_6" value="6" onchange="toggleBulan(this)">
+              <input type="checkbox" id="bulan_6" value="6" onchange="kpTandaiUbah()">
               <span>Juni</span>
             </label>
           </div>
 
           <div class="kp-month-col">
             <label class="kp-month-item">
-              <input type="checkbox" id="bulan_7" value="7" onchange="toggleBulan(this)">
+              <input type="checkbox" id="bulan_7" value="7" onchange="kpTandaiUbah()">
               <span>Juli</span>
             </label>
             <label class="kp-month-item">
-              <input type="checkbox" id="bulan_8" value="8" onchange="toggleBulan(this)">
+              <input type="checkbox" id="bulan_8" value="8" onchange="kpTandaiUbah()">
               <span>Agustus</span>
             </label>
             <label class="kp-month-item">
-              <input type="checkbox" id="bulan_9" value="9" onchange="toggleBulan(this)">
+              <input type="checkbox" id="bulan_9" value="9" onchange="kpTandaiUbah()">
               <span>September</span>
             </label>
             <label class="kp-month-item">
-              <input type="checkbox" id="bulan_10" value="10" onchange="toggleBulan(this)">
+              <input type="checkbox" id="bulan_10" value="10" onchange="kpTandaiUbah()">
               <span>Oktober</span>
             </label>
             <label class="kp-month-item">
-              <input type="checkbox" id="bulan_11" value="11" onchange="toggleBulan(this)">
+              <input type="checkbox" id="bulan_11" value="11" onchange="kpTandaiUbah()">
               <span>November</span>
             </label>
             <label class="kp-month-item">
-              <input type="checkbox" id="bulan_12" value="12" onchange="toggleBulan(this)">
+              <input type="checkbox" id="bulan_12" value="12" onchange="kpTandaiUbah()">
               <span>Desember</span>
             </label>
           </div>
         </div>
 
+        <div class="kp-pilih-semua">
+          <button type="button" class="kp-link-btn" onclick="kpCentangSemua(true)">Centang semua</button>
+          <span class="kp-sep">·</span>
+          <button type="button" class="kp-link-btn" onclick="kpCentangSemua(false)">Kosongkan</button>
+        </div>
+
         <div class="kp-footer">
-          <button type="button" class="kp-ok-btn" onclick="loadKunciPeriode()">
-            <i class="bi bi-arrow-clockwise"></i> Muat Ulang
+          <span class="kp-status" id="kpStatus"></span>
+          <button type="button" class="kp-batal-btn" id="kpBtnBatal" onclick="kpBatal()" disabled>
+            <i class="bi bi-arrow-counterclockwise"></i> Batal
+          </button>
+          <button type="button" class="kp-ok-btn" id="kpBtnSimpan" onclick="kpSimpan()" disabled>
+            <i class="bi bi-check-lg"></i> Simpan
           </button>
         </div>
 
@@ -244,6 +254,52 @@
   .kp-footer {
     display: flex;
     justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Penanda perubahan belum disimpan. */
+  .kp-status {
+    margin-right: auto;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #b45309;
+  }
+
+  .kp-pilih-semua {
+    margin: -12px 0 16px;
+    font-size: 12.5px;
+  }
+  .kp-link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    color: #2563eb;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .kp-link-btn:hover { text-decoration: underline; }
+  .kp-sep { color: #94a3b8; margin: 0 6px; }
+
+  .kp-batal-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    padding: 7px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .kp-batal-btn:hover { background: #f8fafc; }
+
+  .kp-ok-btn:disabled,
+  .kp-batal-btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
   }
 
   /* Tombol soft seperti tombol utama memorialkoreksi (.btn-dpp-utama). */
@@ -272,21 +328,57 @@
 @section('js')
 <script type="text/javascript">
 
-// Tahun yang daftar bulannya sedang tampil. Centang/hapus centang selalu memakai tahun ini,
-// bukan isi kotak Tahun yang mungkin sudah diketik ulang tapi belum dimuat.
+// Berkas > Kunci Periode. Sejak 2026-12-23 centangan TIDAK langsung tersimpan: user mengubah
+// centangan lalu klik Simpan (kunciperiodesimpan = hapus + isi ulang DBLOCKPERIODE tahun itu).
+// Ganti tahun saat ada perubahan belum disimpan -> konfirmasi Simpan / Buang.
+
+// Tahun yang daftar bulannya sedang tampil, dan bulan terkunci yang TERSIMPAN di DB untuk tahun itu.
 let tahunTampil = ''
+let bulanTersimpan = []
 
 function tahunValid (tahun) {
   return /^\d{4}$/.test(tahun) && Number(tahun) >= 1900 && Number(tahun) <= 2999
 }
 
-function geserTahun (arah) {
-  let tahun = String($("#input_tahun").val()).trim()
-  if (!tahunValid(tahun)) { tahun = tahunTampil || String(new Date().getFullYear()) }
-  $("#input_tahun").val(Number(tahun) + arah)
-  loadKunciPeriode()
+function kpBulanDicentang () {
+  let hasil = []
+  for (let i = 1; i <= 12; i++) {
+    if (document.getElementById(`bulan_${i}`).checked) { hasil.push(i) }
+  }
+  return hasil
 }
 
+function kpAdaPerubahan () {
+  if (!tahunTampil) { return false }
+  return kpBulanDicentang().join(',') !== bulanTersimpan.slice().sort((a, b) => a - b).join(',')
+}
+
+// Perbarui tombol & penanda "belum disimpan" setiap centangan berubah.
+function kpTandaiUbah () {
+  let ubah = kpAdaPerubahan()
+  $('#kpBtnSimpan, #kpBtnBatal').prop('disabled', !ubah)
+  $('#kpStatus').text(ubah ? 'Perubahan tahun ' + tahunTampil + ' belum disimpan' : '')
+}
+
+function kpCentangSemua (centang) {
+  if (!tahunTampil) { return }
+  for (let i = 1; i <= 12; i++) { document.getElementById(`bulan_${i}`).checked = centang }
+  kpTandaiUbah()
+}
+
+function kpTampilkanCentang (daftarBulan) {
+  for (let i = 1; i <= 12; i++) {
+    document.getElementById(`bulan_${i}`).checked = daftarBulan.indexOf(i) !== -1
+  }
+  kpTandaiUbah()
+}
+
+// Batal: kembalikan centangan ke yang tersimpan.
+function kpBatal () {
+  kpTampilkanCentang(bulanTersimpan)
+}
+
+// Muat bulan terkunci tahun di kotak Tahun dari DBLOCKPERIODE.
 function loadKunciPeriode () {
   let tahun = String($("#input_tahun").val()).trim();
 
@@ -297,91 +389,118 @@ function loadKunciPeriode () {
   }
   $("#input_tahun").val(tahun)
 
-  // Uncheck everything first so a switch to a different year doesn't
-  // carry over checks from the previous year while the request is in flight.
-  for (let i = 1; i <= 12; i++) {
-    document.getElementById(`bulan_${i}`).checked = false;
-  }
-
   let daftar = document.querySelector('.kp-month-list')
   daftar.classList.add('is-memuat')
 
   $.ajax({
     url: "{!! url('kunciperiodeload') !!}",
     type: "get",
-    async: false,
     data: { tahun },
-    success: function(res) {
+    success: function (res) {
       if (!Array.isArray(res)) {
         alertify.error('Sesi login habis atau server tidak merespons dengan benar. Silakan muat ulang halaman.')
         return
       }
-      // res = array of locked BULAN numbers for this TAHUN, e.g. [1, 2, 5]
-      res.forEach((bulan) => {
-        let cb = document.getElementById(`bulan_${Number(bulan)}`);
-        if (cb) cb.checked = true;
-      });
       tahunTampil = tahun
+      bulanTersimpan = res.map(Number).filter((b) => b >= 1 && b <= 12)
+      kpTampilkanCentang(bulanTersimpan)
     },
-    error: function(err) {
+    error: function (err) {
       console.log(err);
-      alertify.warning('Terjadi kesalahan, silakan refresh browser');
+      alertify.warning('Gagal memuat kunci periode, silakan refresh browser');
+      if (tahunTampil) { $("#input_tahun").val(tahunTampil) }
+    },
+    complete: function () {
+      daftar.classList.remove('is-memuat')
     }
   });
-
-  // async:false - permintaan sudah selesai di sini, berhasil atau gagal.
-  daftar.classList.remove('is-memuat')
 }
 
-function toggleBulan (checkbox) {
-  let bulan   = checkbox.value;
-  let tahun   = tahunTampil;
-  let checked = checkbox.checked ? 1 : 0;
-  let _token  = $("#_token").val();
+// Simpan centangan tahun yang tampil. _lanjut (opsional) dipanggil setelah berhasil tersimpan.
+function kpSimpan (_lanjut) {
+  if (!tahunTampil) { return }
+  let tahun = tahunTampil
+  let bulan = kpBulanDicentang()
 
-  if (!tahun) {
-    alertify.warning("Muat dulu daftar bulan untuk tahun yang dipilih");
-    checkbox.checked = !checkbox.checked; // revert
-    return;
-  }
-
-  // Kotak Tahun sudah diganti tapi belum dimuat - jangan kunci/buka bulan di tahun yang salah.
-  if (String($("#input_tahun").val()).trim() !== tahun) {
-    checkbox.checked = !checkbox.checked; // revert
-    loadKunciPeriode();
-    alertify.warning("Tahun diganti - daftar bulan dimuat ulang, silakan centang lagi");
-    return;
-  }
+  $('#kpBtnSimpan, #kpBtnBatal').prop('disabled', true)
 
   $.ajax({
-    url: "{!! url('kunciperiodetoggle') !!}",
+    url: "{!! url('kunciperiodesimpan') !!}",
     type: "post",
-    async: false,
-    data: {
-      _token,
-      bulan,
-      tahun,
-      checked
-    },
-    success: function(res) {
-      if (res != 1) {
-        alertify.warning(res);
-        checkbox.checked = !checkbox.checked; // revert on failure
-      } else {
-        alertify.success(checked ? 'Periode dikunci' : 'Periode dibuka');
+    data: { _token: $("#_token").val(), tahun, bulan },
+    success: function (res) {
+      if (!res || typeof res !== 'object') {
+        alertify.error('Sesi login habis atau server tidak merespons dengan benar. Silakan muat ulang halaman.')
+        kpTandaiUbah()
+        return
       }
+      if (!Number(res.status)) {
+        alertify.warning(res.pesan || 'Kunci periode gagal disimpan')
+        kpTandaiUbah()
+        return
+      }
+      bulanTersimpan = (res.bulan || bulan).map(Number)
+      kpTandaiUbah()
+      alertify.success('Kunci periode tahun ' + tahun + ' telah disimpan')
+      if (typeof _lanjut === 'function') { _lanjut() }
     },
-    error: function(err) {
-      console.log(err);
-      alertify.warning('Terjadi kesalahan, silakan refresh browser');
-      checkbox.checked = !checkbox.checked; // revert on failure
+    error: function (err) {
+      console.log(err)
+      alertify.warning('Terjadi kesalahan, kunci periode belum tersimpan')
+      kpTandaiUbah()
     }
   });
 }
 
-window.onload = function () {
-  loadKunciPeriode();
+// Ganti tahun (ketik / tombol panah). Ada perubahan belum disimpan -> tanya dulu.
+function kpGantiTahun () {
+  let tahunBaru = String($("#input_tahun").val()).trim()
+  if (tahunBaru === tahunTampil) { return }
+
+  if (!kpAdaPerubahan()) {
+    loadKunciPeriode()
+    return
+  }
+
+  let tahunLama = tahunTampil
+  $("#input_tahun").val(tahunLama) // tetap di tahun lama sampai user memilih
+
+  alertify.confirm(
+    'Perubahan belum disimpan',
+    'Centangan tahun <b>' + tahunLama + '</b> belum disimpan. Simpan dulu sebelum pindah ke tahun <b>' + tahunBaru + '</b>?',
+    function () {
+      kpSimpan(function () {
+        $("#input_tahun").val(tahunBaru)
+        loadKunciPeriode()
+      })
+    },
+    function () {
+      $("#input_tahun").val(tahunBaru)
+      loadKunciPeriode()
+    }
+  ).set({ labels: { ok: 'Simpan', cancel: 'Buang' }, closable: false })
 }
+
+function geserTahun (arah) {
+  let tahun = String($("#input_tahun").val()).trim()
+  if (!tahunValid(tahun)) { tahun = tahunTampil || String(new Date().getFullYear()) }
+  $("#input_tahun").val(Number(tahun) + arah)
+  kpGantiTahun()
+}
+
+// Enter di kotak Tahun = muat tahun itu.
+$(document).on('keydown', '#input_tahun', function (e) {
+  if (e.key === 'Enter') { e.preventDefault(); kpGantiTahun() }
+})
+
+// Peringatan browser bila halaman ditutup/pindah menu saat ada perubahan belum disimpan.
+window.addEventListener('beforeunload', function (e) {
+  if (kpAdaPerubahan()) { e.preventDefault(); e.returnValue = '' }
+})
+
+$(document).ready(function () {
+  loadKunciPeriode();
+})
 
 </script>
 @endsection
