@@ -13,6 +13,9 @@
        persis dengan pola di gudangpermintaansample.blade.php (PRK Belum+Sudah Otorisasi
        digabung jadi satu tab dengan kolom Status + filter Status, tab OutStanding
        terpisah tetap apa adanya). --}}
+  {{-- Tampilan tabel list (#tabel, #tabel2) disamakan dengan Kas lewat kelas po-list-tb -
+       aturannya di public/css/tableMaster2.css (blok .po-list-tb), bukan di sini. --}}
+  {{-- Tabel form (#tabel_add, #tabel_detail) memakai .dph-table-outer/.dph-table-wrap/.dph-tb + .action-buttons/.btn-action-sm - aturannya di public/css/tableMaster2.css, bukan di sini. --}}
   <style>
     .custom-tabs {
       display: inline-flex;
@@ -79,58 +82,12 @@
       max-width: 100%;
     }
 
-    {{-- #tabel sudah dapat width/min-width/warna tombol Aksi dari CSS terpusat
-         (:where(.po-list-page) ...) sejak #page1 diberi class "po-list-page" -- lihat
-         po-table-header.css. #tabel2 (tab OutStanding, tanpa kolom Actions) tidak disentuh
-         aturan #tabel di sana (id berbeda), jadi tetap butuh min-width manual, TANPA
-         flex/warna tombol td:first-child karena kolom pertamanya data biasa. --}}
-    #tabel2 {
-      min-width: 100%;
-    }
-
-    #tabel td:first-child,
-    #tabel_add td:last-child {
-      display: flex;
-      gap: 4px;
-      justify-content: center;
-      align-items: center;
-    }
-
-    #tabel_add td:last-child .btn {
-      width: 30px;
-      height: 30px;
-      padding: 0;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 7px;
-      font-size: 13px;
-      border: 1px solid transparent;
-      box-shadow: none;
-      transition: all .12s ease;
-    }
-
-    #tabel_add td:last-child .btn:hover {
-      filter: brightness(0.97);
-      transform: translateY(-1px);
-    }
-
-    #tabel_add td:last-child .btn-success { color: #16a34a; border-color: #cdebd7; background: #e7f7ed; }
-    #tabel_add td:last-child .btn-info    { color: #0891b2; border-color: #a5f3fc; background: #ecfeff; }
-    #tabel_add td:last-child .btn-primary { color: #2563eb; border-color: #cfdcff; background: #e8edff; }
-    #tabel_add td:last-child .btn-danger  { color: #dc2626; border-color: #f7cfcf; background: #fdeaea; }
-    #tabel_add td:last-child .btn-warning { color: #b45309; border-color: #fbe3bd; background: #fef3e0; }
-
     {{-- Tabel statis (bukan #tabel/#tabel2) yang dulu pakai thead bg-primary text-white --
          diganti abu-abu + teks gelap, sesuai UI baru yang sama di semua halaman. --}}
-    #tabel_add thead th,
-    #tabel_detail thead th,
     #tabel_add_list_customer thead th,
     #tabel_add_list_sales thead th,
     #tabel_add_list_lokasi thead th,
-    #tabel_add_list_item thead th,
-    #tabel thead th,
-    #tabel2 thead th {
+    #tabel_add_list_item thead th {
       background: #f8f9fb !important;
       color: #6b7280 !important;
       font-size: 12px;
@@ -139,11 +96,6 @@
       font-weight: 600;
       border-bottom: 1px solid #e7e9ee;
       border-top: none;
-    }
-
-    #tabel tbody tr:hover,
-    #tabel2 tbody tr:hover {
-      background-color: #f5f3ff;
     }
 
     .data-table th,
@@ -157,20 +109,6 @@
 
     .pick-row:hover {
       background-color: #f5f3ff !important;
-    }
-
-    #tabel tbody .action-buttons-wrap {
-      opacity: 0;
-      visibility: hidden;
-      transform: translateX(-6px);
-      transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
-    }
-
-    #tabel tbody tr:hover .action-buttons-wrap,
-    #tabel tbody tr:focus-within .action-buttons-wrap {
-      opacity: 1;
-      visibility: visible;
-      transform: translateX(0);
     }
   </style>
 @endsection
@@ -291,7 +229,7 @@
 
                     <div id="rtBarTabel"></div>
 
-                    <table id="tabel" class="data-table">
+                    <table id="tabel" class="data-table po-aksi-hover po-list-tb">
                       <thead style="white-space:nowrap;"></thead>
                       <tbody id="tabel_data" class="text-left"></tbody>
                     </table>
@@ -330,7 +268,7 @@
 
                     <div id="rtBarTabel2"></div>
 
-                    <table id="tabel2" class="data-table">
+                    <table id="tabel2" class="data-table po-aksi-hover po-list-tb">
                       <thead style="white-space:nowrap;"></thead>
                       <tbody id="tabel2_data" class="text-left"></tbody>
                     </table>
@@ -470,7 +408,9 @@
       {{-- ADD SUBGROUP --}}
       <div class="container-fluid mt-4">
         <div class="row">
-          <table id="tabel_add" class="table table-bordered table-striped">
+          <div class="dph-table-outer" style="width:100%;">
+          <div class="dph-table-wrap">
+          <table id="tabel_add" class="dph-tb">
             <thead class="text-center bg-primary text-white">
               <tr>
                 <th colspan="4">Deskripsi Barang</th>
@@ -495,14 +435,16 @@
                 <td></td>
                 <td></td>
                 <td></td>
-                <td class="text-center">
-                  <button class="btn btn-success btn-sm" type="button" title="Edit"><i class="bi bi-pen"></i></button>
-                  <button class="btn btn-danger btn-sm" type="button"><i class="bi bi-trash"></i></button>
-                  <button class="btn btn-primary btn-sm" type="button" title="Details"><i class="bi bi-list"></i></button>
-                </td>
+                <td class="text-center"><div class="action-buttons">
+                  <button class="btn-action-sm btn-action-success" type="button" title="Edit"><i class="bi bi-pen"></i></button>
+                  <button class="btn-action-sm btn-action-danger" type="button"><i class="bi bi-trash"></i></button>
+                  <button class="btn-action-sm btn-action-primary" type="button" title="Details"><i class="bi bi-list"></i></button>
+                </div></td>
               </tr>
             </tbody>
           </table>
+          </div>
+          </div>
         </div>
 
         <div class="row">
@@ -841,7 +783,9 @@
 
       <div class="container-fluid mt-4">
         <div class="row">
-          <table id="tabel_detail" class="table table-bordered table-striped">
+          <div class="dph-table-outer" style="width:100%;">
+          <div class="dph-table-wrap">
+          <table id="tabel_detail" class="dph-tb">
             <thead class="text-center bg-primary text-white">
               <tr>
                 <th colspan="4">Deskripsi Barang</th>
@@ -868,6 +812,8 @@
               </tr>
             </tbody>
           </table>
+          </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1133,7 +1079,7 @@ function gkTabelActionsCell (group) {
   let row = group[0];
   let nobukti = gkPickCI(row, 'NOBUKTI');
   let sudah = Number(gkPickCI(row, 'IsOtorisasi1')) === 1;
-  let html = '<td class="text-center" style="white-space:nowrap;"><div class="action-buttons-wrap">';
+  let html = '<td class="text-center"><div class="po-aksi-wrap">';
   html += '<button class="btn btn-warning btn-sm" type="button" title="Details" onclick="buttonDetail(\'' + nobukti + '\')"><i class="bi bi-info"></i></button>';
   if (sudah) {
     html += '<button class="btn btn-danger btn-sm" type="button" title="Batal Otorisasi" onclick="buttonBatalOtorisasi(\'' + nobukti + '\')"><i class="bi bi-key"></i></button>';
@@ -2672,10 +2618,10 @@ function buttonEdit (nobukti) {
 
             <td>${item.SAT_1}</td>
             <td>${parseFloat(item.QNT).toLocaleString()}</td>
-            <td class="text-center">
-              <button class="btn btn-success btn-sm" type="button" onclick="buttonAddEditItem(${i})" title="Edit"><i class="bi bi-pen"></i></button>
-              <button class="btn btn-danger btn-sm" type="button" onclick="buttonAddDeleteItem(${i})" title="Hapus"><i class="bi bi-trash"></i></button>
-            </td>
+            <td class="text-center"><div class="action-buttons">
+              <button class="btn-action-sm btn-action-success" type="button" onclick="buttonAddEditItem(${i})" title="Edit"><i class="bi bi-pen"></i></button>
+              <button class="btn-action-sm btn-action-danger" type="button" onclick="buttonAddDeleteItem(${i})" title="Hapus"><i class="bi bi-trash"></i></button>
+            </div></td>
           </tr>`;
       });
 
@@ -3279,10 +3225,10 @@ function refreshDataTableAdd (NOBUKTI = "") {
             <td>${item.gdgTujuan} - ${item.NamaGgdTujuan || ''}</td>
             <td>${parseFloat(item.QNT).toLocaleString()}</td>
             <td>${item.SAT_1}</td>
-            <td class="text-center">
-              <button class="btn btn-success btn-sm" type="button" onclick="buttonAddEditItem(${i})" title="Edit"><i class="bi bi-pen"></i></button>
-              <button class="btn btn-danger btn-sm" type="button" onclick="buttonAddDeleteItem(${i})" title="Hapus"><i class="bi bi-trash"></i></button>
-            </td>
+            <td class="text-center"><div class="action-buttons">
+              <button class="btn-action-sm btn-action-success" type="button" onclick="buttonAddEditItem(${i})" title="Edit"><i class="bi bi-pen"></i></button>
+              <button class="btn-action-sm btn-action-danger" type="button" onclick="buttonAddDeleteItem(${i})" title="Hapus"><i class="bi bi-trash"></i></button>
+            </div></td>
           </tr>`;
       });
 

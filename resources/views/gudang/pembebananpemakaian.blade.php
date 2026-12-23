@@ -10,6 +10,9 @@
          div#page1), tombol form dari blok .po-form-page (#page2/#page3/#page4).
          report-table.css dimuat di sini (dulu dari layout gudang) untuk tabel item (.tb-report),
          modal picker Perkiraan/Costing/Sub Costing (.rt-picker-v2) dan modal filter (.rt-filter). --}}
+    {{-- Tampilan tabel list (#tabel) disamakan dengan Kas lewat kelas po-list-tb -
+         aturannya di public/css/tableMaster2.css (blok .po-list-tb), bukan di sini. --}}
+    {{-- Tabel form (#addTable, #koreksiTable, #detailKoreksiTable) memakai .dph-table-outer/.dph-table-wrap/.dph-tb + .action-buttons/.btn-action-sm - aturannya di public/css/tableMaster2.css, bukan di sini. --}}
     <link rel="stylesheet"
         href="{!! URL::asset('css/report-table.css') !!}?v={{ @filemtime(base_path('public/css/report-table.css')) ?: '1' }}">
     {{-- Dimuat ULANG setelah report-table.css supaya .po-* / .rt-* versi po-table-header.css menang
@@ -82,7 +85,7 @@
         {{-- Bar kolom tersembunyi — diisi ReportTable.init() (lihat $(document).ready). --}}
         <div id="rtBar"></div>
 
-        <table id="tabel" class="data-table po-aksi-hover">
+        <table id="tabel" class="data-table po-aksi-hover po-list-tb">
           <thead>
             <tr>
               <th style="padding: 4px 12px;" scope="col">Actions</th>
@@ -208,10 +211,10 @@
       </div>
     </div>
     <hr/>
-        <div class="tb-report container-fluid mt-4" style="overflow-x: auto; padding:0; margin:0;">
-          <div class="table-outer">
-            <div class="table-wrap">
-              <table id="addTable" class="tb">
+        <div class="container-fluid mt-4" style="padding:0; margin:0;">
+          <div class="dph-table-outer">
+            <div class="dph-table-wrap">
+              <table id="addTable" class="dph-tb">
                 <thead>
                   <tr>
                     <th>Serahkan</th>
@@ -288,10 +291,10 @@
             </div>
         </div>
 
-        <div class="tb-report container-fluid mt-4" style="overflow-x: auto; padding:0; margin:0;">
-          <div class="table-outer">
-            <div class="table-wrap">
-              <table id="koreksiTable" class="tb">
+        <div class="container-fluid mt-4" style="padding:0; margin:0;">
+          <div class="dph-table-outer">
+            <div class="dph-table-wrap">
+              <table id="koreksiTable" class="dph-tb">
                 <thead>
                 <tr>
                   <th colspan="6">Deskripsi Barang</th>
@@ -496,10 +499,10 @@
         </div>
         </div>
     <hr/>
-        <div class="tb-report container-fluid mt-4" style="overflow-x: auto; padding:0; margin:0;">
-          <div class="table-outer">
-            <div class="table-wrap">
-              <table id="detailKoreksiTable" class="tb">
+        <div class="container-fluid mt-4" style="padding:0; margin:0;">
+          <div class="dph-table-outer">
+            <div class="dph-table-wrap">
+              <table id="detailKoreksiTable" class="dph-tb">
                 <thead>
                 <tr>
                   <th colspan="6">Deskripsi Barang</th>
@@ -1373,9 +1376,9 @@ function refreshDataTableKoreksi (nobukti) {
           <td class="text-center">${item.Satuan}</td>
           <td>${item.KodePerkiraan ?? ''}</td>
           <td>${item.namaPerkiraan ?? ''}</td>
-          <td class="text-center">
+          <td class="text-center"><div class="action-buttons">
             <button type="button" class="btn-action-sm btn-action-success" data-toggle="tooltip" title="Edit" onclick="buttonKoreksiEditItem(${i})"><i class="bi bi-pen"></i></button>
-          </td>
+          </div></td>
         </tr>`;
       });
 
@@ -1616,9 +1619,9 @@ function buttonKoreksi (nobukti) {
           <td class="text-center">${item.Satuan}</td>
           <td>${item.KodePerkiraan ?? ''}</td>
           <td>${item.namaPerkiraan ?? ''}</td>
-          <td class="text-center">
+          <td class="text-center"><div class="action-buttons">
             <button type="button" class="btn-action-sm btn-action-success" data-toggle="tooltip" title="Edit" onclick="buttonKoreksiEditItem(${i})"><i class="bi bi-pen"></i></button>
-          </td>
+          </div></td>
         </tr>`;
       });
 

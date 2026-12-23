@@ -10,7 +10,7 @@
          (class-nya dipasang di div#pageHome).
          report-table.css dimuat di sini (dulu dari layout gudang) untuk modal picker Barang
          (.rt-picker-v2) dan modal filter (.rt-filter). Tabel item #tabelitem tidak lagi memakai
-         .tb-report — tampilannya ditulis di blok CSS #tabelitem di bawah. --}}
+         .tb-report — tampilannya memakai .dph-tb (tableMaster2.css). --}}
     <link rel="stylesheet" href="{!! URL::asset('css/report-table.css') !!}?v={{ @filemtime(base_path('public/css/report-table.css')) ?: '1' }}">
     {{-- Dimuat ULANG setelah report-table.css supaya .po-* / .rt-* versi po-table-header.css menang
          saat spesifisitas seri. --}}
@@ -19,6 +19,9 @@
     <link rel="stylesheet"
         href="{!! URL::asset('css/scrollbar-autohide.css') !!}?v={{ @filemtime(base_path('public/css/scrollbar-autohide.css')) ?: '1' }}">
 
+    {{-- Tampilan tabel list (#tabel) disamakan dengan Kas lewat kelas po-list-tb -
+         aturannya di public/css/tableMaster2.css (blok .po-list-tb), bukan di sini. --}}
+    {{-- Tabel form (#tabelitem) memakai .dph-table-outer/.dph-table-wrap/.dph-tb + .action-buttons/.btn-action-sm - aturannya di public/css/tableMaster2.css, bukan di sini. --}}
     <style>
         /* Kotak cari di modal picker Barang: pencarian jalan lewat AJAX (bukan search bawaan
                        DataTables, lihat searchBarangModal()), jadi dirapikan di sini. Skin modalnya sendiri
@@ -35,61 +38,6 @@
            accounting/memorialkoreksi.blade.php. */
         #formBsGrid textarea.form-control {
             height: auto;
-        }
-
-        /* Tabel item form Add/Edit/Detail (#tabelitem) — tampilannya disamakan dengan tabel daftar
-               #tabel di #pageHome: kartu berbingkai (sama seperti .card di layout newmasterTest), judul
-               kolom abu huruf besar yang menempel (sticky) di kotak scroll, garis baris tipis, dan warna
-               hover. Nilai disalin dari blok .po-list-page + #tabel th.rt-th .th-inner di
-               po-table-header.css (sama seperti #tabel_add di permintaantransferbarang.blade.php); blok
-               itu sendiri tidak dipakai di sini karena #pageForm bukan .po-list-page. Padding sel isi
-               sengaja tidak ditulis: `table tbody td { padding: 0 10px !important }` di newmaster.css
-               berlaku sama seperti di #tabel (baris rapat). */
-        #pageForm .po-item-card {
-            background: var(--white, #fff);
-            border: 1.5px solid var(--border, #e5e7eb);
-            border-radius: var(--radius, 12px);
-            overflow: hidden;
-        }
-
-        #tabelitem {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 14px;
-        }
-
-        #tabelitem thead th {
-            position: sticky;
-            top: 0;
-            z-index: 20;
-            background: #f9fafb;
-            padding: 10px 14px;
-            text-align: left;
-            font-weight: 600;
-            font-size: 12px;
-            color: var(--text-muted, #6b7280);
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            white-space: nowrap;
-            border-bottom: 1px solid var(--border, #e5e7eb);
-        }
-
-        #tabelitem thead th.num {
-            text-align: right;
-        }
-
-        #tabelitem tbody td {
-            border-bottom: 1px solid #f3f4f6;
-            color: var(--text-main, #1f2937);
-            vertical-align: middle;
-        }
-
-        #tabelitem tbody tr:last-child td {
-            border-bottom: none;
-        }
-
-        #tabelitem tbody tr:hover td {
-            background: #f9fafb;
         }
     </style>
 @endsection
@@ -157,7 +105,7 @@
                     {{-- Bar kolom tersembunyi — diisi ReportTable.init() (lihat $(document).ready). --}}
                     <div id="rtBar"></div>
 
-                    <table id="tabel" class="data-table po-aksi-hover">
+                    <table id="tabel" class="data-table po-aksi-hover po-list-tb">
                         <thead>
                             <tr>
                                 <th style="padding: 4px 12px;" scope="col">Actions</th>
@@ -313,14 +261,13 @@
         </div>
 
         <div class="showhidemodalbodyaddmain container-fluid" id="modalBodyAddMainItems">
-            {{-- Tampilan tabel item disamakan dengan tabel daftar #tabel (lihat blok CSS #tabelitem di
-                 @section('css')): kartu berbingkai + kotak scroll .po-table-wrap dengan judul kolom
-                 sticky. Header tabel ini dirender ulang oleh refreshForm() (kolom Actions hilang di
+            {{-- Tabel item memakai .dph-table-outer/.dph-table-wrap/.dph-tb (tableMaster2.css).
+                 Header tabel ini dirender ulang oleh refreshForm() (kolom Actions hilang di
                  mode Detail). --}}
             <div class="container-fluid mt-4">
-                <div class="po-item-card">
-                    <div class="po-table-wrap" style="max-height:40vh;">
-                        <table id="tabelitem" class="data-table">
+                <div class="dph-table-outer">
+                    <div class="dph-table-wrap" style="max-height:40vh;">
+                        <table id="tabelitem" class="dph-tb">
                             <thead id="tabelitem_header">
                                 <tr>
                                     <th>Kode Barang</th>
@@ -2101,10 +2048,10 @@
                 <td class="text-right">${item.HrgADO ? formatCurrency(item.HrgADO) : '0.00'}</td>
                 <td class="text-right">${item.HrgAdi ? formatCurrency(item.HrgAdi) : '0.00'}</td>
                 ${gtipeform == g_tipeformDetail ? `` :
-                `<td>
+                `<td class="text-center">
                                   <div class="action-buttons">
-                                    <button class="btn btn-action-sm btn-action-success" type="button" onclick="buttonItemEdit(${i})"><i class="bi bi-pen"></i></button>
-                                    <button class="btn btn-action-sm btn-action-danger" type="button" onclick="buttonItemDelete(${i})"><i class="bi bi-trash"></i></button>
+                                    <button class="btn-action-sm btn-action-success" type="button" onclick="buttonItemEdit(${i})"><i class="bi bi-pen"></i></button>
+                                    <button class="btn-action-sm btn-action-danger" type="button" onclick="buttonItemDelete(${i})"><i class="bi bi-trash"></i></button>
                                   </div>
                                 </td>`}
               </tr>`;

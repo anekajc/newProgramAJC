@@ -700,3 +700,326 @@
 .btn-browsing:hover,
 .btn-browsing:focus { background-color: #dce6ff; border-color: #b9c9ff; color: #1d4ed8; }
 .btn-browsing:disabled { background-color: #f1f3f5; border-color: #dee2e6; color: #adb5bd; }
+
+/* =====================================================================
+   .po-list-tb: tabel list utama (#tabel, #tabel2, #tabel3, #tabelRetur) bergaya Kas
+   ---------------------------------------------------------------------
+   Dipindah dari <style> accounting/kas.blade.php (dan salinan identiknya di bank.blade.php)
+   supaya halaman lain bisa memakai tampilan yang sama tanpa menyalin. Opt-in: pasang kelas
+   po-list-tb pada <table id="tabel" class="data-table po-aksi-hover po-list-tb">.
+   Blok ini mencakup #tabel, #tabel2, #tabel3 dan #tabelRetur (tab-tab halaman gudang): setiap
+   aturan punya kembaran #tabel2/#tabel3/#tabelRetur di aturan yang sama. Dipakai: Kas, Bank, dan halaman list di resources/views/gudang/.
+   Selektor memakai `#tabel#tabel` (id diulang) dan `#tabel_wrapper.dataTables_wrapper` supaya
+   bobotnya sama dengan versi lama `#page1 #tabel` / `#page1 .dataTables_wrapper` tanpa
+   bergantung pada <div id="page1"> (beberapa halaman gudang tidak punya #page1); trik id
+   ganda yang sama dipakai picker-kas.css (#pk#pk).
+
+   Setiap selektor asli hanya ditambah :where(.po-list-tb) / :where(:has(table.po-list-tb)).
+   :where() bernilai spesifisitas NOL, jadi bobot setiap aturan sama persis dengan versi
+   page-local sebelumnya. Itu penting karena file ini dimuat SEBELUM @yield('css') dan
+   <style> layout: aturan yang dulu menang karena urutan sumber tetap menang karena
+   spesifisitasnya (semuanya membawa #tabel, lebih berat dari aturan file lain).
+
+   Gaya dasar .data-table (tabel, thead th, tbody td, baris terakhir, hover) tidak ditulis
+   di sini - sudah dideklarasikan layout newmasterTest di <style>-nya sendiri, yang dimuat
+   SETELAH @yield('css') sehingga selalu menang (sama seperti marketing/so.blade.php).
+   ===================================================================== */
+
+/* DataTables (autoWidth bawaan = true) selalu menulis hasil pengukurannya sebagai
+   inline style pada <table>, yang mengalahkan `.data-table { width: 100% }`.
+   Dipakai min-width, BUKAN width. */
+#tabel:where(.po-list-tb),
+#tabel2:where(.po-list-tb),
+#tabel3:where(.po-list-tb),
+#tabelRetur:where(.po-list-tb) { min-width: 100%; }
+
+/* ---------- Kolom Aksi - tombol bulat kecil warna pastel ---------- */
+#tabel:where(.po-list-tb) td:first-child:not([colspan]),
+#tabel2:where(.po-list-tb) td:first-child:not([colspan]),
+#tabel3:where(.po-list-tb) td:first-child:not([colspan]),
+#tabelRetur:where(.po-list-tb) td:first-child:not([colspan]) { vertical-align: middle; }
+
+#tabel:where(.po-list-tb) td:first-child .po-aksi-wrap,
+#tabel2:where(.po-list-tb) td:first-child .po-aksi-wrap,
+#tabel3:where(.po-list-tb) td:first-child .po-aksi-wrap,
+#tabelRetur:where(.po-list-tb) td:first-child .po-aksi-wrap {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  align-items: center;
+}
+
+#tabel:where(.po-list-tb) td:first-child .btn,
+#tabel2:where(.po-list-tb) td:first-child .btn,
+#tabel3:where(.po-list-tb) td:first-child .btn,
+#tabelRetur:where(.po-list-tb) td:first-child .btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  font-size: 13px;
+  border: 1px solid transparent;
+  box-shadow: none;
+  transition: all .12s ease;
+}
+
+#tabel:where(.po-list-tb) td:first-child .btn:hover,
+#tabel2:where(.po-list-tb) td:first-child .btn:hover,
+#tabel3:where(.po-list-tb) td:first-child .btn:hover,
+#tabelRetur:where(.po-list-tb) td:first-child .btn:hover {
+  filter: brightness(0.97);
+  transform: translateY(-1px);
+}
+
+#tabel:where(.po-list-tb) td:first-child .btn-success,
+#tabel2:where(.po-list-tb) td:first-child .btn-success,
+#tabel3:where(.po-list-tb) td:first-child .btn-success,
+#tabelRetur:where(.po-list-tb) td:first-child .btn-success { color: #16a34a; border-color: #cdebd7; background: #e7f7ed; }
+#tabel:where(.po-list-tb) td:first-child .btn-warning,
+#tabel2:where(.po-list-tb) td:first-child .btn-warning,
+#tabel3:where(.po-list-tb) td:first-child .btn-warning,
+#tabelRetur:where(.po-list-tb) td:first-child .btn-warning { color: #b45309; border-color: #fbe3bd; background: #fef3e0; }
+#tabel:where(.po-list-tb) td:first-child .btn-primary,
+#tabel2:where(.po-list-tb) td:first-child .btn-primary,
+#tabel3:where(.po-list-tb) td:first-child .btn-primary,
+#tabelRetur:where(.po-list-tb) td:first-child .btn-primary { color: #2563eb; border-color: #cfdcff; background: #e8edff; }
+#tabel:where(.po-list-tb) td:first-child .btn-danger,
+#tabel2:where(.po-list-tb) td:first-child .btn-danger,
+#tabel3:where(.po-list-tb) td:first-child .btn-danger,
+#tabelRetur:where(.po-list-tb) td:first-child .btn-danger  { color: #dc2626; border-color: #f7cfcf; background: #fdeaea; }
+#tabel:where(.po-list-tb) td:first-child .btn-info,
+#tabel2:where(.po-list-tb) td:first-child .btn-info,
+#tabel3:where(.po-list-tb) td:first-child .btn-info,
+#tabelRetur:where(.po-list-tb) td:first-child .btn-info    { color: #0891b2; border-color: #a5f3fc; background: #ecfeff; }
+
+/* Tombol di kolom Aksi baru muncul saat barisnya di-hover. */
+table.data-table.po-aksi-hover:where(.po-list-tb) tbody td:first-child .btn {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity .12s ease;
+}
+table.data-table.po-aksi-hover:where(.po-list-tb) tbody tr:hover td:first-child .btn {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------------
+   Penetral kebocoran gaya - halaman pemakai masih memuat report-table.css/tableMaster2.css/
+   newmaster.css (form tambah/detail/otorisasi dan modal picker masih memakainya). Aturan di
+   bawah HANYA menimpa balik nilai file-file itu supaya tabel list tetap identik dengan
+   memorialkoreksi/bonsementara.
+
+   font-size/color/padding SENGAJA TANPA !important - tableMaster2.css tidak menandai
+   ketiganya !important pada #tabel tbody td (beda dengan border-color di bawah, yang
+   DIPAKSA !important lewat aturan terpisah `#tabel, #tabel th, #tabel td`), jadi
+   spesifisitas ekstra dari ID ganda #tabel#tabel di sini sudah cukup menang tanpa !important. Kalau
+   dipaksa !important, itu akan mengalahkan Bootstrap .text-success/.text-danger (yang
+   !important) pada sel Oto - ikon centang/silang di kolom Oto jadi hitam alih-alih
+   hijau/merah.
+
+   newmaster.css: `table tbody td { padding: 0 10px !important }` global sengaja TIDAK
+   ditimpa - baris dibuat rapat (0 10px) persis seperti memorialkoreksi. padding 13px 14px
+   milik tableMaster2.css (#tabel tbody td di atas) tidak !important, jadi ikut kalah.
+   --------------------------------------------------------------------- */
+
+/* tableMaster2.css: skin khusus id #tabel - dikembalikan ke nilai .data-table layout. */
+#tabel#tabel:where(.po-list-tb) thead th,
+#tabel2#tabel2:where(.po-list-tb) thead th,
+#tabel3#tabel3:where(.po-list-tb) thead th,
+#tabelRetur#tabelRetur:where(.po-list-tb) thead th {
+  background: #f9fafb !important;
+  color: var(--text-muted, #6b7280) !important;
+  font-size: 12px !important;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border, #e5e7eb) !important;
+  border-top: none;
+  white-space: nowrap; /* judul sebaris - kolom panjang digeser lewat scroll horizontal .po-table-wrap */
+}
+#tabel#tabel:where(.po-list-tb) tbody td,
+#tabel2#tabel2:where(.po-list-tb) tbody td,
+#tabel3#tabel3:where(.po-list-tb) tbody td,
+#tabelRetur#tabelRetur:where(.po-list-tb) tbody td {
+  font-size: 13px;
+  color: var(--text-main, #1f2937);
+  border-color: #f3f4f6 !important;
+  border-left: none;
+  border-right: none;
+  white-space: nowrap; /* isi sebaris, sama seperti memorialkoreksi */
+}
+#tabel#tabel:where(.po-list-tb) tbody tr:hover,
+#tabel2#tabel2:where(.po-list-tb) tbody tr:hover,
+#tabel3#tabel3:where(.po-list-tb) tbody tr:hover,
+#tabelRetur#tabelRetur:where(.po-list-tb) tbody tr:hover { background-color: transparent !important; }
+#tabel#tabel:where(.po-list-tb) td:last-child,
+#tabel2#tabel2:where(.po-list-tb) td:last-child,
+#tabel3#tabel3:where(.po-list-tb) td:last-child,
+#tabelRetur#tabelRetur:where(.po-list-tb) td:last-child { font-weight: inherit !important; }
+
+/* tableMaster2.css: chrome DataTables (panjang halaman/info/pagination) diwarnai ungu
+   (--sp-primary) dan diberi padding tambahan - dikembalikan ke nilai bawaan
+   jquery.dataTables.css 1.13.2. Hanya wrapper yang berisi tabel .po-list-tb. */
+#tabel_wrapper.dataTables_wrapper:where(:has(table.po-list-tb)),
+#tabel2_wrapper.dataTables_wrapper:where(:has(table.po-list-tb)),
+#tabel3_wrapper.dataTables_wrapper:where(:has(table.po-list-tb)),
+#tabelRetur_wrapper.dataTables_wrapper:where(:has(table.po-list-tb)) { padding: 0; }
+#tabel_wrapper.dataTables_wrapper:where(:has(table.po-list-tb)) .dataTables_paginate .paginate_button,
+#tabel2_wrapper.dataTables_wrapper:where(:has(table.po-list-tb)) .dataTables_paginate .paginate_button,
+#tabel3_wrapper.dataTables_wrapper:where(:has(table.po-list-tb)) .dataTables_paginate .paginate_button,
+#tabelRetur_wrapper.dataTables_wrapper:where(:has(table.po-list-tb)) .dataTables_paginate .paginate_button {
+  border-radius: 2px !important;
+  margin-left: 2px;
+  border: 1px solid transparent !important;
+  color: #333 !important;
+}
+#tabel_wrapper.dataTables_wrapper:where(:has(table.po-list-tb)) .dataTables_paginate .paginate_button.current,
+#tabel2_wrapper.dataTables_wrapper:where(:has(table.po-list-tb)) .dataTables_paginate .paginate_button.current,
+#tabel3_wrapper.dataTables_wrapper:where(:has(table.po-list-tb)) .dataTables_paginate .paginate_button.current,
+#tabelRetur_wrapper.dataTables_wrapper:where(:has(table.po-list-tb)) .dataTables_paginate .paginate_button.current {
+  background: #fff !important;
+  border-color: #979797 !important;
+  color: #333 !important;
+}
+#tabel_wrapper.dataTables_wrapper:where(:has(table.po-list-tb)) .dataTables_info,
+#tabel2_wrapper.dataTables_wrapper:where(:has(table.po-list-tb)) .dataTables_info,
+#tabel3_wrapper.dataTables_wrapper:where(:has(table.po-list-tb)) .dataTables_info,
+#tabelRetur_wrapper.dataTables_wrapper:where(:has(table.po-list-tb)) .dataTables_info {
+  color: inherit;
+  font-size: inherit;
+  padding-top: 0.755em !important;
+}
+
+/* =====================================================================
+   .dph-tb: tabel form (tambah/edit/detail) bergaya Pengajuan DPH Tunai
+   ---------------------------------------------------------------------
+   Opt-in markup: <div class="dph-table-outer"><div class="dph-table-wrap">
+   <table id="..." class="dph-tb">. Dipindah dari public/css/pengajuandphtunai.css.
+   ===================================================================== */
+/* Asal: #page4 Pengajuan DPH Tunai — table look modelled on
+   report-table.css's .tb-report/.tb visual language (bordered card, sticky header, hover
+   rows, right-aligned numeric columns), but written standalone instead of reusing
+   .tb-report: that class also does a hard `.tb-report * { margin:0; padding:0 }` reset,
+   which would squash the live .form-control/.input-group/.btn-chip-biru controls that
+   live inside this table's rows. See docs/new-design-gudang-style-guide.md for the
+   landmine this avoids. */
+.dph-table-outer {
+    border: 1px solid #E3E6F0;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.dph-table-wrap {
+    max-height: 65vh;
+    overflow: auto;
+    background: #fff;
+}
+
+.dph-tb {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.dph-tb thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #FAFBFF;
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #6B7280;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    border-bottom: 2px solid #E3E6F0;
+    white-space: nowrap;
+    text-align: left;
+}
+
+.dph-tb thead th.num {
+    text-align: right;
+}
+
+.dph-tb tbody td {
+    /* !important: defeats public/css/newmaster.css's blanket
+       `table tbody td { padding: 0 10px !important }` (loaded by the newmasterTest layout
+       this page extends) — see report-table.css's identical note for the same issue. */
+    padding: 8px 12px !important;
+    border-bottom: 1px solid #F1F5F9;
+    vertical-align: middle;
+}
+
+/* newmaster.css also carries `table.dataTable tbody td { padding: 0 10px !important }` in the
+   same rule group — that selector's extra class (.dataTable, which DataTables' own JS adds to
+   any table it's initialized on) outranks the plain `.dph-tb tbody td` above (1 class + 3 types
+   beats 1 class + 2 types), so any .dph-tb picker table that also gets $(...).DataTable() called
+   on it (e.g. accounting/bank's Lawan/Bon/Custsupp/Akumulasi Biaya/Customer pickers) silently
+   lost its vertical padding back to 0. Match the extra class here too so this rule wins again. */
+.dph-tb.dataTable tbody td {
+    padding: 8px 12px !important;
+    border-bottom: 1px solid #F1F5F9;
+    vertical-align: middle;
+}
+
+.dph-tb tbody tr:hover {
+    background: #F8F9FF;
+}
+
+/* Every cell in a row already gets vertical-align:middle above, but that only centers the
+   TD's content BOX — it can't fix block children whose own layout fights it: Bootstrap's
+   .form-group has a margin-bottom that inflates the box unevenly, and .form-check-input is
+   position:absolute inside a .form-check that isn't a positioning context, so it doesn't
+   really participate in the row's flow at all. Neutralize both so every cell (checkbox,
+   date, input-group, plain text) lines up on the same center line. */
+.dph-tb .form-group {
+    margin-bottom: 0;
+}
+
+.dph-tb .form-check {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-left: 0;
+    margin: 0;
+    min-height: 30px;
+}
+
+.dph-tb .form-check-input {
+    position: static;
+    margin: 0;
+}
+
+.dph-tb .input-group {
+    align-items: center;
+}
+
+/* Baris input inline di tabel form .dph-tb: Tambah di <tfoot>, Edit di baris <tbody> itu
+   sendiri (<tr class="dph-inline-row">). Pola yang sama dengan Bon Sementara / KL inline
+   Pengajuan DPH Tunai, dipakai gudang/gudangpermintaansample.blade.php. Padding .dph-tb di
+   atas hanya untuk tbody, jadi tfoot diberi padding sendiri. */
+.dph-tb tfoot td {
+    padding: 6px 12px;
+    border-top: 1px dashed #E3E6F0;
+    background: #FAFBFF;
+    vertical-align: middle;
+}
+.dph-tb tbody tr.dph-inline-row td {
+    background: #FAFBFF;
+}
+.dph-tb .dph-inline-inp {
+    height: 30px;
+    border-radius: 8px;
+    font-size: 13px;
+    min-width: 110px;
+}
+.dph-tb .dph-inline-num {
+    min-width: 100px;
+    font-variant-numeric: tabular-nums;
+}
+.dph-tb .dph-inline-row .btn-chip-biru {
+    height: 30px;
+}

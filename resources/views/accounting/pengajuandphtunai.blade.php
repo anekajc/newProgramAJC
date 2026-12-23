@@ -986,97 +986,41 @@
             </div>
         </div>
 
-        <div class="row showhidelistpengajuandph">
-            <div class="col-md-4">
-                <div class="row">
-                    <div class="col-md-4">
-                        <div class="form-group">
-                            <label>No Bukti</label>
-                        </div>
-                    </div>
-                    <div class="col-md-8">
-                        <div class="form-group">
-                            <input type="hidden" class="form-control" id="input_modal_nourut"
-                                placeholder="" disabled>
-                            <input type="text" class="form-control" id="input_modal_nobukti"
-                                placeholder="No Bukti" disabled>
-                        </div>
-                    </div>
-                </div>
+        {{-- Header #page4: 4 field + Proses/Cari dalam SATU baris (flex). No Bukti, Tanggal dan
+             Valas tetap memakai kelas .showhidelistpengajuandph per field, jadi saat tambah ke DPH
+             yang sudah ada (field itu di-hide) JTHTempo otomatis bergeser ke kiri. --}}
+        <div class="dph4-bar">
+            <div class="dph4-field showhidelistpengajuandph">
+                <label for="input_modal_nobukti" class="mb-0">No Bukti</label>
+                <input type="hidden" class="form-control" id="input_modal_nourut"
+                    placeholder="" disabled>
+                <input type="text" class="form-control dph4-w-bukti" id="input_modal_nobukti"
+                    placeholder="No Bukti" disabled>
             </div>
-            <div class="col-md-4">
-                <div class="row">
-                    <div class="col-md-4">
-                        <div class="form-group">
-                            <label>Tanggal</label>
-                        </div>
-                    </div>
-                    <div class="col-md-8">
-                        <div class="form-group">
-                            <input type="date" class="form-control text-center"
-                                id="input_modal_tanggal" placeholder="">
-                        </div>
-                    </div>
-                </div>
-
+            <div class="dph4-field showhidelistpengajuandph">
+                <label for="input_modal_tanggal" class="mb-0">Tanggal</label>
+                <input type="date" class="form-control text-center dph4-w-tgl"
+                    id="input_modal_tanggal" placeholder="">
             </div>
-
-        </div>
-
-        <div class="row" style="margin-top: -10px">
-            <div class="col-md-4 showhidelistpengajuandph">
-                <div class="row">
-                    <div class="col-md-4">
-                        <div class="form-group">
-                            <label>Valas</label>
-                        </div>
-                    </div>
-                    <div class="col-md-8">
-                        <div class="input-group form-group">
-                            <input id="input_modal_valas" type="text" class="form-control"
-                                disabled>
-
-                            {{-- <button id="buttonAddListValas" type="button"
-                                onclick="buttonAddListValas()" class="btn btn-primary">+</button> --}}
-
-                        </div>
-                    </div>
-                </div>
-
+            <div class="dph4-field showhidelistpengajuandph">
+                <label for="input_modal_valas" class="mb-0">Valas</label>
+                <input id="input_modal_valas" type="text" class="form-control text-center dph4-w-valas"
+                    disabled>
+                {{-- <button id="buttonAddListValas" type="button"
+                    onclick="buttonAddListValas()" class="btn btn-primary">+</button> --}}
             </div>
-
-            <div class="col-md-4">
-                <div class="row">
-                    <div class="col-md-4">
-                        <div class="form-group">
-                            <label>JTHTempo</label>
-                        </div>
-                    </div>
-                    <div class="col-md-8">
-                        <div class="input-group form-group">
-                            <input id="input_modal_tanggaljatuhtempo" type="date"
-                                class="form-control text-center">
-                        </div>
-                    </div>
-                </div>
+            <div class="dph4-field">
+                <label for="input_modal_tanggaljatuhtempo" class="mb-0">JTHTempo</label>
+                <input id="input_modal_tanggaljatuhtempo" type="date"
+                    class="form-control text-center dph4-w-tgl">
             </div>
-            <div class="col-md-4">
-                <div class="row">
-                    <div class="col-md-4">
-                        <div class="input-group form-group">
-                            <button id="buttonRefreshListPengajuan" type="button"
-                                onclick="buttonRefreshListPengajuan()"
-                                class="btn btn-chip-biru">Proses</button>
-                        </div>
-                    </div>
-                    <div class="col-md-8">
-                        <div class="form-group">
-                            <input class="po-search-inp" type="search" id="searchListPengajuan"
-                                placeholder="Cari data" autocomplete="off" style="width: 100%"
-                                oninput="filterListPengajuan()">
-                        </div>
-                    </div>
-                </div>
+            <div class="dph4-tools">
+                <button id="buttonRefreshListPengajuan" type="button"
+                    onclick="buttonRefreshListPengajuan()"
+                    class="btn btn-chip-biru">Proses</button>
+                <input class="po-search-inp dph4-search" type="search" id="searchListPengajuan"
+                    placeholder="Cari data" autocomplete="off"
+                    oninput="filterListPengajuan()">
             </div>
         </div>
 
@@ -1134,76 +1078,31 @@
                     <div id="" class="">
                         <div class="modal-body">
                             <div class="container-fluid">
-                                <div class="row">
-
-                                    <div class="col-md-3">
-                                        <div class="row">
-                                            <div class="col-md-4">
-                                                <div class="form-group">
-                                                    <label>Nilai Nota</label>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <div class="form-group">
-                                                    <input type="text" class="form-control text-right"
-                                                        id="input_modalx_nilainotadibayar" disabled>
-                                                </div>
-                                            </div>
-                                        </div>
+                                {{-- Header invoice dalam satu baris: 4 sel sama lebar, label + input berdampingan
+                                     (d-flex). Urutan: dua nilai uang dulu, lalu No/Tgl Invoice. --}}
+                                <div class="row align-items-center">
+                                    <div class="col-md-3 d-flex align-items-center">
+                                        <label class="mb-0 mr-2 text-nowrap flex-shrink-0"
+                                            for="input_modalx_nilainotadibayar">Nilai Nota</label>
+                                        <input type="text" class="form-control text-right"
+                                            id="input_modalx_nilainotadibayar" disabled>
                                     </div>
-
-                                    <div class="col-md-3">
-                                        <div class="row">
-                                            <div class="col-md-4">
-                                                <div class="form-group">
-                                                    <label>No Invoice</label>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-8">
-                                                <div class="form-group">
-                                                    <input type="text" class="form-control "
-                                                        id="input_modalx_noinvoice">
-                                                </div>
-                                            </div>
-
-                                        </div>
+                                    <div class="col-md-3 d-flex align-items-center">
+                                        <label class="mb-0 mr-2 text-nowrap flex-shrink-0"
+                                            for="input_modalx_dibayar">Dibayar</label>
+                                        <input type="text" class="form-control text-right"
+                                            id="input_modalx_dibayar" disabled>
                                     </div>
-
-                                </div>
-
-                                <div class="row" style="margin-top: -10px">
-
-                                    <div class="col-md-3">
-                                        <div class="row">
-                                            <div class="col-md-4">
-                                                <div class="form-group">
-                                                    <label>Dibayar</label>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <div class="form-group">
-                                                    <input type="text" class="form-control text-right"
-                                                        id="input_modalx_dibayar">
-                                                </div>
-                                            </div>
-                                        </div>
+                                    <div class="col-md-3 d-flex align-items-center">
+                                        <label class="mb-0 mr-2 text-nowrap flex-shrink-0"
+                                            for="input_modalx_noinvoice">No Invoice</label>
+                                        <input type="text" class="form-control" id="input_modalx_noinvoice" disabled>
                                     </div>
-
-                                    <div class="col-md-3">
-                                        <div class="row">
-                                            <div class="col-md-4">
-                                                <div class="form-group">
-                                                    <label>Tgl Invoice</label>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-8">
-                                                <div class="form-group">
-                                                    <input type="date" class="form-control text-center"
-                                                        id="input_modalx_tanggalinvoice">
-
-                                                </div>
-                                            </div>
-                                        </div>
+                                    <div class="col-md-3 d-flex align-items-center">
+                                        <label class="mb-0 mr-2 text-nowrap flex-shrink-0"
+                                            for="input_modalx_tanggalinvoice">Tgl Invoice</label>
+                                        <input type="date" class="form-control text-center"
+                                            id="input_modalx_tanggalinvoice" disabled>
                                     </div>
                                 </div>
                                 <div class="row mt-2" style="margin-top: 0">
@@ -1214,73 +1113,6 @@
                                         <button type="button" id="buttonAddKL"
                                             class="btn btn-primary btn-action-primary btn-pill-primary"
                                             onclick="buttonAddKL()">+ KL</button>
-                                        <!-- <button id="buttonSubmitAddEdit" type="button" onclick="submitAddEdit()" class="btn btn-primary" >Edit</button> -->
-                                    </div>
-                                </div>
-                            </div>
-                            <div id="formAddKL" class="container-fluid showhideitemKL">
-                                <!-- <div class="line"></div> -->
-                                <!-- <div class="row"> -->
-                                <div class="col-12">
-                                    <hr />
-                                    <div class="row">
-                                        <div class="col-md-12">
-                                            <h4 id="">Tambah KL</h4>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <div class="row">
-                                                <div class="col-md-2">
-                                                    <div class="form-group">
-                                                        <label>Jumlah</label>
-                                                    </div>
-                                                </div>
-                                                <!-- <div class="col-4 text-right">
-
-                          </div> -->
-                                                <div class="col-md-4">
-                                                    <div class="input-group form-group">
-                                                        <input id="input_modalx_kurangbayar" type="number"
-                                                            value="0.00" class="text-right form-control">
-
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="row" style="margin-top: -10px">
-                                        <div class="col-md-6">
-                                            <div class="row">
-                                                <div class="col-md-2">
-                                                    <div class="form-group">
-                                                        <label>Perk KL</label>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-6">
-                                                    <div class="form-group input-group">
-                                                        <input type="text" class="form-control" placeholder="Perkiraan"
-                                                            id="input_modalx_perkiraankurangbayar"
-                                                            onkeypress="onKeyPressPerkiraanLB(event, 'kurangbayar')">
-                                                        <input type="text" class="form-control"
-                                                            id="input_modalx_namaperkiraankurangbayar" disabled>
-                                                        <button type="button"
-                                                            onclick="openPickerPerkiraanLB('kurangbayar')"
-                                                            class="btn btn-chip-biru"><i class="bi bi-search"></i></button>
-
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="row mt-2" style="margin-top: 0" id="contentContainer">
-                                    <div class="col-md-12 text-right mt-4">
-                                        <button type="button" class="btn btn-action-danger btn-danger btn-pill-primary"
-                                            onclick="buttonAddBatalKL()">Batal</button>
-
-                                        <button id="buttonSubmitAddKL" type="button" onclick="submitAddKL()"
-                                            class="btn btn-primary btn-action-primary btn-pill-primary">Simpan</button>
                                         <!-- <button id="buttonSubmitAddEdit" type="button" onclick="submitAddEdit()" class="btn btn-primary" >Edit</button> -->
                                     </div>
                                 </div>
@@ -1306,6 +1138,50 @@
                                                         <td>-</td>
                                                     </tr>
                                                 </tbody>
+                                                {{-- Tambah KL INLINE (pola bonsementara.blade.php): baris input di <tfoot>, di
+                                                     bawah baris KL yang ada. <tbody> digambar ulang oleh refreshTableKL(),
+                                                     <tfoot> tidak, jadi baris ini aman. Tampil lewat buttonAddKL(), sembunyi
+                                                     lewat class .showhideitemKL. ID input sama dengan form lama (submitAddKL()
+                                                     & picker Perkiraan 'kurangbayar' membacanya). --}}
+                                                <tfoot>
+                                                    <tr class="kl-inline-row showhideitemKL" style="display:none">
+                                                        <td>
+                                                            <input id="input_modalx_kurangbayar" type="text"
+                                                                inputmode="decimal" value="0.00"
+                                                                class="form-control form-control-sm kl-inline-inp kl-inline-num text-right"
+                                                                aria-label="Kurang Bayar"
+                                                                oninput="formatAngkaKetik(this)" onblur="formatAngkaInput(this)"
+                                                                onkeydown="onKeyDownKLInline(event, 'add', true)">
+                                                        </td>
+                                                        <td>
+                                                            <div class="input-group input-group-sm flex-nowrap">
+                                                                <input type="text" class="form-control kl-inline-inp"
+                                                                    placeholder="Perkiraan" aria-label="Perkiraan KL"
+                                                                    id="input_modalx_perkiraankurangbayar"
+                                                                    onkeypress="onKeyPressPerkiraanLB(event, 'kurangbayar')"
+                                                                    onkeydown="onKeyDownKLInline(event, 'add', false)">
+                                                                <button type="button" title="Cari Perkiraan"
+                                                                    onclick="openPickerPerkiraanLB('kurangbayar')"
+                                                                    class="btn btn-chip-biru"><i class="bi bi-search"></i></button>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <input type="text" class="form-control form-control-sm kl-inline-inp"
+                                                                aria-label="Nama perkiraan KL"
+                                                                id="input_modalx_namaperkiraankurangbayar" disabled>
+                                                        </td>
+                                                        <td class="text-center">
+                                                            <div class="action-buttons">
+                                                                <button id="buttonSubmitAddKL" type="button"
+                                                                    class="btn-action-sm btn-action-success" title="Simpan"
+                                                                    onclick="submitAddKL()"><i class="bi bi-check2"></i></button>
+                                                                <button type="button" class="btn-action-sm btn-action-danger"
+                                                                    title="Batal" onclick="buttonAddBatalKL()"><i
+                                                                        class="bi bi-x"></i></button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                </tfoot>
                                             </table>
                                         </div>
                                     </div>
@@ -1341,72 +1217,32 @@
 
                             <div class="container-fluid">
 
-                                <div class="row">
-                                    <div class="col-md-3">
-                                        <div class="row">
-                                            <div class="col-md-4">
-                                                <div class="form-group">
-                                                    <label>Nilai Nota</label>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <div class="form-group">
-                                                    <input type="text" class="form-control text-right"
-                                                        id="input_modalxedit_nilainotadibayar" disabled>
-                                                </div>
-                                            </div>
-                                        </div>
+                                {{-- Sama seperti header #formX: satu baris, 4 sel sama lebar. Di sini Dibayar &
+                                     Tgl Invoice bisa diubah (beda dengan #formX yang terkunci). --}}
+                                <div class="row align-items-center">
+                                    <div class="col-md-3 d-flex align-items-center">
+                                        <label class="mb-0 mr-2 text-nowrap flex-shrink-0"
+                                            for="input_modalxedit_nilainotadibayar">Nilai Nota</label>
+                                        <input type="text" class="form-control text-right"
+                                            id="input_modalxedit_nilainotadibayar" disabled>
                                     </div>
-
-                                    <div class="col-md-3">
-                                        <div class="row">
-                                            <div class="col-md-4">
-                                                <div class="form-group">
-                                                    <label>No Invoice</label>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-8">
-                                                <div class="form-group">
-                                                    <input type="text" class="form-control "
-                                                        id="input_modalxedit_noinvoice">
-                                                </div>
-                                            </div>
-                                        </div>
+                                    <div class="col-md-3 d-flex align-items-center">
+                                        <label class="mb-0 mr-2 text-nowrap flex-shrink-0"
+                                            for="input_modalxedit_dibayar">Dibayar</label>
+                                        <input type="text" class="form-control text-right"
+                                            id="input_modalxedit_dibayar" oninput="formatAngkaKetik(this)"
+                                            onblur="formatAngkaInput(this)">
                                     </div>
-                                </div>
-
-                                <div class="row" style="margin-top: -10px">
-                                    <div class="col-md-3">
-                                        <div class="row">
-                                            <div class="col-md-4">
-                                                <div class="form-group">
-                                                    <label>Dibayar</label>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <div class="form-group">
-                                                    <input type="text" class="form-control text-right"
-                                                        id="input_modalxedit_dibayar" oninput="formatAngkaKetik(this)"
-                                                        onblur="formatAngkaInput(this)">
-                                                </div>
-                                            </div>
-                                        </div>
+                                    <div class="col-md-3 d-flex align-items-center">
+                                        <label class="mb-0 mr-2 text-nowrap flex-shrink-0"
+                                            for="input_modalxedit_noinvoice">No Invoice</label>
+                                        <input type="text" class="form-control" id="input_modalxedit_noinvoice">
                                     </div>
-                                    <div class="col-md-3">
-                                        <div class="row">
-                                            <div class="col-md-4">
-                                                <div class="form-group">
-                                                    <label>Tgl Invoice</label>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-8">
-                                                <div class="form-group">
-                                                    <input type="date" class="form-control text-center"
-                                                        id="input_modalxedit_tanggalinvoice">
-
-                                                </div>
-                                            </div>
-                                        </div>
+                                    <div class="col-md-3 d-flex align-items-center">
+                                        <label class="mb-0 mr-2 text-nowrap flex-shrink-0"
+                                            for="input_modalxedit_tanggalinvoice">Tgl Invoice</label>
+                                        <input type="date" class="form-control text-center"
+                                            id="input_modalxedit_tanggalinvoice">
                                     </div>
                                 </div>
                                 <div class="row mt-2" style="margin-top: 0">
@@ -1421,80 +1257,6 @@
                                     </div>
                                 </div>
                             </div>
-                            <div id="formAddKLEdit" class="container-fluid showhideitemKLEdit">
-                                <!-- <div class="line"></div> -->
-                                <!-- <div class="row"> -->
-
-                                <div class="col-12">
-                                    <hr />
-                                    <div class="row">
-                                        <div class="col-md-12">
-                                            <h4 id="">Tambah KL</h4>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <div class="row">
-                                                <div class="col-md-2">
-                                                    <div class="form-group">
-                                                        <label>Jumlah</label>
-                                                    </div>
-                                                </div>
-                                                <!-- <div class="col-4 text-right">
-
-                              </div> -->
-                                                <div class="col-md-4">
-                                                    <div class="input-group form-group">
-                                                        <input id="input_modalxedit_kurangbayar" type="text"
-                                                            value="0.00" class="text-right form-control"
-                                                            oninput="formatAngkaKetik(this)" onblur="formatAngkaInput(this)">
-
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="row" style="margin-top: -10px">
-                                        <div class="col-md-6">
-                                            <div class="row">
-                                                <div class="col-md-2">
-                                                    <div class="form-group">
-                                                        <label>Perk KL</label>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-6">
-                                                    <div class="form-group input-group">
-                                                        <input type="text" class="form-control" placeholder="Perkiraan"
-                                                            id="input_modalx_perkiraankurangbayaredit"
-                                                            onkeypress="onKeyPressPerkiraanLB(event, 'kurangbayaredit')">
-                                                        <input type="text" class="form-control"
-                                                            id="input_modalx_namaperkiraankurangbayaredit" disabled>
-                                                        <button type="button"
-                                                            onclick="openPickerPerkiraanLB('kurangbayaredit')"
-                                                            class="btn btn-chip-biru"><i class="bi bi-search"></i></button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="row mt-2" style="margin-top: 0">
-                                    <div class="col-md-12 text-right mt-4" id="contentContainer">
-                                        <button type="button" class="btn btn-action-danger btn-danger btn-pill-primary"
-                                            onclick="buttonAddBatalKLEdit()">Batal</button>
-
-                                        <button id="buttonSubmitAddKLEdit" type="button" onclick="submitAddKLEdit()"
-                                            class="btn btn-primary btn-action-primary btn-pill-primary">Simpan</button>
-                                        <!-- <button id="buttonSubmitAddEdit" type="button" onclick="submitAddEdit()" class="btn btn-primary" >Edit</button> -->
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-
-
                             <div class="row" style="margin-top:20px">
                                 <div class="col-12">
                                     <div class="dph-table-outer">
@@ -1516,6 +1278,50 @@
                                                         <td>-</td>
                                                     </tr>
                                                 </tbody>
+                                                {{-- Tambah KL INLINE (pola bonsementara.blade.php): baris input di <tfoot>, di
+                                                     bawah baris KL yang ada. <tbody> digambar ulang oleh refreshTableKLEdit(),
+                                                     <tfoot> tidak, jadi baris ini aman. Tampil lewat buttonAddKLEdit(),
+                                                     sembunyi lewat class .showhideitemKLEdit. ID input sama dengan form lama
+                                                     (submitAddKLEdit() & picker Perkiraan 'kurangbayaredit' membacanya). --}}
+                                                <tfoot>
+                                                    <tr class="kl-inline-row showhideitemKLEdit" style="display:none">
+                                                        <td>
+                                                            <input id="input_modalxedit_kurangbayar" type="text"
+                                                                inputmode="decimal" value="0.00"
+                                                                class="form-control form-control-sm kl-inline-inp kl-inline-num text-right"
+                                                                aria-label="Kurang Bayar"
+                                                                oninput="formatAngkaKetik(this)" onblur="formatAngkaInput(this)"
+                                                                onkeydown="onKeyDownKLInline(event, 'edit', true)">
+                                                        </td>
+                                                        <td>
+                                                            <div class="input-group input-group-sm flex-nowrap">
+                                                                <input type="text" class="form-control kl-inline-inp"
+                                                                    placeholder="Perkiraan" aria-label="Perkiraan KL"
+                                                                    id="input_modalx_perkiraankurangbayaredit"
+                                                                    onkeypress="onKeyPressPerkiraanLB(event, 'kurangbayaredit')"
+                                                                    onkeydown="onKeyDownKLInline(event, 'edit', false)">
+                                                                <button type="button" title="Cari Perkiraan"
+                                                                    onclick="openPickerPerkiraanLB('kurangbayaredit')"
+                                                                    class="btn btn-chip-biru"><i class="bi bi-search"></i></button>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <input type="text" class="form-control form-control-sm kl-inline-inp"
+                                                                aria-label="Nama perkiraan KL"
+                                                                id="input_modalx_namaperkiraankurangbayaredit" disabled>
+                                                        </td>
+                                                        <td class="text-center">
+                                                            <div class="action-buttons">
+                                                                <button id="buttonSubmitAddKLEdit" type="button"
+                                                                    class="btn-action-sm btn-action-success" title="Simpan"
+                                                                    onclick="submitAddKLEdit()"><i class="bi bi-check2"></i></button>
+                                                                <button type="button" class="btn-action-sm btn-action-danger"
+                                                                    title="Batal" onclick="buttonAddBatalKLEdit()"><i
+                                                                        class="bi bi-x"></i></button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                </tfoot>
                                             </table>
                                         </div>
                                     </div>
@@ -2240,14 +2046,10 @@
         }
 
         function buttonSaveLBEdit() {
-            // let xlist = listKLEdit
-
-            let xnilainota = $("#input_modalxinvoice_nilainotadibayar").val()
-            let xtanggalinvoice = $("#input_modalxinvoice_tanggalinvoice").val()
-            let xnoinvoice = $("#input_modalxinvoice_noinvoice").val()
-
-            let xdibayar = $("#input_modalx_dibayar").val().toString().replace(/,/g, '')
-
+            // Semua nilai dibaca dari field #formXedit sendiri. (Dulu: xnilainotadibayar tidak
+            // dideklarasikan -> ReferenceError, Dibayar dibaca dari #input_modalx_dibayar milik #formX,
+            // dan #input_modalxinvoice_* tidak ada di halaman.)
+            let xnilainotadibayar = unformatAngka($("#input_modalxedit_nilainotadibayar").val())
             let dibayar = unformatAngka($("#input_modalxedit_dibayar").val())
             let noinvoice = $("#input_modalxedit_noinvoice").val()
             let tanggalinvoice = $("#input_modalxedit_tanggalinvoice").val()
@@ -2263,12 +2065,11 @@
             }
             let xtotalKL = 0
 
+            // KL yang sudah tersimpan (getDetailKLEdit mengembalikan nilaik sebagai inputKL & NilaiK).
             xlist.forEach((item, i) => {
-                xtotalKL += Number(item.inputKL)
-
-
+                xtotalKL += Number(item.inputKL ?? item.NilaiK) || 0
             });
-            if (Number(xnilainotadibayar) < Number(xdibayar) + Number(xtotalKL)) {
+            if (Number(xnilainotadibayar) < Number(dibayar) + Number(xtotalKL)) {
                 alertify.warning('KL + dibayar melebihi nilai nota ')
 
                 return
@@ -2308,7 +2109,8 @@
 
 
         function submitAddKL() {
-            let kl = $("#input_modalx_kurangbayar").val()
+            // Input inline memakai separator ribuan (formatAngkaKetik), jadi dibersihkan dulu.
+            let kl = unformatAngka($("#input_modalx_kurangbayar").val())
             let perkkl = $("#input_modalx_perkiraankurangbayar").val()
             let namaperkkl = $("#input_modalx_namaperkiraankurangbayar").val()
             // perkkl = '444'
@@ -2408,7 +2210,7 @@
                             // xTempTotalKL += Number(item.inputKL)
                             rowTablex += `
               <tr>
-                <td class="text-right">${item.NilaiK}</td>
+                <td class="text-right">${formatAngka(parseFloat(item.NilaiK || 0).toFixed(2))}</td>
                 <td>${item.Perkiraan}</td>
                 <td>${item.Keterangan}</td>
                 <td class="text-center"><div class="action-buttons"><button class="btn-action-sm btn-action-danger" data-toggle="tooltip" title="Hapus" type="button" onclick="buttonDeleteKLEdit(${i})"><i class="bi bi-trash"></i></button></div></td>
@@ -2447,7 +2249,7 @@
             if (!xlist.length) {
                 document.getElementById("tabel_data_add_list_modalx").innerHTML = `
     <tr>
-      <td class="text-center" colspan=3>Belum ada data</td>
+      <td class="text-center" colspan=4>Belum ada data</td>
     </tr>
     `
 
@@ -2458,7 +2260,7 @@
                     xTempTotalKL += Number(item.inputKL)
                     rowTablex += `
         <tr>
-          <td class="text-right">${item.inputKL}</td>
+          <td class="text-right">${formatAngka(parseFloat(item.inputKL || 0).toFixed(2))}</td>
           <td>${item.inputPerkiraanKL}</td>
           <td>${item.inputNamaPerkiraanKL}</td>
           <td class="text-center"><button class="btn btn-danger btn-sm" type="button" onclick="buttonDeleteKLEdit(${i})"><i class="bi bi-trash"></i></button></td>
@@ -2499,13 +2301,12 @@
             let xnilainotadibayar = unformatAngka($("#input_modalxedit_nilainotadibayar").val())
             let xdibayar = unformatAngka($("#input_modalxedit_dibayar").val())
 
-
+            // KL yang sudah tersimpan (getDetailKLEdit mengembalikan nilaik sebagai inputKL & NilaiK).
             xlist.forEach((item, i) => {
-                xtotalKL += Number(item.inputKL)
-
-
+                xtotalKL += Number(item.inputKL ?? item.NilaiK) || 0
             });
-            if (Number(xnilainotadibayar) < Number(xdibayar) + Number(xtotalKL)) {
+            // Sama seperti submitAddKL() di #formX: KL yang sedang ditambah ikut dihitung.
+            if (Number(xnilainotadibayar) < Number(xdibayar) + Number(xtotalKL) + Number(inputKL)) {
                 alertify.warning('KL + dibayar melebihi nilai nota ')
 
                 return
@@ -2604,7 +2405,7 @@
             if (!xlist.length) {
                 document.getElementById("tabel_data_add_list_modalx").innerHTML = `
     <tr>
-      <td class="text-center" colspan=3>Belum ada data</td>
+      <td class="text-center" colspan=4>Belum ada data</td>
     </tr>
     `
 
@@ -2615,7 +2416,7 @@
                     xTempTotalKL += Number(item.inputKL)
                     rowTablex += `
         <tr>
-          <td class="text-right">${item.inputKL}</td>
+          <td class="text-right">${formatAngka(parseFloat(item.inputKL || 0).toFixed(2))}</td>
           <td>${item.inputPerkiraanKL}</td>
           <td>${item.inputNamaPerkiraanKL}</td>
           <td class="text-center"><div class="action-buttons"><button class="btn-action-sm btn-action-danger" data-toggle="tooltip" title="Hapus" type="button" onclick="buttonDeleteKL(${i})"><i class="bi bi-trash"></i></button></div></td>
@@ -4782,6 +4583,11 @@
         }
 
         function buttonAddKL() {
+            // Baris Tambah KL inline sudah terbuka: cukup fokus, jangan timpa isian user.
+            if ($('#tabel_add_list_modalx .kl-inline-row').is(':visible')) {
+                fokusKLInline('input_modalx_kurangbayar')
+                return
+            }
 
             console.log(saveHeaderInvoice.NoFaktur)
             let xlist = listTambahKL[saveHeaderInvoice.NoFaktur]
@@ -4832,20 +4638,67 @@
 
             $('.showhideitemKL').show()
 
-            document.getElementById("input_modalx_kurangbayar").value = parseFloat(Number(xnilainota) - Number(xdibayar) -
-                Number(xtotalKL)).toFixed(2)
+            document.getElementById("input_modalx_kurangbayar").value = formatAngka(parseFloat(Number(xnilainota) -
+                Number(xdibayar) - Number(xtotalKL)).toFixed(2))
             document.getElementById("input_modalx_perkiraankurangbayar").value = ''
             document.getElementById("input_modalx_namaperkiraankurangbayar").value = ''
+            fokusKLInline('input_modalx_kurangbayar')
         }
 
 
         function buttonAddKLEdit() {
+            // Baris Tambah KL inline sudah terbuka: cukup fokus, jangan timpa isian user.
+            if ($('#tabel_add_list_modalxedit .kl-inline-row').is(':visible')) {
+                fokusKLInline('input_modalxedit_kurangbayar')
+                return
+            }
 
             $('.showhideitemKLEdit').show()
 
             document.getElementById("input_modalxedit_kurangbayar").value = '0.00'
             document.getElementById("input_modalx_perkiraankurangbayaredit").value = ''
             document.getElementById("input_modalx_namaperkiraankurangbayaredit").value = ''
+            fokusKLInline('input_modalxedit_kurangbayar')
+        }
+
+        // Gulir baris Tambah KL inline ke pandangan lalu fokus + pilih isinya (langsung bisa diketik).
+        function fokusKLInline(id) {
+            let el = document.getElementById(id)
+            if (!el) {
+                return
+            }
+            if (el.scrollIntoView) {
+                el.scrollIntoView({
+                    block: 'nearest'
+                })
+            }
+            el.focus()
+            el.select()
+        }
+
+        // Keyboard di baris Tambah KL inline (sama seperti bonsementara): Esc = Batal di kedua input,
+        // Enter = Simpan hanya di input Kurang Bayar - Enter di input Perkiraan tetap dipakai
+        // onKeyPressPerkiraanLB() untuk mencari kode. stopPropagation supaya Esc tidak ikut
+        // menutup modal #formX / #formXedit (BS4 mendengarkan keydown Esc di elemen modal).
+        function onKeyDownKLInline(e, mode, enterSimpan) {
+            if (e.key === 'Escape') {
+                e.preventDefault()
+                e.stopPropagation()
+                if (mode === 'edit') {
+                    buttonAddBatalKLEdit()
+                } else {
+                    buttonAddBatalKL()
+                }
+            } else if (e.key === 'Enter' && enterSimpan) {
+                e.preventDefault()
+                // Rapikan angka dulu (onblur belum jalan saat Enter ditekan).
+                formatAngkaInput(e.target)
+                if (mode === 'edit') {
+                    submitAddKLEdit()
+                } else {
+                    submitAddKL()
+                }
+            }
         }
 
         // function updateListPengajuan

@@ -14,6 +14,8 @@
      pill bar, po-toolbar, dan report-table.js column engine untuk #tabel (Penyerahan Sample
      -- antrian outstanding yang bisa dikunci) dan #tabel2 (Closing Penyerahan Sample --
      item yang sudah dikunci), sama seperti gudangpenyerahansample.blade.php. --}}
+{{-- Tampilan tabel list (#tabel, #tabel2) disamakan dengan Kas lewat kelas po-list-tb -
+     aturannya di public/css/tableMaster2.css (blok .po-list-tb), bukan di sini. --}}
 <style>
 .custom-tabs {
   display: inline-flex;
@@ -80,90 +82,9 @@
   max-width: 100%;
 }
 
-/* {{-- #tabel sudah dapat width/min-width/warna tombol Aksi dari CSS terpusat
-     (:where(.po-list-page) ...) sejak #page1 diberi class "po-list-page" -- lihat
-     po-table-header.css. #tabel2 tidak disentuh aturan #tabel di sana (id berbeda), jadi
-     tetap butuh aturan manual di sini. --}} */
-#tabel2 { min-width: 100%; }
-
-#tabel2 td:first-child {
-  display: flex;
-  gap: 4px;
-  justify-content: center;
-  align-items: center;
-}
-
-#tabel2 td:first-child .btn {
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 7px;
-  font-size: 13px;
-  border: 1px solid transparent;
-  box-shadow: none;
-  transition: all .12s ease;
-}
-
-#tabel2 td:first-child .btn:hover {
-  filter: brightness(0.97);
-  transform: translateY(-1px);
-}
-
-#tabel2 td:first-child .btn-success {
-  color: #16a34a; border-color: #cdebd7; background: #e7f7ed;
-}
-
-#tabel2 td:first-child .btn-primary {
-  color: #2563eb; border-color: #cfdcff; background: #e8edff;
-}
-
-#tabel2 td:first-child .btn-danger {
-  color: #dc2626; border-color: #f7cfcf; background: #fdeaea;
-}
-
-#tabel2 td:first-child .btn-warning {
-  color: #b45309; border-color: #fbe3bd; background: #fef3e0;
-}
-
-#tabel thead th,
-#tabel2 thead th {
-  background: #f8f9fb !important;
-  color: #6b7280 !important;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  font-weight: 600;
-  border-bottom: 1px solid #e7e9ee;
-  border-top: none;
-}
-
-#tabel tbody tr:hover,
-#tabel2 tbody tr:hover {
-  background-color: #f5f3ff;
-}
-
 .data-table th,
 .data-table td {
   white-space: nowrap;
-}
-
-#tabel tbody .action-buttons-wrap,
-#tabel2 tbody .action-buttons-wrap {
-  opacity: 0;
-  visibility: hidden;
-  transform: translateX(-6px);
-  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
-}
-#tabel tbody tr:hover .action-buttons-wrap,
-#tabel2 tbody tr:hover .action-buttons-wrap,
-#tabel tbody tr:focus-within .action-buttons-wrap,
-#tabel2 tbody tr:focus-within .action-buttons-wrap {
-  opacity: 1;
-  visibility: visible;
-  transform: translateX(0);
 }
 </style>
 @endsection
@@ -224,7 +145,7 @@
                   </div>
                 </div>
                 <div id="rtBarTabel"></div>
-                <table id="tabel" class="data-table">
+                <table id="tabel" class="data-table po-aksi-hover po-list-tb">
                   <thead style="white-space:nowrap;"></thead>
                   <tbody id="tabel_data" class="text-left"></tbody>
                 </table>
@@ -255,7 +176,7 @@
                   </div>
                 </div>
                 <div id="rtBarTabel2"></div>
-                <table id="tabel2" class="data-table">
+                <table id="tabel2" class="data-table po-aksi-hover po-list-tb">
                   <thead style="white-space:nowrap;"></thead>
                   <tbody id="tabel2_data" class="text-left"></tbody>
                 </table>
@@ -512,7 +433,7 @@ function csValueCell (row, col) {
 function csTabelActionsCell (row) {
   let nobukti = csPickCI(row, 'nobukti');
   let urut = csPickCI(row, 'Urut');
-  let html = '<td class="text-center" style="white-space:nowrap;"><div class="action-buttons-wrap">';
+  let html = '<td class="text-center"><div class="po-aksi-wrap">';
   html += '<button class="btn btn-primary btn-sm" type="button" title="Kunci Per Barang" onclick="lockItem(\'' + nobukti + '\', \'' + urut + '\')"><i class="bi bi-lock-fill"></i></button>';
   html += '<button class="btn btn-success btn-sm" type="button" title="Kunci Per No Bukti" onclick="lockAll(\'' + nobukti + '\')"><i class="bi bi-lock-fill"></i></button>';
   html += '</div></td>';
@@ -522,7 +443,7 @@ function csTabelActionsCell (row) {
 function csTabel2ActionsCell (row) {
   let nobukti = csPickCI(row, 'NOBUKTI');
   let urut = csPickCI(row, 'URUT');
-  let html = '<td class="text-center" style="white-space:nowrap;"><div class="action-buttons-wrap">';
+  let html = '<td class="text-center"><div class="po-aksi-wrap">';
   html += '<button class="btn btn-warning btn-sm" type="button" title="Buka Per Barang" onclick="submitUnlock(\'' + nobukti + '\', \'item\', \'' + urut + '\')"><i class="bi bi-unlock"></i></button>';
   html += '<button class="btn btn-danger btn-sm" type="button" title="Buka Per No Bukti" onclick="submitUnlock(\'' + nobukti + '\', \'all\')"><i class="bi bi-unlock-fill"></i></button>';
   html += '</div></td>';

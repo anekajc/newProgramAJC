@@ -18,6 +18,8 @@
 <link rel="stylesheet"
   href="{!! URL::asset('css/scrollbar-autohide.css') !!}?v={{ @filemtime(base_path('public/css/scrollbar-autohide.css')) ?: '1' }}">
 
+{{-- Tampilan tabel list (#tabel, #tabel2) disamakan dengan Kas lewat kelas po-list-tb -
+     aturannya di public/css/tableMaster2.css (blok .po-list-tb), bukan di sini. --}}
 <style>
   /* Tabel item #page2 (Form Terima: #addTable), #page3 (Koreksi: #koreksiTable), #page4 (Detail Terima:
      #detailKoreksiTable) dan #page5 (Detail Transfer
@@ -274,7 +276,7 @@
             {{-- Bar kolom tersembunyi — diisi ReportTable.init() (lihat initReportTableSekali()). --}}
             <div id="rtBar"></div>
 
-            <table id="tabel" class="data-table po-aksi-hover">
+            <table id="tabel" class="data-table po-aksi-hover po-list-tb">
               <thead id="tabel_header">
                 <tr>
                   <th style="padding: 4px 12px;" scope="col">Action</th>
@@ -322,7 +324,7 @@
 
             <div id="rtBar2"></div>
 
-            <table id="tabel2" class="data-table po-aksi-hover">
+            <table id="tabel2" class="data-table po-aksi-hover po-list-tb">
               <thead id="tabel2_header">
                 <tr>
                   <th style="padding: 4px 12px;" scope="col">Action</th>

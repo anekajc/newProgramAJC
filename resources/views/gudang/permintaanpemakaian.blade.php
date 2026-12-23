@@ -13,6 +13,9 @@
          div#pageHome), tombol form dari blok .po-form-page (#pageForm/#pageDetail).
          report-table.css dimuat di sini (dulu dari layout gudang) untuk tabel item (.tb-report),
          modal picker Barang (.rt-picker-v2) dan modal filter (.rt-filter). --}}
+    {{-- Tampilan tabel list (#tabel) disamakan dengan Kas lewat kelas po-list-tb -
+         aturannya di public/css/tableMaster2.css (blok .po-list-tb), bukan di sini. --}}
+    {{-- Tabel form (#addTable, #detailKoreksiTable) memakai .dph-table-outer/.dph-table-wrap/.dph-tb + .action-buttons/.btn-action-sm - aturannya di public/css/tableMaster2.css, bukan di sini. --}}
     <link rel="stylesheet"
         href="{!! URL::asset('css/report-table.css') !!}?v={{ @filemtime(base_path('public/css/report-table.css')) ?: '1' }}">
     {{-- Dimuat ULANG setelah report-table.css supaya .po-* / .rt-* versi po-table-header.css menang
@@ -100,7 +103,7 @@
                     {{-- Bar kolom tersembunyi — diisi ReportTable.init() (lihat $(document).ready). --}}
                     <div id="rtBar"></div>
 
-                    <table id="tabel" class="data-table po-aksi-hover">
+                    <table id="tabel" class="data-table po-aksi-hover po-list-tb">
                         <thead>
                             <tr>
                                 <th style="padding: 4px 12px;" scope="col">Actions</th>
@@ -250,10 +253,10 @@
                 </div>
 
                 <!-- koreksi add -->
-                <div class="tb-report container-fluid mt-4">
-                    <div class="table-outer">
-                        <div class="table-wrap" style="max-height:40vh;">
-                            <table id="addTable" class="tb">
+                <div class="container-fluid mt-4">
+                    <div class="dph-table-outer">
+                        <div class="dph-table-wrap" style="max-height:40vh;">
+                            <table id="addTable" class="dph-tb">
                                 <thead>
                                     <tr>
                                         <th>Kode Barang</th>
@@ -533,10 +536,10 @@
         </div>
         <div class="container-fluid">
             <div class="row ">
-                <div class="tb-report container-fluid mt-4">
-                    <div class="table-outer">
-                        <div class="table-wrap" style="max-height:40vh;">
-                            <table id="detailKoreksiTable" class="tb">
+                <div class="container-fluid mt-4">
+                    <div class="dph-table-outer">
+                        <div class="dph-table-wrap" style="max-height:40vh;">
+                            <table id="detailKoreksiTable" class="dph-tb">
                                 <thead>
                                     <tr>
                                         <th>Kode Barang</th>
@@ -2645,11 +2648,11 @@
       <td>${item.NAMABRG}</td>
       <td class="text-right">${formatAngka(parseFloat(item.Qntx).toFixed(2))}</td>
       <td class="text-center">${item.SATUAN}</td>
-      <td class="text-center">
+      <td class="text-center"><div class="action-buttons">
         <button class="btn-action-sm btn-action-success" type="button" onclick="buttonEdit(${i})" ><i class="bi bi-pen"></i></button>
         <button class="btn-action-sm btn-action-danger" type="button" onclick="buttonDelete('${item.NOBUKTI}', ${item.URUT})" ><i class="bi bi-trash"></i></button>
 
-      </td>
+      </div></td>
       </tr>
       `
             });
