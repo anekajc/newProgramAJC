@@ -290,16 +290,16 @@
 
             <div class="row ">
                 <div class="col-md-12 mt-2 text-right" id="contentContainer">
-                    <button type="button" class="btn btn-primary btn-action-primary btn-pill-primary hideableModeDetail"
-                        onclick="buttonItemAdd()">Tambah Item</button>
+                    <button type="button" class="btn btn-chip-biru hideableModeDetail"
+                        onclick="buttonItemAdd()">Tambah</button>
                 </div>
             </div>
 
             <div id="formItem" class="container-fluid showhide">
                 <div class="row">
                     <div class="col-4">
-                        <h4 id="formItem_labelAdd" style="margin-left:-35px;">Add Item</h4>
-                        <h4 id="formItem_labelEdit" style="margin-left:-35px;">Edit Item</h4>
+                        <h4 id="formItem_labelAdd" style="margin-left:-35px;">Add</h4>
+                        <h4 id="formItem_labelEdit" style="margin-left:-35px;">Edit</h4>
                     </div>
                 </div>
 

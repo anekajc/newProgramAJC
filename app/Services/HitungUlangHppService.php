@@ -715,7 +715,7 @@ class HitungUlangHppService
             '   from DBSTOCKBRG A       ',
             '   left outer join DBSTOCKBRG B ON A.KODEBRG=B.KODEBRG AND A.KODEGDG=B.KODEGDG and B.BULAN=@pBULAN and b.TAHUN=@pTahun  ',
             '   where a.BULAN=@bulan and a.TAHUN=@tahun  ',
-            '   and (A.QNTAWAL<>B.SALDOQNT or (abs(A.HRGAWAL - b.SALDORP))>1   )    ',
+            '   and (      abs(A.QNTAWAL-B.SALDOQNT)>0.5 or (abs(A.HRGAWAL - b.SALDORP))>1   )    ',   // Delphi baru 2190: toleransi qty 0.5
         ]);
         $r = $this->first($sql, [$this->bulan, $this->tahun]);
         if ($r === null) {
@@ -894,6 +894,7 @@ class HitungUlangHppService
             'from vwKartuStock a WITH (NOLOCK)',
             'left outer join dbBarang b WITH (NOLOCK) on b.KodeBrg=a.KodeBrg ',
             'where a.Tahun=? and a.Bulan=?',
+            ' and A.tipe <>\'AWL\' ',   // Delphi baru 229: lewati barang yang hanya punya saldo awal
         ]);
             $b = [$this->tahun, $this->bulan];
             if ($this->range) {
@@ -1041,6 +1042,12 @@ class HitungUlangHppService
         }
     }
 
+    /** Padanan assignment ke variabel Delphi Currency: bulat 4 desimal, ties-to-even (FPU). */
+    private static function cur(float $x): float
+    {
+        return round($x * 10000, 0, PHP_ROUND_HALF_EVEN) / 10000;
+    }
+
     private function bahanSatuInti(string $xKodeBrg, ?string $next = null): void
     {
         $xKodeGdg = '';
@@ -1052,7 +1059,7 @@ class HitungUlangHppService
         $this->itemTulisDikirim = false;   // belum ada tulisan barang ini yang terkirim (lihat flush())
 
         // Pengganti tabel dbTempRata2 (Delphi menghapusnya di awal tiap barang, 308).
-        // Isinya hanya (KodeGdg, QntSaldo, HrgSaldo); kolom HrgRata TIDAK pernah ditulis,
+        // Isinya hanya (KodeGdg, QntSaldo numeric(18,2), HrgSaldo float); kolom HrgRata TIDAK pernah ditulis,
         // jadi saat gudang dimuat ulang xHrgRata selalu 0 (373).
         $simpan = [];
 
@@ -1078,7 +1085,7 @@ class HitungUlangHppService
             if ($xKodeGdg !== $gdg) {
                 if ($xKodeGdg !== '') {
                     // 327-352: simpan saldo gudang lama (update/insert dbTempRata2)
-                    $simpan[strtolower(rtrim($xKodeGdg))] = [$xSaldo, $xSaldoRp];
+                    $simpan[strtolower(rtrim($xKodeGdg))] = [round($xSaldo, 2), $xSaldoRp];   // dbTempRata2.QntSaldo numeric(18,2), HrgSaldo float
                 }
                 if ($xKodeGdg === '') {
                     $xKodeGdg = $gdg;   // 354-356: gudang pertama, nilai berjalan dipertahankan
@@ -1091,20 +1098,20 @@ class HitungUlangHppService
                         $xSaldoRp = 0.0;
                     } else {
                         $xHrgRata = 0.0;   // HrgRata di dbTempRata2 tidak pernah ditulis
-                        [$xSaldo, $xSaldoRp] = $simpan[$key];
+                        [$xSaldo, $xSaldoRp] = [self::cur($simpan[$key][0]), self::cur($simpan[$key][1])];   // Delphi 380-381: AsCurrency
                     }
                 }
             }
 
             if (in_array($xTipe, self::TIPE_MASUK, true)) {
-                $xQntMasuk = $qntSaldo;
+                $xQntMasuk = self::cur($qntSaldo);   // Delphi 391: Currency
 
                 if ($xTipe === 'UKI') {
                     // 387-399
                     $q = $this->baca(['dbubahkemasandet'], 'select isnull(HPP,0) + isnull(hargain,0) HPP from dbubahkemasanDet A  where A.NoBukti=? and A.Urut=?', [$noBukti, $urut]);
                     if ($q !== null) {
-                        $xHrgRata = self::fv($q, 'HPP');
-                        $xRpMasuk = self::fv($q, 'HPP') * $xQntMasuk;
+                        $xHrgRata = self::cur(self::fv($q, 'HPP'));
+                        $xRpMasuk = self::cur(self::fv($q, 'HPP') * $xQntMasuk);
                     } else {
                         $xHrgRata = 0.0;
                         $xRpMasuk = 0.0;
@@ -1113,22 +1120,22 @@ class HitungUlangHppService
                     // 403-436 (query hidup = blok `with DM.QueryBrow` 415-428; blok { } di atasnya mati)
                     $tglFull = $this->dt($r['tanggal'])->format('Ymd H:i:s');
                     $q = $this->baca(['dbrspbdet', 'dbrspb', 'dbspbdet'], 'select isnull(D.HPP,0) HPP from dbRSPBDet A WITH (NOLOCK)  left outer join dbRSPB A0 WITH (NOLOCK) on A0.NoBukti=A.NoBukti  left outer join dbSPBDet D WITH (NOLOCK) on D.NoBukti=A.NoSPB and D.Urut=A.UrutSPB  where A.NoBukti=? and A.Urut=? and A0.Tanggal<=CAST(? AS datetime)', [$noBukti, $urut, $tglFull]);
-                    $xHrgRata = ($q !== null) ? self::fv($q, 'HPP') : 0.0;
-                    $xRpMasuk = $xQntMasuk * $xHrgRata;
+                    $xHrgRata = self::cur(($q !== null) ? self::fv($q, 'HPP') : 0.0);
+                    $xRpMasuk = self::cur($xQntMasuk * $xHrgRata);
                     $this->inHppToTrs($noBukti, $urut, $xTipe, $xHrgRata);
                 } elseif ($xTipe === 'RPJ') {
                     // 438-466
                     $tglYmd = $this->dt($r['tanggal'])->format('Ymd');
                     $q = $this->baca(['dbspbrjualdet', 'dbspbrjual', 'dbinvoicepldet', 'dbspbdet'], 'select isnull(D.HPP,0) HPP,Noinv from dbSPBRJualDet A WITH (NOLOCK)  left outer join dbSPBRJual A0 WITH (NOLOCK) on A0.NoBukti=A.NoBukti  left outer join dbInvoicePLDet C WITH (NOLOCK) on C.NoBukti=A.NoInv and C.Urut=A.UrutInv  left outer join dbSPBDet D WITH (NOLOCK) on D.NoBukti=C.NoSPB and D.Urut=C.UrutSPB  where A.NoBukti=? and A.Urut=? and A0.Tanggal<=CAST(? AS datetime)', [$noBukti, $urut, $tglYmd]);
                     if ($q !== null) {
-                        $xHrgRata = self::fv($q, 'HPP');
+                        $xHrgRata = self::cur(self::fv($q, 'HPP'));
                     }
                     // tanpa else: kalau tidak ketemu xHrgRata dibiarkan (452 tetap membaca QueryBrow yang kosong -> '')
                     if (self::sv($q, 'Noinv') === '-') {
                         $q3 = $this->baca('ALL', 'select nobukti,KOdebrg,case when nosat = 1 then Harga1                              when nosat = 2 then Harga2                              when nosat = 3 then Harga3 End Harga  from VwHargaRjual WITH (NOLOCK) where Nobukti=? and urut=?', [$noBukti, $urut]);
-                        $xHrgRata = ($q3 !== null) ? self::fv($q3, 'Harga') : 0.0;
+                        $xHrgRata = self::cur(($q3 !== null) ? self::fv($q3, 'Harga') : 0.0);
                     }
-                    $xRpMasuk = $xQntMasuk * $xHrgRata;
+                    $xRpMasuk = self::cur($xQntMasuk * $xHrgRata);
                     $this->inHppToTrs($noBukti, $urut, $xTipe, $xHrgRata);
                 } elseif ($xTipe === 'RPK') {
                     // 468-514
@@ -1136,34 +1143,34 @@ class HitungUlangHppService
                     $qb = $this->baca(['dbrpenyerahanbhndet'], 'select * from dbRPenyerahanBhnDet WITH (NOLOCK) where NoBukti=? and Urut=?', [$noBukti, $urut]);
                     if (self::sv($qb, 'NoPenyerahanBhn') !== '') {
                         $q = $this->baca(['dbrpenyerahanbhndet', 'dbrpenyerahanbhn', 'dbpenyerahanbhndet'], 'select isnull(B.HPP,0) HPP from DBRPenyerahanBhndet A WITH (NOLOCK)  left outer join DBRPenyerahanBhn A0 WITH (NOLOCK) on A0.NoBukti=A.NoBukti  left outer join DBPenyerahanBhndet B WITH (NOLOCK) on B.NOBUKTI=A.NoPenyerahanBhn and B.Urut=A.UrutPenyerahanBhn where A.NoBukti=? and A.Urut=? and A0.Tanggal<=CAST(? AS datetime)', [$noBukti, $urut, $tglYmd]);
-                        $xHrgRata = ($q !== null) ? self::fv($q, 'HPP') : 0.0;
+                        $xHrgRata = self::cur(($q !== null) ? self::fv($q, 'HPP') : 0.0);
                     } else {
                         $sortKey = $this->sortKey($r);
                         if ($xSaldo == 0) {
                             $q = $this->baca('ALL', 'select top 1 Tanggal, Prioritas, NoBukti, Urut, HPP from vwKartuStock WITH (NOLOCK)  where convert(varchar(10),Tanggal,102)+left(Prioritas+\'00000\',5)+NoBukti+right(\'00000\'+cast(Urut as varchar(5)),5)<?  and KodeBrg=? and KodeGdg=? order by Tanggal desc, Prioritas desc, NoBukti1 desc, Urut desc ', [$sortKey, $xKodeBrg, $xKodeGdg]);
                             if ($q !== null) {
-                                $xRpMasuk = self::fv($q, 'HPP') * $xQntMasuk;
-                                $xHrgRata = self::fv($q, 'HPP');
+                                $xRpMasuk = self::cur(self::fv($q, 'HPP') * $xQntMasuk);
+                                $xHrgRata = self::cur(self::fv($q, 'HPP'));
                             } else {
                                 $q = $this->baca('ALL', 'select top 1 Tanggal, Prioritas, NoBukti, Urut, HPP from vwKartuStock WITH (NOLOCK)  where convert(varchar(10),Tanggal,102)+left(Prioritas+\'00000\',5)+NoBukti+right(\'00000\'+cast(Urut as varchar(5)),5)<?  and KodeBrg=? order by Tanggal desc, Prioritas desc, NoBukti1 desc, Urut desc ', [$sortKey, $xKodeBrg]);
                                 if ($q !== null) {
-                                    $xRpMasuk = self::fv($q, 'HPP') * $xQntMasuk;
-                                    $xHrgRata = self::fv($q, 'HPP');
+                                    $xRpMasuk = self::cur(self::fv($q, 'HPP') * $xQntMasuk);
+                                    $xHrgRata = self::cur(self::fv($q, 'HPP'));
                                 }
                             }
                         } else {
-                            $xRpMasuk = $xQntMasuk * $xHrgRata;
+                            $xRpMasuk = self::cur($xQntMasuk * $xHrgRata);
                         }
                     }
-                    $xRpMasuk = $xQntMasuk * $xHrgRata;
+                    $xRpMasuk = self::cur($xQntMasuk * $xHrgRata);
                     $this->inHppToTrs($noBukti, $urut, $xTipe, $xHrgRata);
                 } elseif ($xTipe === 'ADI') {
                     // 517-615
                     $ok = false;
                     $q = $this->baca(['dbkoreksidet'], 'select isnull(Harga,0) HPP from dbKoreksiDet WITH (NOLOCK) where NoBukti=? and Urut=? and Harga<>0', [$noBukti, $urut]);
                     if ($q !== null) {
-                        $xRpMasuk = self::fv($q, 'HPP') * $xQntMasuk;
-                        $xHrgRata = self::fv($q, 'HPP');
+                        $xRpMasuk = self::cur(self::fv($q, 'HPP') * $xQntMasuk);
+                        $xHrgRata = self::cur(self::fv($q, 'HPP'));
                         $ok = true;
                     }
 
@@ -1171,8 +1178,8 @@ class HitungUlangHppService
                         $periode = sprintf('%04d%02d', $this->tahun, $this->bulan);
                         $q = $this->baca(['dbhpproduksistd', 'dbsettingstdcost'], 'select isnull(A.HPP,0) HPP  from dbHPProduksiStd A, dbSettingStdCost B  where A.KodeSetting=B.KodeSetting and A.KodeBrg=?  and B.BerlakuMulai<=? and B.BerlakuSampai>=? ', [$xKodeBrg, $periode, $periode]);
                         if ($q !== null) {
-                            $xRpMasuk = self::fv($q, 'HPP') * $xQntMasuk;
-                            $xHrgRata = self::fv($q, 'HPP');
+                            $xRpMasuk = self::cur(self::fv($q, 'HPP') * $xQntMasuk);
+                            $xHrgRata = self::cur(self::fv($q, 'HPP'));
                             $ok = true;
                         }
                     }
@@ -1182,23 +1189,23 @@ class HitungUlangHppService
                         if ($xSaldo == 0) {
                             $q = $this->baca('ALL', 'select top 1 Tanggal, Prioritas, NoBukti, Urut, HPP from vwKartuStock WITH (NOLOCK)  where convert(varchar(10),Tanggal,102)+left(Prioritas+\'00000\',5)+NoBukti+right(\'00000\'+cast(Urut as varchar(5)),5)<?  and KodeBrg=? and Hpp>1 and KodeGdg=? order by Tanggal desc, Prioritas desc, NoBukti1 desc, Urut desc ', [$sortKey, $xKodeBrg, $xKodeGdg]);
                             if ($q !== null) {
-                                $xRpMasuk = self::fv($q, 'HPP') * $xQntMasuk;
-                                $xHrgRata = self::fv($q, 'HPP');
+                                $xRpMasuk = self::cur(self::fv($q, 'HPP') * $xQntMasuk);
+                                $xHrgRata = self::cur(self::fv($q, 'HPP'));
                             } else {
                                 $q = $this->baca('ALL', 'select top 1 Tanggal, Prioritas, NoBukti, Urut, HPP from vwKartuStock WITH (NOLOCK)  where convert(varchar(10),Tanggal,102)+left(Prioritas+\'00000\',5)+NoBukti+right(\'00000\'+cast(Urut as varchar(5)),5)<?  and KodeBrg=? order by Tanggal desc, Prioritas desc, NoBukti1 desc, Urut desc ', [$sortKey, $xKodeBrg]);
                                 if ($q !== null) {
-                                    $xRpMasuk = self::fv($q, 'HPP') * $xQntMasuk;
-                                    $xHrgRata = self::fv($q, 'HPP');
+                                    $xRpMasuk = self::cur(self::fv($q, 'HPP') * $xQntMasuk);
+                                    $xHrgRata = self::cur(self::fv($q, 'HPP'));
                                 } else {
                                     $q3 = $this->baca('ALL', 'SELECT DBO.HRGOP(?,?) HPP ', [$noBukti, (string) $urut]);
-                                    $xRpMasuk = self::fv($q3, 'HPP') * $xQntMasuk;
-                                    $xHrgRata = self::fv($q3, 'HPP');
+                                    $xRpMasuk = self::cur(self::fv($q3, 'HPP') * $xQntMasuk);
+                                    $xHrgRata = self::cur(self::fv($q3, 'HPP'));
                                 }
                             }
                         } else {
                             $q3 = $this->baca('ALL', 'SELECT DBO.HRGOP(?,?) HPP ', [$noBukti, (string) $urut]);
-                            $xRpMasuk = self::fv($q3, 'HPP') * $xQntMasuk;
-                            $xHrgRata = self::fv($q3, 'HPP');
+                            $xRpMasuk = self::cur(self::fv($q3, 'HPP') * $xQntMasuk);
+                            $xHrgRata = self::cur(self::fv($q3, 'HPP'));
                         }
                     }
 
@@ -1217,7 +1224,7 @@ class HitungUlangHppService
                 } elseif ($xTipe === 'TRI' || $xTipe === 'PBI') {
                     // 620-642
                     $q = $this->baca('ALL', 'select HrgSaldo from vwKartuStock WITH (NOLOCK) where NoBukti=? and KodeBrg=? and Urut=?', [$noBukti, $xKodeBrg, $urut]);
-                    $xRpMasuk = self::fv($q, 'HrgSaldo');
+                    $xRpMasuk = self::cur(self::fv($q, 'HrgSaldo'));
 
                     // Hasil query ini hanya dipakai untuk TRI (`$q3 !== null && $xTipe === 'TRI'`); untuk PBI dilewati.
                     if ($xTipe === 'TRI') {
@@ -1227,26 +1234,27 @@ class HitungUlangHppService
                         }
                     }
                 } else {
-                    $xRpMasuk = $hrgSaldo;   // 644
+                    $xRpMasuk = self::cur($hrgSaldo);   // 644
                 }
 
                 // 654-659
-                $xSaldo = $xSaldo + $xQntMasuk;
-                $xSaldoRp = $xSaldoRp + $xRpMasuk;
+                // (variabel Delphi bertipe Currency: tiap assignment dibulatkan 4 desimal)
+                $xSaldo = self::cur($xSaldo + $xQntMasuk);
+                $xSaldoRp = self::cur($xSaldoRp + $xRpMasuk);
                 if ($xSaldo != 0) {
-                    $xHrgRata = $xSaldoRp / $xSaldo;
+                    $xHrgRata = self::cur($xSaldoRp / $xSaldo);
                 } else {
                     $xHrgRata = 0.0;
                 }
             } else {
                 // 676-684: barang keluar
                 if ($xSaldo != 0) {
-                    $xHrgRata = $xSaldoRp / $xSaldo;
+                    $xHrgRata = self::cur($xSaldoRp / $xSaldo);
                 } else {
                     $xHrgRata = 0.0;
                 }
-                $xSaldo = $xSaldo + $qntSaldo;
-                $xSaldoRp = $xSaldoRp + ($qntSaldo * $xHrgRata);
+                $xSaldo = self::cur($xSaldo + self::cur($qntSaldo));   // Delphi: QntSaldo.AsCurrency
+                $xSaldoRp = self::cur($xSaldoRp + ($qntSaldo * $xHrgRata));   // Delphi: QntSaldo.AsFloat * rata (dibulatkan)
             }
 
             // 686-704
@@ -1505,252 +1513,15 @@ class HitungUlangHppService
     }
 
     // =====================================================================
-    //  InHPPtoTRS overload 1 (896-1157): isi dbStockBrg per barang
+    //  InHPPtoTRS overload 1 (Delphi baru 1171-1188): isi dbStockBrg lewat SP
     // =====================================================================
 
-    /**
-     * Daftar KodebrgX untuk langkah stok (915-929), urut KodeBrg.
-     * @return array<int, array{KodeBrg:string, NamaBrg:string}>
-     */
-    public function daftarStok(): array
+    /** InHPPtoTRS overload 1 versi baru (Delphi 1171-1188): SP seluruh bulan + HrgRata seluruh bulan; tanpa range, tanpa retry. */
+    public function stokBulan(): void
     {
-        $sql = implode("\n", [
-            'Select distinct left(a.KodeBrg,2) KodeBrg ,a.kodebrg KodebrgX ',
-            'from vwKartuStock a',
-            'left outer join dbBarang b on b.KodeBrg=a.KodeBrg ',
-            'where a.Tahun=? and a.Bulan=?',
-        ]);
-        $b = [$this->tahun, $this->bulan];
-        if ($this->range) {
-            $sql .= "\n" . 'and a.KodeBrg between ? and ?';
-            $b[] = $this->awal;
-            $b[] = $this->akhir;
-        }
-        $sql .= "\n" . 'order by a.KodeBrg ';
-
-        $out = [];
-        foreach ($this->rows($sql, $b) as $r) {
-            $out[] = ['KodeBrg' => (string) $r['kodebrgx'], 'NamaBrg' => ''];
-        }
-        return $out;
-    }
-
-    /** Padanan lama per kode; sekarang tipis di atas stokBanyak(). */
-    public function stokSatu(string $kodeBrg): void
-    {
-        $this->stokBanyak([$kodeBrg]);
-    }
-
-    /**
-     * 947-1152 untuk banyak KodebrgX sekaligus (variabel Delphi xLeftKodeBrg berisi KODE LENGKAP).
-     * Satu UPDATE `KodeBrg in (...)` dan satu UPDATE HrgRata per potongan (maks 500 kode) menggantikan
-     * 3 statement per kode. Hasil sama: baris kode berbeda saling bebas (SaldoQnt/SaldoRp kolom
-     * computed di baris yang sama; dbStockBrg tanpa trigger; vwKartuStock hanya membaca
-     * QntAwal/HrgAwal dari dbStockBrg yang tidak ditulis statement-statement ini).
-     *
-     * @param array<int, string> $kodes
-     */
-    public function stokBanyak(array $kodes): void
-    {
-        $this->flushPending();
-        $kodes = array_values($kodes);
-        $t = $this->tahun;
-        $bl = $this->bulan;
-        foreach (array_chunk($kodes, 500) as $chunk) {
-            $ph = implode(',', array_fill(0, count($chunk), '?'));
-            $label = ($chunk[0] === $chunk[count($chunk) - 1]) ? (string) $chunk[0] : $chunk[0] . '..' . $chunk[count($chunk) - 1];
-            try {
-            // 949-1046: UPDATE (try/repeat -> retry sekali)
-            $this->exec(
-                implode("\n", [
-            'update dbStockBrg set QntPBL=isnull(b.QntPBL,0), Qnt2PBL=isnull(b.Qnt2PBL,0), HrgPBL=isnull(b.HrgPBL,0), ',
-            '  QntRPB=isnull(b.QntRPB,0), Qnt2RPB=isnull(b.Qnt2RPB,0), HrgRPB=isnull(b.HrgRPB,0), ',
-            '  QntPNJ=isnull(b.QntPNJ,0), Qnt2PNJ=isnull(b.Qnt2PNJ,0), HrgPNJ=isnull(b.HrgPNJ,0), ',
-            '  QntPRJ=isnull(b.QntPRJ,0), HrgPRJ=isnull(b.HrgPRJ,0), ',
-            '  QntRPJ=isnull(b.QntRPJ,0), Qnt2RPJ=isnull(b.Qnt2RPJ,0), HrgRPJ=isnull(b.HrgRPJ,0), ',
-            '  QntADI=isnull(b.QntADI,0), Qnt2ADI=isnull(b.Qnt2ADI,0), HrgADI=isnull(b.HrgADI,0), ',
-            '  QntADO=isnull(b.QntADO,0), Qnt2ADO=isnull(b.Qnt2ADO,0), HrgADO=isnull(b.HrgADO,0), ',
-            '  QntUKI=isnull(b.QntUKI,0), Qnt2UKI=isnull(b.Qnt2UKI,0), HrgUKI=isnull(b.HrgUKI,0), ',
-            '  QntUKO=isnull(b.QntUKO,0), Qnt2UKO=isnull(b.Qnt2UKO,0), HrgUKO=isnull(b.HrgUKO,0), ',
-            '  QntTRI=isnull(b.QntTRI,0), Qnt2TRI=isnull(b.Qnt2TRI,0), HrgTRI=isnull(b.HrgTRI,0), ',
-            '  QntTRO=isnull(b.QntTRO,0), Qnt2TRO=isnull(b.Qnt2TRO,0), HrgTRO=isnull(b.HrgTRO,0), ',
-            '  QntPMK=isnull(b.QntPMK,0), Qnt2PMK=isnull(b.Qnt2PMK,0), HrgPMK=isnull(b.HrgPMK,0), ',
-            '  QntRPK=isnull(b.QntRPK,0), Qnt2RPK=isnull(b.Qnt2RPK,0), HrgRPK=isnull(b.HrgRPK,0), ',
-            '  QntHPRD=isnull(b.QntHPRD,0), Qnt2HPRD=isnull(b.Qnt2HPRD,0), HrgHPRD=isnull(b.HrgHPRD,0), ',
-            '  QntRSPB=isnull(b.QntRSPB,0), Qnt2RSPB=isnull(b.Qnt2RSPB,0), HrgRSPB=isnull(b.HrgRSPB,0), ',
-            '  QntRGTC=isnull(b.QntRGTC,0), Qnt2RGTC=isnull(b.Qnt2RGTC,0), HrgRGTC=isnull(b.HrgRGTC,0) ',
-            'from dbStockBrg a ',
-            'left outer join ',
-            '  ( ',
-            '  select  Tahun, Bulan, KodeBrg, KodeGdg, ',
-            '  sum(case when Tipe=\'PBL\' then QntSaldo else 0 end) QntPBL, ',
-            '  sum(case when Tipe=\'PBL\' then Qnt2Saldo else 0 end) Qnt2PBL, ',
-            '  sum(case when Tipe=\'PBL\' then HrgSaldo else 0 end) HrgPBL, ',
-            '  sum(case when Tipe=\'RPB\' then -1*QntSaldo else 0 end) QntRPB, ',
-            '  sum(case when Tipe=\'RPB\' then -1*Qnt2Saldo else 0 end) Qnt2RPB, ',
-            '  sum(case when Tipe=\'RPB\' then -1*HrgSaldo else 0 end) HrgRPB, ',
-            '  sum(case when Tipe=\'PNJ\' then -1*QntSaldo else 0 end) QntPNJ, ',
-            '  sum(case when Tipe=\'PNJ\' then -1*Qnt2Saldo else 0 end) Qnt2PNJ, ',
-            '  sum(case when Tipe=\'PNJ\' then -1*HrgSaldo else 0 end) HrgPNJ, ',
-            '  sum(case when Tipe=\'PRJ\' then -1*QntSaldo else 0 end) QntPRJ, ',
-            '  sum(case when Tipe=\'PRJ\' then -1*HrgSaldo else 0 end) HrgPRJ, ',
-            '  sum(case when Tipe=\'RPJ\' then QntSaldo else 0 end) QntRPJ, ',
-            '  sum(case when Tipe=\'RPJ\' then Qnt2Saldo else 0 end) Qnt2RPJ, ',
-            '  sum(case when Tipe=\'RPJ\' then HrgSaldo else 0 end) HrgRPJ, ',
-            '  sum(case when Tipe=\'ADI\' then QntSaldo else 0 end) QntADI, ',
-            '  sum(case when Tipe=\'ADI\' then Qnt2Saldo else 0 end) Qnt2ADI, ',
-            '  sum(case when Tipe=\'ADI\' then HrgSaldo else 0 end) HrgADI, ',
-            '  sum(case when Tipe=\'ADO\' then -1*QntSaldo else 0 end) QntADO, ',
-            '  sum(case when Tipe=\'ADO\' then -1*Qnt2Saldo else 0 end) Qnt2ADO, ',
-            '  sum(case when Tipe=\'ADO\' then -1*HrgSaldo else 0 end) HrgADO, ',
-            '  sum(case when Tipe=\'UKI\' then QntSaldo else 0 end) QntUKI, ',
-            '  sum(case when Tipe=\'UKI\' then Qnt2Saldo else 0 end) Qnt2UKI, ',
-            '  sum(case when Tipe=\'UKI\' then HrgSaldo else 0 end) HrgUKI, ',
-            '  sum(case when Tipe=\'UKO\' then -1*QntSaldo else 0 end) QntUKO, ',
-            '  sum(case when Tipe=\'UKO\' then -1*Qnt2Saldo else 0 end) Qnt2UKO, ',
-            '  sum(case when Tipe=\'UKO\' then -1*HrgSaldo else 0 end) HrgUKO, ',
-            '  sum(case when Tipe=\'TRI\' then QntSaldo else 0 end) QntTRI, ',
-            '  sum(case when Tipe=\'TRI\' then Qnt2Saldo else 0 end) Qnt2TRI, ',
-            '  sum(case when Tipe=\'TRI\' then HrgSaldo else 0 end) HrgTRI, ',
-            '  sum(case when Tipe=\'TRO\' then -1*QntSaldo else 0 end) QntTRO, ',
-            '  sum(case when Tipe=\'TRO\' then -1*Qnt2Saldo else 0 end) Qnt2TRO, ',
-            '  sum(case when Tipe=\'TRO\' then -1*HrgSaldo else 0 end) HrgTRO, ',
-            '  sum(case when Tipe=\'PMK\' then -1*QntSaldo else 0 end) QntPMK, ',
-            '  sum(case when Tipe=\'PMK\' then -1*Qnt2Saldo else 0 end) Qnt2PMK, ',
-            '  sum(case when Tipe=\'PMK\' then -1*HrgSaldo else 0 end) HrgPMK, ',
-            '  sum(case when Tipe=\'RPK\' then QntSaldo else 0 end) QntRPK, ',
-            '  sum(case when Tipe=\'RPK\' then Qnt2Saldo else 0 end) Qnt2RPK, ',
-            '  sum(case when Tipe=\'RPK\' then HrgSaldo else 0 end) HrgRPK, ',
-            '  sum(case when Tipe=\'HP\' then QntSaldo else 0 end) QntHPRD, ',
-            '  sum(case when Tipe=\'HP\' then Qnt2Saldo else 0 end) Qnt2HPRD, ',
-            '  sum(case when Tipe=\'HP\' then HrgSaldo else 0 end) HrgHPRD, ',
-            '  sum(case when Tipe=\'RSPB\' then 1*QntSaldo else 0 end) QntRSPB, ',
-            '  sum(case when Tipe=\'RSPB\' then 1*Qnt2Saldo else 0 end) Qnt2RSPB, ',
-            '  sum(case when Tipe=\'RSPB\' then 1*HrgSaldo else 0 end) HrgRSPB, ',
-            '  sum(case when Tipe=\'RGTC\' then -1*QntSaldo else 0 end) QntRGTC, ',
-            '  sum(case when Tipe=\'RGTC\' then -1*Qnt2Saldo else 0 end) Qnt2RGTC, ',
-            '  sum(case when Tipe=\'RGTC\' then -1*HrgSaldo else 0 end) HrgRGTC ',
-            '  from 	vwKartuStock where Tahun=? and Bulan=?',
-            '  and KodeBrg in (' . $ph . ')',
-            '  group by Tahun, Bulan, KodeBrg, KodeGdg ',
-            '  ) b on b.KodeBrg=a.KodeBrg and b.KodeGdg=a.KodeGdg and b.Tahun=a.Tahun and b.Bulan=a.Bulan ',
-            'where a.Tahun=? and a.Bulan=?',
-            '  and a.KodeBrg in (' . $ph . ')',
-        ]),
-                array_merge([$t, $bl], $chunk, [$t, $bl], $chunk),
-                true
-            );
-
-            // 1050-1127: INSERT, ExecSQL biasa (tanpa retry).
-            // QUIRK Delphi dipertahankan: filter terakhir `left(a.KodeBrg,2)=<kode LENGKAP>` (baris 1125,
-            // varian `a.KodeBrg =` di 1126 dikomentari). Kode lengkap tidak mungkin sama dengan 2 karakter
-            // pertamanya, jadi INSERT ini praktis tidak pernah menyisipkan baris (efektif mati).
-            //
-            // Kenapa melewatkan kode panjang itu EXACT: group by KodeBrg sama dengan kode itu, jadi
-            // a.KodeBrg = kode. Perbandingan `=` SQL Server mengabaikan spasi di belakang, dan
-            // left(x,2) paling banyak 2 karakter; maka left(a.KodeBrg,2)=kode hanya bisa benar kalau
-            // kode (tanpa spasi belakang) <= 2 karakter. Untuk kode begitu INSERT ASLI dijalankan
-            // persis seperti dulu (per kode, tanpa retry); untuk kode lebih panjang INSERT pasti
-            // menyisipkan 0 baris sehingga dilewati.
-            foreach ($chunk as $kodeBrg) {
-                if (mb_strlen(rtrim($kodeBrg, ' '), 'UTF-8') > 2) {
-                    continue;
-                }
-                $label = (string) $kodeBrg;
-            $this->exec(
-                implode("\n", [
-            'insert into dbStockBrg (TAHUN, BULAN, KODEBRG, KODEGDG, QNTAWAL, Qnt2AWAL, HRGAWAL, ',
-            '  QNTPBL, Qnt2PBL, HRGPBL, QNTRPB, Qnt2RPB, HRGRPB, QNTPNJ, Qnt2PNJ, HRGPNJ, QNTPRJ, HRGPRJ, QNTRPJ, Qnt2RPJ, HRGRPJ, ',
-            '  QNTADI, Qnt2ADI, HRGADI, QNTADO, Qnt2ADO, HRGADO, QNTUKI, Qnt2UKI, HRGUKI, QNTUKO, Qnt2UKO, HRGUKO, ',
-            '  QNTTRI, Qnt2TRI, HRGTRI, QNTTRO, Qnt2TRO, HRGTRO, ',
-            '  QNTPMK, Qnt2PMK, HRGPMK, QNTRPK, Qnt2RPK, HRGRPK, QNTHPRD, Qnt2HPRD, HRGHPRD,QNTRSPB,QNT2RSPB,HRGRSPB,QNTRGTC,QNT2RGTC,HRGRGTC)',
-            'select a.TAHUN, a.BULAN, a.KODEBRG, a.KODEGDG, 0 QNTAWAL, 0 Qnt2AWAL, 0 HRGAWAL, ',
-            '  a.QNTPBL, a.Qnt2PBL, a.HRGPBL, a.QNTRPB, a.Qnt2RPB, a.HRGRPB, a.QNTPNJ, a.Qnt2PNJ, a.HRGPNJ, a.QntPRJ, a.HrgPRJ, a.QNTRPJ, a.Qnt2RPJ, a.HRGRPJ, ',
-            '  a.QNTADI, a.Qnt2ADI, a.HRGADI, a.QNTADO, a.Qnt2ADO, a.HRGADO, a.QNTUKI, a.Qnt2UKI, a.HRGUKI, a.QNTUKO, a.Qnt2UKO, a.HRGUKO, ',
-            '  a.QNTTRI, a.Qnt2TRI, a.HRGTRI, a.QNTTRO, a.Qnt2TRO, a.HRGTRO, ',
-            '  a.QNTPMK, a.Qnt2PMK, a.HRGPMK, a.QNTRPK, a.Qnt2RPK, a.HRGRPK, a.QNTHPRD, a.Qnt2HPRD, a.HRGHPRD, ',
-            '  a.QNTRSPB, a.Qnt2RSPB, a.HRGRSPB,a.QNTRGTC, a.Qnt2RGTC, a.HRGRGTC   ',
-            'from ',
-            '  ( ',
-            '  select  Tahun, Bulan, KodeBrg, KodeGdg, ',
-            '  sum(case when Tipe=\'PBL\' then QntSaldo else 0 end) QntPBL, ',
-            '  sum(case when Tipe=\'PBL\' then Qnt2Saldo else 0 end) Qnt2PBL, ',
-            '  sum(case when Tipe=\'PBL\' then HrgSaldo else 0 end) HrgPBL, ',
-            '  sum(case when Tipe=\'RPB\' then -1*QntSaldo else 0 end) QntRPB, ',
-            '  sum(case when Tipe=\'RPB\' then -1*Qnt2Saldo else 0 end) Qnt2RPB, ',
-            '  sum(case when Tipe=\'RPB\' then -1*HrgSaldo else 0 end) HrgRPB, ',
-            '  sum(case when Tipe=\'PNJ\' then -1*QntSaldo else 0 end) QntPNJ, ',
-            '  sum(case when Tipe=\'PNJ\' then -1*Qnt2Saldo else 0 end) Qnt2PNJ, ',
-            '  sum(case when Tipe=\'PNJ\' then -1*HrgSaldo else 0 end) HrgPNJ, ',
-            '  sum(case when Tipe=\'PRJ\' then -1*QntSaldo else 0 end) QntPRJ, ',
-            '  sum(case when Tipe=\'PRJ\' then -1*HrgSaldo else 0 end) HrgPRJ, ',
-            '  sum(case when Tipe=\'RPJ\' then QntSaldo else 0 end) QntRPJ, ',
-            '  sum(case when Tipe=\'RPJ\' then Qnt2Saldo else 0 end) Qnt2RPJ, ',
-            '  sum(case when Tipe=\'RPJ\' then HrgSaldo else 0 end) HrgRPJ, ',
-            '  sum(case when Tipe=\'ADI\' then QntSaldo else 0 end) QntADI, ',
-            '  sum(case when Tipe=\'ADI\' then Qnt2Saldo else 0 end) Qnt2ADI, ',
-            '  sum(case when Tipe=\'ADI\' then HrgSaldo else 0 end) HrgADI, ',
-            '  sum(case when Tipe=\'ADO\' then -1*QntSaldo else 0 end) QntADO, ',
-            '  sum(case when Tipe=\'ADO\' then -1*Qnt2Saldo else 0 end) Qnt2ADO, ',
-            '  sum(case when Tipe=\'ADO\' then -1*HrgSaldo else 0 end) HrgADO, ',
-            '  sum(case when Tipe=\'UKI\' then QntSaldo else 0 end) QntUKI, ',
-            '  sum(case when Tipe=\'UKI\' then Qnt2Saldo else 0 end) Qnt2UKI, ',
-            '  sum(case when Tipe=\'UKI\' then HrgSaldo else 0 end) HrgUKI, ',
-            '  sum(case when Tipe=\'UKO\' then -1*QntSaldo else 0 end) QntUKO, ',
-            '  sum(case when Tipe=\'UKO\' then -1*Qnt2Saldo else 0 end) Qnt2UKO, ',
-            '  sum(case when Tipe=\'UKO\' then -1*HrgSaldo else 0 end) HrgUKO, ',
-            '  sum(case when Tipe=\'TRI\' then QntSaldo else 0 end) QntTRI, ',
-            '  sum(case when Tipe=\'TRI\' then Qnt2Saldo else 0 end) Qnt2TRI, ',
-            '  sum(case when Tipe=\'TRI\' then HrgSaldo else 0 end) HrgTRI, ',
-            '  sum(case when Tipe=\'TRO\' then -1*QntSaldo else 0 end) QntTRO, ',
-            '  sum(case when Tipe=\'TRO\' then -1*Qnt2Saldo else 0 end) Qnt2TRO, ',
-            '  sum(case when Tipe=\'TRO\' then -1*HrgSaldo else 0 end) HrgTRO, ',
-            '  sum(case when Tipe=\'PMK\' then -1*QntSaldo else 0 end) QntPMK, ',
-            '  sum(case when Tipe=\'PMK\' then -1*Qnt2Saldo else 0 end) Qnt2PMK, ',
-            '  sum(case when Tipe=\'PMK\' then -1*HrgSaldo else 0 end) HrgPMK, ',
-            '  sum(case when Tipe=\'RPK\' then QntSaldo else 0 end) QntRPK, ',
-            '  sum(case when Tipe=\'RPK\' then Qnt2Saldo else 0 end) Qnt2RPK, ',
-            '  sum(case when Tipe=\'RPK\' then HrgSaldo else 0 end) HrgRPK, ',
-            '  sum(case when Tipe=\'HP\' then -1*QntSaldo else 0 end) QntHPRD, ',
-            '  sum(case when Tipe=\'HP\' then -1*Qnt2Saldo else 0 end) Qnt2HPRD, ',
-            '  sum(case when Tipe=\'HP\' then -1*HrgSaldo else 0 end) HrgHPRD, ',
-            '  sum(case when Tipe=\'RSPB\' then 1*QntSaldo else 0 end) QntRSPB, ',
-            '  sum(case when Tipe=\'RSPB\' then 1*Qnt2Saldo else 0 end) Qnt2RSPB, ',
-            '  sum(case when Tipe=\'RSPB\' then 1*HrgSaldo else 0 end) HrgRSPB, ',
-            '  sum(case when Tipe=\'RGTC\' then 1*QntSaldo else 0 end) QntRGTC, ',
-            '  sum(case when Tipe=\'RGTC\' then 1*Qnt2Saldo else 0 end) Qnt2RGTC, ',
-            '  sum(case when Tipe=\'RGTC\' then 1*HrgSaldo else 0 end) HrgRGTC ',
-            '  from 	vwKartuStock where Tahun=? and Bulan=?',
-            '    and KodeBrg =?',
-            '  group by Tahun, Bulan, KodeBrg, KodeGdg ',
-            '  ) a ',
-            'left outer join dbStockBrg b on b.KodeBrg=a.KodeBrg and b.KodeGdg=a.KodeGdg and b.Tahun=a.Tahun and b.Bulan=a.Bulan ',
-            'left outer join dbBarang c on c.KodeBrg=a.KodeBrg ',
-            'left outer join dbGudang d on d.KodeGdg=a.KodeGdg ',
-            'where a.Tahun=? and a.Bulan=?',
-            '  and d.KodeGdg is not null and c.KodeBrg is not null and b.KodeBrg is null',
-            '  and left(a.KodeBrg,2)=?',
-        ]),
-                [$t, $bl, $kodeBrg, $t, $bl, $kodeBrg],
-                false
-            );
-            }
-            $label = ($chunk[0] === $chunk[count($chunk) - 1]) ? (string) $chunk[0] : $chunk[0] . '..' . $chunk[count($chunk) - 1];
-
-            // 1130-1151: HrgRata (try/repeat -> retry sekali)
-            $this->exec(
-                implode("\n", [
-            'update dbStockBrg set HrgRata=case when SaldoQnt=0 then 0 else SaldoRp/SaldoQnt end ',
-            'where Tahun=? and Bulan=?',
-            '  and KodeBrg in (' . $ph . ')',
-        ]),
-                array_merge([$t, $bl], $chunk),
-                true
-            );
-            } catch (\Throwable $e) {
-                throw new \RuntimeException('Stok barang ' . $label . ': ' . $e->getMessage(), 0, $e);
-            }
-        }
+        $this->flushPending();   // SP mengagregasi vwKartuStock yang membaca HPP tertunda
+        $this->exec('SET NOCOUNT ON; EXEC SP_HitungUlangStock ?, ?', [$this->bulan, $this->tahun], false);
+        $this->exec('SET NOCOUNT ON; update dbStockBrg set HrgRata=case when SaldoQnt=0 then 0 else SaldoRp/SaldoQnt end where Tahun=? and Bulan=?', [$this->tahun, $this->bulan], false);
     }
 
     // =====================================================================
@@ -2112,7 +1883,8 @@ class HitungUlangHppService
             $in->passBahan(2);
             $in->kemasan();
             $in->passBahan(1);
-            $in->stokBanyak(array_column($in->daftarStok(), 'KodeBrg'));
+            // InHPPtoTRS per kode di Delphi baru menjalankan SP untuk seluruh bulan (range diabaikan)
+            $in->stokBulan();
         } catch (\Throwable $e) {
             throw new \RuntimeException('Perbaikan barang ' . $kode . ': ' . $e->getMessage(), 0, $e);
         }

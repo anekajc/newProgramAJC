@@ -15,6 +15,77 @@ use Illuminate\Support\Facades\DB;
 
 class GudangPenyerahanKonsinyasiController extends Controller
 {
+  // Daftar Serah Konsinyasi (tab ke-2) untuk rentang Periode [date1, date2+1hari), sama seperti
+  // KasController::fetchList() - dulu dikunci ke MONTH/YEAR periode user, jadi mengganti Periode di
+  // halaman hanya menyaring data bulan itu dan tidak pernah memuat bulan lain.
+  // $isOtorisasi1: 0 = belum otorisasi, 1 = sudah otorisasi.
+  private function fetchPenerimaan(string $date1, string $date2, int $isOtorisasi1)
+  {
+    return DB::connection("SML")->select("
+    SELECT 
+        A.IsOtorisasi1, A.OtoUser1, A.TglOto1,
+        A.NOBUKTI, A.NOURUT, A.TANGGAL, A.note AS Keterangan, 
+        A.IDUSER, A.NoPenyerahan,
+        A.KODECUSTSUPP, F.NamaCustSupp,
+        A.KODESLS, G.Nama AS NAMASLS,
+        AA.RefPR,
+        COUNT(B.URUT) AS JumlahItem,
+        SUM(CASE WHEN B.NOSAT = 1 THEN ISNULL(B.QNT, 0) ELSE ISNULL(B.QNT2, 0) END) AS TotalQntSample,
+        SUM(ISNULL(BB.QNTOUTSTANDING, 0)) AS TotalQntOutstanding
+    FROM DBserahSAMPLE A
+    LEFT JOIN DBserahSAMPLEDET B ON B.NoBukti = A.NoBukti
+    LEFT JOIN DbCustSupp F ON F.KodeCustSupp = A.KODECUSTSUPP
+    LEFT JOIN dbKaryawan G ON A.KODESLS = G.KeyNIK
+    LEFT JOIN DBPRSAMPLE AA ON B.NOPRSAMPLE = AA.NOBUKTI
+    LEFT JOIN (
+        SELECT 
+            A.NOBUKTI, A.URUT,
+            CASE 
+                WHEN A.NOSAT = 1 THEN ISNULL(A.QNT, 0) - ISNULL(B.Qnt1, 0) 
+                ELSE ISNULL(A.QNT2, 0) - ISNULL(B.Qnt2, 0) 
+            END AS QNTOUTSTANDING
+        FROM DBPRSAMPLEDET A 
+        LEFT JOIN (
+            SELECT NOPRSAMPLE, URUTPRSAMPLE, SUM(QNT) AS Qnt1, SUM(QNT2) AS Qnt2
+            FROM DBSERAHSAMPLEDET
+            GROUP BY NOPRSAMPLE, URUTPRSAMPLE
+        ) B ON A.NoBukti = B.NOPRSAMPLE AND A.Urut = B.URUTPRSAMPLE
+    ) BB ON BB.NOBUKTI = B.NOPRSAMPLE AND BB.URUT = B.URUTPRSAMPLE
+    WHERE A.TANGGAL >= :date1
+        AND A.TANGGAL < :date2
+        and A.IsOtorisasi1 = :oto
+        AND ISNULL(AA.pKonsi, 0) = 1
+    GROUP BY 
+        A.IsOtorisasi1, A.OtoUser1, A.TglOto1,
+        A.NOBUKTI, A.NOURUT, A.TANGGAL, A.note, 
+        A.IDUSER, A.NoPenyerahan,
+        A.KODECUSTSUPP, F.NamaCustSupp,
+        A.KODESLS, G.Nama,
+        AA.RefPR
+    ORDER BY A.NOBUKTI", [
+        "date1" => $date1,
+        "date2" => date('Y-m-d', strtotime($date2 . ' +1 day')),
+        "oto"   => $isOtorisasi1,
+    ]);
+  }
+
+  // Rentang Periode dari request (date1/date2, format Y-m-d). Kosong/tidak valid -> satu bulan
+  // periode user (awal s/d akhir bulan), sama seperti nilai bawaan input Periode di halaman.
+  private function rentangPeriode($periode, ?Request $req = null): array
+  {
+    $valid = function ($d) {
+      if (!is_string($d) || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m)) return false;
+      return checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
+    };
+    $date1 = $req ? $req->input('date1') : null;
+    $date2 = $req ? $req->input('date2') : null;
+    if (!$valid($date1) || !$valid($date2) || $date1 > $date2) {
+      $date1 = date('Y-m-01', mktime(0, 0, 0, (int) $periode->bulan, 1, (int) $periode->tahun));
+      $date2 = date('Y-m-t', mktime(0, 0, 0, (int) $periode->bulan, 1, (int) $periode->tahun));
+    }
+    return [$date1, $date2];
+  }
+
   public function index(Request $req) {
     $kodemenu = '06061';
     $akses = app('App\Http\Controllers\GlobalController')->getAkses1($kodemenu , $req->path());
@@ -24,6 +95,7 @@ class GudangPenyerahanKonsinyasiController extends Controller
 
     $periode = app('App\Http\Controllers\GlobalController')->getPeriode();
     $menul0 = app('App\Http\Controllers\NewMenuController')->getMenuL0(6);
+    [$date1, $date2] = $this->rentangPeriode($periode);
 
     $tempOutstanding = DB::connection("SML")->select("
         SELECT 
@@ -65,91 +137,9 @@ class GudangPenyerahanKonsinyasiController extends Controller
             )
         ORDER BY A.NoBukti");
 
-    $tempPenerimaan = DB::connection("SML")->select("
-    SELECT 
-        A.IsOtorisasi1, A.OtoUser1, A.TglOto1,
-        A.NOBUKTI, A.NOURUT, A.TANGGAL, A.note AS Keterangan, 
-        A.IDUSER, A.NoPenyerahan,
-        A.KODECUSTSUPP, F.NamaCustSupp,
-        A.KODESLS, G.Nama AS NAMASLS,
-        AA.RefPR,
-        COUNT(B.URUT) AS JumlahItem,
-        SUM(CASE WHEN B.NOSAT = 1 THEN ISNULL(B.QNT, 0) ELSE ISNULL(B.QNT2, 0) END) AS TotalQntSample,
-        SUM(ISNULL(BB.QNTOUTSTANDING, 0)) AS TotalQntOutstanding
-    FROM DBserahSAMPLE A
-    LEFT JOIN DBserahSAMPLEDET B ON B.NoBukti = A.NoBukti
-    LEFT JOIN DbCustSupp F ON F.KodeCustSupp = A.KODECUSTSUPP
-    LEFT JOIN dbKaryawan G ON A.KODESLS = G.KeyNIK
-    LEFT JOIN DBPRSAMPLE AA ON B.NOPRSAMPLE = AA.NOBUKTI
-    LEFT JOIN (
-        SELECT 
-            A.NOBUKTI, A.URUT,
-            CASE 
-                WHEN A.NOSAT = 1 THEN ISNULL(A.QNT, 0) - ISNULL(B.Qnt1, 0) 
-                ELSE ISNULL(A.QNT2, 0) - ISNULL(B.Qnt2, 0) 
-            END AS QNTOUTSTANDING
-        FROM DBPRSAMPLEDET A 
-        LEFT JOIN (
-            SELECT NOPRSAMPLE, URUTPRSAMPLE, SUM(QNT) AS Qnt1, SUM(QNT2) AS Qnt2
-            FROM DBSERAHSAMPLEDET
-            GROUP BY NOPRSAMPLE, URUTPRSAMPLE
-        ) B ON A.NoBukti = B.NOPRSAMPLE AND A.Urut = B.URUTPRSAMPLE
-    ) BB ON BB.NOBUKTI = B.NOPRSAMPLE AND BB.URUT = B.URUTPRSAMPLE
-    WHERE MONTH(A.TANGGAL) = :bulan 
-        AND YEAR(A.TANGGAL) = :tahun
-        and A.IsOtorisasi1 = 0
-        AND ISNULL(AA.pKonsi, 0) = 1
-    GROUP BY 
-        A.IsOtorisasi1, A.OtoUser1, A.TglOto1,
-        A.NOBUKTI, A.NOURUT, A.TANGGAL, A.note, 
-        A.IDUSER, A.NoPenyerahan,
-        A.KODECUSTSUPP, F.NamaCustSupp,
-        A.KODESLS, G.Nama,
-        AA.RefPR
-    ORDER BY A.NOBUKTI", ["tahun" => $periode->tahun, "bulan" => $periode->bulan]);
+    $tempPenerimaan = $this->fetchPenerimaan($date1, $date2, 0);
 
-    $tempPenerimaan2 = DB::connection("SML")->select("
-    SELECT 
-        A.IsOtorisasi1, A.OtoUser1, A.TglOto1,
-        A.NOBUKTI, A.NOURUT, A.TANGGAL, A.note AS Keterangan, 
-        A.IDUSER, A.NoPenyerahan,
-        A.KODECUSTSUPP, F.NamaCustSupp,
-        A.KODESLS, G.Nama AS NAMASLS,
-        AA.RefPR,
-        COUNT(B.URUT) AS JumlahItem,
-        SUM(CASE WHEN B.NOSAT = 1 THEN ISNULL(B.QNT, 0) ELSE ISNULL(B.QNT2, 0) END) AS TotalQntSample,
-        SUM(ISNULL(BB.QNTOUTSTANDING, 0)) AS TotalQntOutstanding
-    FROM DBserahSAMPLE A
-    LEFT JOIN DBserahSAMPLEDET B ON B.NoBukti = A.NoBukti
-    LEFT JOIN DbCustSupp F ON F.KodeCustSupp = A.KODECUSTSUPP
-    LEFT JOIN dbKaryawan G ON A.KODESLS = G.KeyNIK
-    LEFT JOIN DBPRSAMPLE AA ON B.NOPRSAMPLE = AA.NOBUKTI
-    LEFT JOIN (
-        SELECT 
-            A.NOBUKTI, A.URUT,
-            CASE 
-                WHEN A.NOSAT = 1 THEN ISNULL(A.QNT, 0) - ISNULL(B.Qnt1, 0) 
-                ELSE ISNULL(A.QNT2, 0) - ISNULL(B.Qnt2, 0) 
-            END AS QNTOUTSTANDING
-        FROM DBPRSAMPLEDET A 
-        LEFT JOIN (
-            SELECT NOPRSAMPLE, URUTPRSAMPLE, SUM(QNT) AS Qnt1, SUM(QNT2) AS Qnt2
-            FROM DBSERAHSAMPLEDET
-            GROUP BY NOPRSAMPLE, URUTPRSAMPLE
-        ) B ON A.NoBukti = B.NOPRSAMPLE AND A.Urut = B.URUTPRSAMPLE
-    ) BB ON BB.NOBUKTI = B.NOPRSAMPLE AND BB.URUT = B.URUTPRSAMPLE
-    WHERE MONTH(A.TANGGAL) = :bulan 
-        AND YEAR(A.TANGGAL) = :tahun
-        and A.IsOtorisasi1 = 1
-        AND ISNULL(AA.pKonsi, 0) = 1
-    GROUP BY 
-        A.IsOtorisasi1, A.OtoUser1, A.TglOto1,
-        A.NOBUKTI, A.NOURUT, A.TANGGAL, A.note, 
-        A.IDUSER, A.NoPenyerahan,
-        A.KODECUSTSUPP, F.NamaCustSupp,
-        A.KODESLS, G.Nama,
-        AA.RefPR
-    ORDER BY A.NOBUKTI", ["tahun" => $periode->tahun, "bulan" => $periode->bulan]);
+    $tempPenerimaan2 = $this->fetchPenerimaan($date1, $date2, 1);
 
     return view('gudang.gudangpenyerahankonsinyasi', [
         "menul0" => $menul0,
@@ -164,6 +154,7 @@ class GudangPenyerahanKonsinyasiController extends Controller
   public function loadAll(Request $request)
 {
     $periode = NewPeriode::where('user_id', \Auth::user()->username)->first();
+    [$date1, $date2] = $this->rentangPeriode($periode, $request);
 
     $tempOutstanding = DB::connection("SML")->select("
         SELECT 
@@ -206,91 +197,9 @@ class GudangPenyerahanKonsinyasiController extends Controller
         ORDER BY A.NoBukti
     ");
 
-    $tempPenerimaan = DB::connection("SML")->select("
-    SELECT 
-        A.IsOtorisasi1, A.OtoUser1, A.TglOto1,
-        A.NOBUKTI, A.NOURUT, A.TANGGAL, A.note AS Keterangan, 
-        A.IDUSER, A.NoPenyerahan,
-        A.KODECUSTSUPP, F.NamaCustSupp,
-        A.KODESLS, G.Nama AS NAMASLS,
-        AA.RefPR,
-        COUNT(B.URUT) AS JumlahItem,
-        SUM(CASE WHEN B.NOSAT = 1 THEN ISNULL(B.QNT, 0) ELSE ISNULL(B.QNT2, 0) END) AS TotalQntSample,
-        SUM(ISNULL(BB.QNTOUTSTANDING, 0)) AS TotalQntOutstanding
-    FROM DBserahSAMPLE A
-    LEFT JOIN DBserahSAMPLEDET B ON B.NoBukti = A.NoBukti
-    LEFT JOIN DbCustSupp F ON F.KodeCustSupp = A.KODECUSTSUPP
-    LEFT JOIN dbKaryawan G ON A.KODESLS = G.KeyNIK
-    LEFT JOIN DBPRSAMPLE AA ON B.NOPRSAMPLE = AA.NOBUKTI
-    LEFT JOIN (
-        SELECT 
-            A.NOBUKTI, A.URUT,
-            CASE 
-                WHEN A.NOSAT = 1 THEN ISNULL(A.QNT, 0) - ISNULL(B.Qnt1, 0) 
-                ELSE ISNULL(A.QNT2, 0) - ISNULL(B.Qnt2, 0) 
-            END AS QNTOUTSTANDING
-        FROM DBPRSAMPLEDET A 
-        LEFT JOIN (
-            SELECT NOPRSAMPLE, URUTPRSAMPLE, SUM(QNT) AS Qnt1, SUM(QNT2) AS Qnt2
-            FROM DBSERAHSAMPLEDET
-            GROUP BY NOPRSAMPLE, URUTPRSAMPLE
-        ) B ON A.NoBukti = B.NOPRSAMPLE AND A.Urut = B.URUTPRSAMPLE
-    ) BB ON BB.NOBUKTI = B.NOPRSAMPLE AND BB.URUT = B.URUTPRSAMPLE
-    WHERE MONTH(A.TANGGAL) = :bulan 
-        AND YEAR(A.TANGGAL) = :tahun
-        and A.IsOtorisasi1 = 0
-        AND ISNULL(AA.pKonsi, 0) = 1
-    GROUP BY 
-        A.IsOtorisasi1, A.OtoUser1, A.TglOto1,
-        A.NOBUKTI, A.NOURUT, A.TANGGAL, A.note, 
-        A.IDUSER, A.NoPenyerahan,
-        A.KODECUSTSUPP, F.NamaCustSupp,
-        A.KODESLS, G.Nama,
-        AA.RefPR
-    ORDER BY A.NOBUKTI", ["tahun" => $periode->tahun, "bulan" => $periode->bulan]);
+    $tempPenerimaan = $this->fetchPenerimaan($date1, $date2, 0);
 
-    $tempPenerimaan2 = DB::connection("SML")->select("
-    SELECT 
-        A.IsOtorisasi1, A.OtoUser1, A.TglOto1,
-        A.NOBUKTI, A.NOURUT, A.TANGGAL, A.note AS Keterangan, 
-        A.IDUSER, A.NoPenyerahan,
-        A.KODECUSTSUPP, F.NamaCustSupp,
-        A.KODESLS, G.Nama AS NAMASLS,
-        AA.RefPR,
-        COUNT(B.URUT) AS JumlahItem,
-        SUM(CASE WHEN B.NOSAT = 1 THEN ISNULL(B.QNT, 0) ELSE ISNULL(B.QNT2, 0) END) AS TotalQntSample,
-        SUM(ISNULL(BB.QNTOUTSTANDING, 0)) AS TotalQntOutstanding
-    FROM DBserahSAMPLE A
-    LEFT JOIN DBserahSAMPLEDET B ON B.NoBukti = A.NoBukti
-    LEFT JOIN DbCustSupp F ON F.KodeCustSupp = A.KODECUSTSUPP
-    LEFT JOIN dbKaryawan G ON A.KODESLS = G.KeyNIK
-    LEFT JOIN DBPRSAMPLE AA ON B.NOPRSAMPLE = AA.NOBUKTI
-    LEFT JOIN (
-        SELECT 
-            A.NOBUKTI, A.URUT,
-            CASE 
-                WHEN A.NOSAT = 1 THEN ISNULL(A.QNT, 0) - ISNULL(B.Qnt1, 0) 
-                ELSE ISNULL(A.QNT2, 0) - ISNULL(B.Qnt2, 0) 
-            END AS QNTOUTSTANDING
-        FROM DBPRSAMPLEDET A 
-        LEFT JOIN (
-            SELECT NOPRSAMPLE, URUTPRSAMPLE, SUM(QNT) AS Qnt1, SUM(QNT2) AS Qnt2
-            FROM DBSERAHSAMPLEDET
-            GROUP BY NOPRSAMPLE, URUTPRSAMPLE
-        ) B ON A.NoBukti = B.NOPRSAMPLE AND A.Urut = B.URUTPRSAMPLE
-    ) BB ON BB.NOBUKTI = B.NOPRSAMPLE AND BB.URUT = B.URUTPRSAMPLE
-    WHERE MONTH(A.TANGGAL) = :bulan 
-        AND YEAR(A.TANGGAL) = :tahun
-        and A.IsOtorisasi1 = 1
-        AND ISNULL(AA.pKonsi, 0) = 1
-    GROUP BY 
-        A.IsOtorisasi1, A.OtoUser1, A.TglOto1,
-        A.NOBUKTI, A.NOURUT, A.TANGGAL, A.note, 
-        A.IDUSER, A.NoPenyerahan,
-        A.KODECUSTSUPP, F.NamaCustSupp,
-        A.KODESLS, G.Nama,
-        AA.RefPR
-    ORDER BY A.NOBUKTI", ["tahun" => $periode->tahun, "bulan" => $periode->bulan]);
+    $tempPenerimaan2 = $this->fetchPenerimaan($date1, $date2, 1);
 
     return response()->json([
         "tempOutstanding" => $tempOutstanding,

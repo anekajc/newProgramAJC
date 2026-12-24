@@ -664,8 +664,7 @@ async function pass (ke) {
 async function stok () {
   huStatus('Inisialisasi Stock');
   huProgress(100);
-  let items = await daftar('stok');
-  await jalankan('stok', items, 'Inisialisasi Stock');
+  await jalankan('stok');   // satu panggilan SP seluruh bulan (Delphi baru); tanpa daftar item
 }
 
 async function akhir () {

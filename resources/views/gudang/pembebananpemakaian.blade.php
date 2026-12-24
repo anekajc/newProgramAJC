@@ -266,7 +266,7 @@
         <!-- Kiri -->
         <div class="col-md-4">
             <div class="mb-2 row">
-                <label class="col-sm-4 col-form-label" style="margin-top:-5px;">No Bukti</label>
+                <label class="col-sm-4 " style="margin-top:-5px;">No Bukti</label>
                 <div class="col-sm-8">
                     <input type="text" class="form-control text-left" id="input_koreksi_nobukti" placeholder="No Bukti" disabled>
                 </div>
@@ -275,7 +275,7 @@
         {{-- Tanggal --}}
         <div class="col-md-4">
             <div class="mb-2 row">
-                <label class="col-sm-4 col-form-label" style="margin-top:-5px;">Tanggal</label>
+                <label class="col-sm-4 " style="margin-top:-5px;">Tanggal</label>
                 <div class="col-sm-8">
                     <input type="date" class="form-control text-center" id="input_koreksi_tanggal" disabled>
                 </div>
@@ -284,7 +284,7 @@
         {{-- Gudang --}}
         <div class="col-md-4">
             <div class="mb-2 row">
-                <label class="col-sm-4 col-form-label" style="margin-top:-5px;">Gudang</label>
+                <label class="col-sm-4 " style="margin-top:-5px;">Gudang</label>
                 <div class="col-sm-8">
                     <input type="text" class="form-control text-left" id="input_koreksi_gudang" placeholder="Gudang" disabled>
                 </div>
@@ -296,10 +296,6 @@
             <div class="dph-table-wrap">
               <table id="koreksiTable" class="dph-tb">
                 <thead>
-                <tr>
-                  <th colspan="6">Deskripsi Barang</th>
-                  <th colspan="1"></th>
-                </tr>
                 <tr>
                   <th>Kode Barang</th>
                   <th>Nama Barang</th>
@@ -330,7 +326,7 @@
     <div class="row">
       <div class="col-md-6">
         <div class="row align-items-center mt-2">
-          <label class="col-4 col-form-label font-weight-bold">Perkiraan</label>
+          <label class="col-4  ">Perkiraan</label>
           <div class="col">
             <div class="input-group">
               <input id="KoreksiEditPerkiraan" type="text" class="form-control text-left" placeholder="Perkiraan" onkeypress="onKeyPressPicker(event,'perkiraan')">
@@ -341,7 +337,7 @@
         </div>
 
         <div class="row align-items-center mt-2">
-          <label class="col-4 col-form-label font-weight-bold">Costing</label>
+          <label class="col-4  ">Costing</label>
           <div class="col">
             <div class="input-group">
               <input id="KoreksiEditCosting" type="text" class="form-control text-left" placeholder="Costing" onkeypress="onKeyPressPicker(event,'costing')">
@@ -352,7 +348,7 @@
         </div>
 
         <div class="row align-items-center mt-2">
-          <label class="col-4 col-form-label font-weight-bold">Sub Costing</label>
+          <label class="col-4  ">Sub Costing</label>
           <div class="col">
             <div class="input-group">
               <input id="KoreksiEditSubCosting" type="text" class="form-control text-left" placeholder="Sub Costing" onkeypress="onKeyPressPicker(event,'subcosting')">
@@ -368,7 +364,7 @@
       <div class="col-md-12 text-right" id="contentContainer">
         <button type="button" class="btn btn-action-danger btn-danger btn-pill-primary" onclick="buttonKoreksiItemBatal()">Batal</button>
 
-        <button id="buttonSubmitKoreksiEdit" type="button" onclick="submitKoreksiEdit()" class="btn btn-action-primary btn-primary btn-pill-primary" >Submit Edit</button>
+        <button id="buttonSubmitKoreksiEdit" type="button" onclick="submitKoreksiEdit()" class="btn btn-action-primary btn-primary btn-pill-primary" >Simpan</button>
       </div>
     </div>
   </div>
@@ -473,7 +469,7 @@
         <!-- Kiri -->
         <div class="col-md-4">
             <div class="mb-2 row">
-                <label class="col-sm-4 col-form-label">No Bukti</label>
+                <label class="col-sm-4 ">No Bukti</label>
                 <div class="col-sm-8">
                     <input type="text" class="form-control text-left" id="input_detailkoreksi_nobukti" placeholder="No Bukti" disabled>
                 </div>
@@ -482,7 +478,7 @@
         {{-- Tanggal --}}
         <div class="col-md-4">
             <div class="mb-2 row">
-                <label class="col-sm-4 col-form-label">Tanggal</label>
+                <label class="col-sm-4 ">Tanggal</label>
                 <div class="col-sm-8">
                     <input type="date" class="form-control text-center" id="input_detailkoreksi_tanggal" disabled>
                 </div>
@@ -491,7 +487,7 @@
         {{-- Gudang --}}
         <div class="col-md-4">
             <div class="mb-2 row">
-                <label class="col-sm-4 col-form-label">Gudang</label>
+                <label class="col-sm-4 ">Gudang</label>
                 <div class="col-sm-8">
                     <input type="text" class="form-control text-left" id="input_detailkoreksi_gudang" placeholder="Gudang" disabled>
                 </div>
@@ -504,9 +500,6 @@
             <div class="dph-table-wrap">
               <table id="detailKoreksiTable" class="dph-tb">
                 <thead>
-                <tr>
-                  <th colspan="6">Deskripsi Barang</th>
-                </tr>
                 <tr>
                   <th>Kode Barang</th>
                   <th>Nama Barang</th>

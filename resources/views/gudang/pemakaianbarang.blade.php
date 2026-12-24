@@ -918,7 +918,6 @@
                                     id="formKoreksiAdd"
                                     class="container-fluid showhide"
                                 >
-                                    <div class="line"></div>
                                     <div class="row">
                                         <div class="col-12">
                                             <h4>Add Item</h4>
@@ -1097,7 +1096,6 @@
                                             </button>
                                         </div>
                                     </div>
-                                    <div class="line"></div>
                                 </div>
 
                                 <!-- koreksi edit -->
@@ -1149,10 +1147,9 @@
                                     id="formKoreksiEdit"
                                     class="container-fluid showhide"
                                 >
-                                    <div class="line"></div>
                                     <div class="row">
                                         <div class="col-12">
-                                            <h4>Edit Item</h4>
+                                            <h4></h4>
                                         </div>
                                     </div>
 
@@ -1198,14 +1195,6 @@
                                                         />
                                                     </div>
                                                 </div>
-                                                {{-- <div class="row align-items-center mb-2">
-                    <div class="col-md-4">
-                      <label for="koreksiEditInputQty" class="form-label">Qty</label>
-                    </div>
-                    <div class="col-md-8">
-                      <input id="koreksiEditInputQty" type="number" value="0.00" class="form-control text-right">
-                    </div>
-                  </div> --}}
                                             </div>
 
                                             <!-- Kolom 2 -->
@@ -1220,7 +1209,7 @@
                                                             >Satuan</label
                                                         >
                                                     </div>
-                                                    <div class="col-md-8">
+                                                    <div class="col-md-4">
                                                         <input
                                                             type="text"
                                                             id="koreksiEditSatuan"
@@ -1240,7 +1229,7 @@
                                                             >Qty</label
                                                         >
                                                     </div>
-                                                    <div class="col-md-8">
+                                                    <div class="col-md-4">
                                                         <input
                                                             id="koreksiEditInputQty"
                                                             type="text"
@@ -1305,7 +1294,6 @@
                                             </button>
                                         </div>
                                     </div>
-                                    <div class="line"></div>
                                 </div>
                                 <div class="row"></div>
                                 <div class="row"></div>

@@ -208,7 +208,7 @@
                 <!-- No Bukti -->
                 <div class="col-md-4">
                     <div class="row align-items-center">
-                        <label class="col-sm-4 col-form-label font-weight-bold">No Bukti</label>
+                        <label class="col-sm-4 col-form-label">No Bukti</label>
                         <div class="col-sm-8">
                             <input type="text" class="form-control" id="input_add_nobukti"
                                 style="box-shadow: 0 0 5px rgba(81, 203, 238, 1); border: 1px solid rgba(81, 203, 238, 1);"
@@ -220,7 +220,7 @@
                 <!-- Tanggal -->
                 <div class="col-md-4">
                     <div class="row align-items-center">
-                        <label class="col-sm-4 col-form-label font-weight-bold">Tanggal</label>
+                        <label class="col-sm-4 col-form-labe">Tanggal</label>
                         <div class="col-sm-8">
                             <input type="date" class="form-control" id="input_add_tanggal"
                                 value="{!! date('Y-m-d') !!}">
@@ -231,7 +231,7 @@
                 <!-- Gudang -->
                 <div class="col-md-4">
                     <div class="row align-items-center">
-                        <label class="col-sm-4 col-form-label font-weight-bold">Gudang</label>
+                        <label class="col-sm-4 col-form-labe">Gudang</label>
                         <div class="col-sm-8">
                             <select id="input_add_gudang" class="form-control">
                                 <option value="0" selected disabled>-- Pilih Gudang --</option>
@@ -246,9 +246,9 @@
         <div class="container-fluid">
             <div class="row ">
                 <div class="col-md-12 text-right" id="contentContainer">
-                    <button type="button" class="btn btn-action-primary btn-primary btn-pill-primary"
+                    <button type="button" class="btn btn-chip-biru"
                         onclick="buttonAddAdd()">
-                        Tambah Item
+                        Tambah
                     </button>
                 </div>
 
@@ -271,174 +271,13 @@
 
                                     </tr>
                                 </tbody>
+                                <tfoot id="addTableFoot"></tfoot>
                             </table>
                         </div>
                     </div>
                 </div>
-                <div id="formAddAdd" class="container-fluid showhide">
-                    <!-- <div class="line"></div> -->
-                    <br />
-                    <div class="row">
-                        <div class="col-12">
-                            <h4>Tambah Item</h4>
-                        </div>
-                    </div>
-
-                    <div class="container-fluid">
-                        <!-- Baris 1 -->
-                        <div class="row">
-                            <!-- Kode Barang -->
-                            <div class="col-6">
-                                <div class="row align-items-center">
-                                    <label class="col-4 col-form-label font-weight-bold">Kode Barang</label>
-                                    <div class="col-6">
-                                        <div class="input-group">
-                                            <input id="AddAddKodeBrg" type="text" class="form-control text-left"
-                                                placeholder="Kode Barang" onkeypress="onKeyPressBarang(event)">
-                                            <button type="button" onclick="buttonAddListBarang()"
-                                                class="btn btn-chip-biru">
-                                                <i class="bi bi-search"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <!-- Qty -->
-                            <div class="col-2">
-                                <div class="row align-items-center">
-                                    <label class="col-sm-4 col-form-label font-weight-bold">Qty</label>
-                                    <div class="col-sm-8">
-
-                                        <input type="text" id="AddAddInputQty"
-                                            class="form-control text-right input-partial-number">
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Satuan -->
-                            <div class="col-3">
-                                <div class="row align-items-center">
-                                    <label class="col-sm-4 col-form-label font-weight-bold">Satuan</label>
-                                    <div class="col-sm-8">
-                                        <select id="AddAddSatuan" class="form-control text-center">
-                                            <option value="0" selected disabled>-- Pilih Satuan --
-                                            </option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Baris 2 -->
-                        <div class="row mt-2">
-                            <!-- Nama Barang -->
-                            <div class="col-8">
-                                <div class="row align-items-center">
-                                    <label class="col-3 col-form-label font-weight-bold">Nama Barang</label>
-                                    <div class="col">
-                                        <input id="AddAddNamaBrg" type="text" class="form-control" disabled>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="row mt-2">
-                        <div class="col-md-12 text-right" id="contentContainer">
-                            <button type="button" class="btn btn-action-danger btn-danger btn-pill-primary"
-                                onclick="buttonBatalAdd()">Batal</button>
-
-                            <button type="button" class="btn btn-action-primary btn-primary btn-pill-primary" onclick="submitAddAdd()">Simpan</button>
-                        </div>
-
-                    </div>
-                    <!-- <div class="line"></div> -->
-                    <hr />
-                </div>
-                <!-- end -->
-
-                <!-- koreksi edit -->
-                <div id="formAddEdit" class="container-fluid showhide">
-                    <!-- <div class="line"></div> -->
-                    <br />
-                    <div class="row">
-                        <div class="col-12">
-                            {{-- <h4>Edit Item</h4> --}}
-                        </div>
-                    </div>
-
-                    <div class="container-fluid" id="formBsGrid">
-                        <!-- Baris 1 -->
-                        <div class="row">
-                            <!-- Kode Barang -->
-                            <div class="col-6">
-                                <div class="row align-items-center">
-                                    <label class="col-4 col-form-label font-weight-bold">Kode Barang</label>
-                                    <div class="col">
-                                        <div class="input-group">
-                                            <input id="AddEditKodeBrg" type="text" class="form-control text-left"
-                                                placeholder="Kode Barang" disabled>
-                                            <!-- Tombol Plus (sementara di-comment sesuai kode asli) -->
-                                            <!--
-                                                                                      <button type="button" onclick="buttonAddListBarang()" class="btn btn-primary btn-sm rounded-right shadow-sm">
-                                                                                        <i class="bi bi-plus"></i>
-                                                                                      </button>
-                                                                                      -->
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <!-- Qty -->
-                            <div class="col-2">
-                                <div class="row align-items-center">
-                                    <label class="col-sm-4 col-form-label font-weight-bold">Qty</label>
-                                    <div class="col-sm-8">
-
-                                        <input type="text" id="AddEditInputQty" data-a-sign="" data-a-dec="."
-                                            data-a-sep="," class="form-control text-right input-partial-number">
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Satuan -->
-                            <div class="col-3">
-                                <div class="row align-items-center">
-                                    <label class="col-sm-4 col-form-label font-weight-bold">Satuan</label>
-                                    <div class="col-sm-8">
-                                        <select id="AddEditSatuan" class="form-control text-center">
-                                            <option value="0" selected disabled>-- Pilih Satuan --
-                                            </option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Baris 2 -->
-                        <div class="row mt-2">
-                            <!-- Nama Barang -->
-                            <div class="col-8">
-                                <div class="row align-items-center">
-                                    <label class="col-3 col-form-label font-weight-bold">Nama Barang</label>
-                                    <div class="col">
-                                        <input id="AddEditNamaBrg" type="text" class="form-control" disabled>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row mt-2">
-                        <div class="col-md-12 text-right" id="contentContainer">
-                            <button type="button" class="btn btn-danger btn-action-danger btn-pill-primary"
-                                onclick="buttonBatalAdd()">Batal</button>
-
-                            <button type="button" onclick="submitAddEdit()" class="btn btn-primary btn-action-primary btn-pill-primary">Simpan</button>
-                        </div>
-
-                    </div>
-                    <hr />
-                </div>
-                <!-- end -->
+                {{-- Form Tambah/Edit Item (#formAddAdd/#formAddEdit) diganti baris input di tabel #addTable:
+                     Tambah di <tfoot id="addTableFoot">, Edit di baris itu sendiri. Lihat ppInlineRowHtml(). --}}
             </div>
         </div>
         </div>
@@ -523,7 +362,7 @@
                 <!-- Gudang -->
                 <div class="col-md-4">
                     <div class="row align-items-center">
-                        <label class="col-sm-4 col-form-label font-weight-bold">Gudang</label>
+                        <label class="col-sm-4 col-form-label">Gudang</label>
                         <div class="col-sm-8">
                             {{-- Diisi refreshTableDetailKoreksi(); disabled seperti No Bukti/Tanggal (Detail read-only). --}}
                             <select id="input_detail_koreksi_gudang" class="form-control" disabled>
@@ -1090,7 +929,7 @@
         }
 
         function buttonCloseForm() {
-            $('.showhide').hide();
+            ppInlineTutup();
             showPage('pageHome');
             // #pageHome bisa saja sudah dirender saat masih disembunyikan (reloadData() dipanggil
             // dari form), jadi tinggi tabel dihitung ulang begitu tampil lagi.
@@ -1957,13 +1796,10 @@
                     if (res == 1) {
                         console.log(res, '!')
 
+                        // refreshTableAdd() menggambar ulang <tbody>, jadi baris edit inline
+                        // otomatis kembali jadi baris biasa berisi nilai yang baru disimpan.
                         refreshTableAdd()
                         reloadData(itemEditObj.NOBUKTI)
-                        // Form Edit sengaja TIDAK ditutup (cuma tombol Batal yang menutup).
-                        // itemEditObj disinkronkan ulang dari listItemForm hasil refresh supaya
-                        // submit berikutnya tetap menyasar baris yang sama dan isian di layar
-                        // sama dengan yang tersimpan.
-                        syncFormEditFromList()
                         alertify.success('Permintaan gudang telah diedit');
                     }
                 },
@@ -2103,12 +1939,12 @@
 
                         refreshTableAdd()
                         reloadData(nobukti)
-                        // Form Add sengaja TIDAK ditutup (cuma tombol Batal yang menutup) —
-                        // dikosongkan saja supaya siap untuk item berikutnya. itemAddObj ikut
-                        // direset karena validasi membandingkan kodebrg dengan pilihan terakhir.
+                        // Baris Tambah (di <tfoot>, tidak ikut tergambar ulang) sengaja TIDAK
+                        // ditutup (cuma ✕/Esc yang menutup) — dikosongkan saja supaya siap untuk
+                        // item berikutnya. itemAddObj ikut direset karena validasi membandingkan
+                        // kodebrg dengan pilihan terakhir.
                         resetTableAddAdd()
                         itemAddObj = {}
-                        $('#formAddAdd').show();
                         setTimeout(() => {
                             document.getElementById("AddAddKodeBrg").focus();
                             document.getElementById("AddAddKodeBrg").select();
@@ -2346,8 +2182,9 @@
             resolveBarang($('#AddAddKodeBrg').val())
         }
 
+        // ✕ / Esc di baris input inline.
         function buttonBatalAdd() {
-            $('.showhide').hide();
+            ppInlineTutup();
         }
 
 
@@ -2412,7 +2249,7 @@
             // $('#formAddListLokasi').css('display', '')
             $('#formAddListItem').css('display', '')
 
-            $('.showhide').hide();
+            ppInlineTutup();
             console.log(nobukti, nourut)
 
             $('#input_add_nobukti').css('border', '')
@@ -2445,7 +2282,7 @@
                 return
             }
 
-            $('.showhide').hide();
+            ppInlineTutup();
             console.log('buttonAdd')
             $('#input_add_nobukti').css('border', '')
             $('#input_add_nobukti').css('box-shadow', '')
@@ -2561,56 +2398,131 @@
                 return
             }
 
-            $('.showhide').hide();
-            console.log(index)
+            ppInlineTutup();
+
+            // Cari <tr>-nya SETELAH ppInlineTutup(): kalau ada baris edit lain yang terbuka,
+            // tbody baru saja digambar ulang.
+            const tr = document.querySelectorAll("#addTableData > tr")[index];
+            if (!tr || !listItemForm[index]) return;
+
             itemEditObj = listItemForm[index]
             console.log(itemEditObj)
 
+            // Baris item itu sendiri berubah jadi input (Kode Barang terkunci).
+            tr.classList.add("dph-inline-row");
+            tr.innerHTML = ppInlineRowHtml("edit");
+            ppInlineEditIndex = index;
+            ppInitQty("AddEditInputQty");
+
             document.getElementById("AddEditKodeBrg").value = itemEditObj.KODEBRG
             document.getElementById("AddEditNamaBrg").value = itemEditObj.NAMABRG
-            // document.getElementById("AddEditLokasiAsal").value = itemEditObj.KodeLokasi
-            // document.getElementById("AddEditLokasiTujuan").value = itemEditObj.KodeLokTujuan
             document.getElementById("AddEditInputQty").value = formatAngka(parseFloat(itemEditObj.Qntx).toFixed(2))
             let rowSelect = '<option value=0 selected disabled>-- Pilih Satuan --</option>'
 
             if (itemEditObj.SAT1) {
-                rowSelect += `<option value=1>Sat 1 - ${itemEditObj.SAT1}</option>`
+                rowSelect += `<option value=1>${itemEditObj.SAT1}</option>`
             }
             if (itemEditObj.SAT2) {
-                rowSelect += `<option value=2>Sat 2 - ${itemEditObj.SAT2}</option>`
+                rowSelect += `<option value=2>${itemEditObj.SAT2}</option>`
             }
             if (itemEditObj.SAT3) {
-                rowSelect += `<option value=3>Sat 3 - ${itemEditObj.SAT3}</option>`
+                rowSelect += `<option value=3>${itemEditObj.SAT3}</option>`
             }
             document.getElementById("AddEditSatuan").innerHTML = rowSelect
             document.getElementById("AddEditSatuan").value = itemEditObj.NOSAT
 
-
-            $('#formAddEdit').show();
-
+            ppInlineFokus("AddEditInputQty");
         }
 
-        // Dipanggil setelah submitAddEdit() sukses: form Edit tetap terbuka, jadi objek
-        // acuannya harus ditarik ulang dari listItemForm yang baru saja di-refresh
-        // (dicocokkan NOBUKTI + URUT, bukan index — urutan array bisa berubah).
-        // Kalau barisnya sudah tidak ada, form ditutup supaya tidak menyimpan ke baris hantu.
-        function syncFormEditFromList() {
-            let row = listItemForm.find(function(item) {
-                return String(item.NOBUKTI) === String(itemEditObj.NOBUKTI) &&
-                    Number(item.URUT) === Number(itemEditObj.URUT);
+        /* Tabel item #addTable: Tambah lewat baris input di <tfoot id="addTableFoot">, Edit
+         * langsung di baris itu sendiri (pola Permintaan Sample / Bon Sementara). Input-nya
+         * memakai id lama (#AddAdd* / #AddEdit*), jadi submitAddAdd()/submitAddEdit(),
+         * applyBarangToForm() dan resetTableAddAdd() tetap bekerja. Hanya satu baris input
+         * yang ada pada satu waktu (ppInlineTutup() dipanggil dulu). */
+        let ppInlineEditIndex = -1;
+
+        function ppRenderItemRows() {
+            ppInlineEditIndex = -1;
+            let tableRow = ''
+            listItemForm.forEach((item, i) => {
+                tableRow += `
+      <tr class="data-row">
+      <td>${item.KODEBRG}</td>
+      <td>${item.NAMABRG}</td>
+      <td class="text-right">${formatAngka(parseFloat(item.Qntx).toFixed(2))}</td>
+      <td class="text-center">${item.SATUAN}</td>
+      <td class="text-center"><div class="action-buttons">
+        <button class="btn-action-sm btn-action-success" type="button" onclick="buttonEdit(${i})" ><i class="bi bi-pen"></i></button>
+        <button class="btn-action-sm btn-action-danger" type="button" onclick="buttonDelete('${item.NOBUKTI}', ${item.URUT})" ><i class="bi bi-trash"></i></button>
+
+      </div></td>
+      </tr>
+      `
             });
-
-            if (!row) {
-                $('#formAddEdit').hide();
-                return;
+            if (!listItemForm.length) {
+                tableRow = `<tr class="empty-row">
+      <td colspan="5">Belum ada data</td>
+      </tr>`
             }
+            document.getElementById("addTableData").innerHTML = tableRow
+        }
 
-            itemEditObj = row;
-            document.getElementById("AddEditKodeBrg").value = row.KODEBRG
-            document.getElementById("AddEditNamaBrg").value = row.NAMABRG
-            document.getElementById("AddEditInputQty").value = formatAngka(parseFloat(row.Qntx).toFixed(2))
-            document.getElementById("AddEditSatuan").value = row.NOSAT
-            $('#formAddEdit').show();
+        function ppInlineRowHtml(mode) {
+            const edit = mode === "edit";
+            const p = edit ? "AddEdit" : "AddAdd";
+            const kode = edit
+                ? `<input id="AddEditKodeBrg" type="text" class="form-control form-control-sm dph-inline-inp" aria-label="Kode Barang" disabled>`
+                : `<div class="input-group input-group-sm flex-nowrap">
+                        <input id="AddAddKodeBrg" type="text" class="form-control dph-inline-inp" placeholder="Kode Barang" autocomplete="off" aria-label="Kode Barang" onkeypress="onKeyPressBarang(event)" onkeydown="ppInlineKey(event, 'add', true)">
+                        <button type="button" onclick="buttonAddListBarang()" class="btn btn-chip-biru" title="Cari Barang"><i class="bi bi-search"></i></button>
+                      </div>`;
+            return `
+                    <td>${kode}</td>
+                    <td><input id="${p}NamaBrg" type="text" class="form-control form-control-sm dph-inline-inp" aria-label="Nama Barang" disabled></td>
+                    <td><input id="${p}InputQty" type="text" inputmode="decimal" data-a-sign="" data-a-dec="." data-a-sep="," class="form-control form-control-sm dph-inline-inp dph-inline-num text-right" aria-label="Qty" onkeydown="ppInlineKey(event, '${mode}')"></td>
+                    <td><select id="${p}Satuan" class="form-control form-control-sm dph-inline-inp" aria-label="Satuan" onkeydown="ppInlineKey(event, '${mode}')"></select></td>
+                    <td class="text-center"><div class="action-buttons">
+                      <button type="button" class="btn-action-sm btn-action-success" title="Simpan" onclick="${edit ? "submitAddEdit()" : "submitAddAdd()"}"><i class="bi bi-check2"></i></button>
+                      <button type="button" class="btn-action-sm btn-action-danger" title="Batal" onclick="buttonBatalAdd()"><i class="bi bi-x"></i></button>
+                    </div></td>`;
+        }
+
+        // autoNumeric dulu dipasang sekali saat halaman dimuat ke .input-partial-number; input
+        // qty sekarang baru dibuat saat baris dibuka, jadi dipasang di sini dengan opsi yang sama.
+        function ppInitQty(id) {
+            $('#' + id).autoNumeric('init', {
+                minimumValue: '0',
+            });
+        }
+
+        function ppInlineTutup() {
+            const foot = document.getElementById("addTableFoot");
+            if (foot) foot.innerHTML = "";
+            // Baris yang sedang diedit dikembalikan jadi baris biasa.
+            if (ppInlineEditIndex >= 0) ppRenderItemRows();
+        }
+
+        function ppInlineFokus(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.scrollIntoView({ block: "nearest" });
+            el.focus();
+            if (el.select) el.select();
+        }
+
+        // Enter di Qty/Satuan = Simpan, Esc = Batal (di Kode Barang, Enter tetap mencari barang
+        // lewat onKeyPressBarang - hanya Esc yang ditangani di sini). stopPropagation supaya Esc
+        // tidak ikut memicu handler lain di halaman.
+        function ppInlineKey(e, mode, escOnly = false) {
+            if (e.key === "Enter" && !escOnly) {
+                e.preventDefault();
+                if (mode === "edit") submitAddEdit();
+                else submitAddAdd();
+            } else if (e.key === "Escape") {
+                e.preventDefault();
+                e.stopPropagation();
+                buttonBatalAdd();
+            }
         }
 
         function refreshTableAdd(action = 'I') {
@@ -2639,31 +2551,14 @@
             })
             console.log(listItemForm)
 
-            // addTableData
-            let tableRow = ''
-            listItemForm.forEach((item, i) => {
-                tableRow += `
-      <tr class="data-row">
-      <td>${item.KODEBRG}</td>
-      <td>${item.NAMABRG}</td>
-      <td class="text-right">${formatAngka(parseFloat(item.Qntx).toFixed(2))}</td>
-      <td class="text-center">${item.SATUAN}</td>
-      <td class="text-center"><div class="action-buttons">
-        <button class="btn-action-sm btn-action-success" type="button" onclick="buttonEdit(${i})" ><i class="bi bi-pen"></i></button>
-        <button class="btn-action-sm btn-action-danger" type="button" onclick="buttonDelete('${item.NOBUKTI}', ${item.URUT})" ><i class="bi bi-trash"></i></button>
-
-      </div></td>
-      </tr>
-      `
-            });
+            // addTableData - baris digambar oleh ppRenderItemRows() (juga dipakai ppInlineTutup()
+            // untuk mengembalikan baris yang sedang diedit tanpa AJAX).
+            ppRenderItemRows()
             console.log(listItemForm.length)
             // if (!listItemForm.length && action == 'D') {
             //   alertify.warning('Data item habis')
             // }
             if (!listItemForm.length) {
-                tableRow = `<tr class="empty-row">
-      <td colspan="5">Belum ada data</td>
-      </tr>`
                 console.log('masok !')
                 $('#input_add_tanggal').prop('disabled', false)
                 // $('#input_add_keterangan').prop('disabled', false)
@@ -2683,7 +2578,6 @@
 
             }
 
-            document.getElementById("addTableData").innerHTML = tableRow
             return listItemForm.length
         }
 
@@ -2731,11 +2625,8 @@
 
                                 refreshTableAdd('D')
                                 reloadData(nobukti)
-                                // Form Edit sekarang bisa tetap terbuka saat item dihapus —
-                                // sinkronkan supaya ia menutup sendiri kalau baris acuannya hilang.
-                                if ($('#formAddEdit').is(':visible')) {
-                                    syncFormEditFromList()
-                                }
+                                // Baris edit inline (kalau ada) ikut tertutup karena refreshTableAdd()
+                                // menggambar ulang <tbody>; baris Tambah di <tfoot> tetap terbuka.
                                 alertify.success('Permintaan gudang telah didelete');
                                 if (sisaItem === 0) {
                                     buttonCloseForm()
@@ -2762,12 +2653,15 @@
                 alertify.warning('No access')
                 return
             }
-            $('.showhide').hide();
+            ppInlineTutup();
+
+            // Baris input Tambah di <tfoot> (tidak ikut tergambar ulang saat tbody direfresh).
+            document.getElementById("addTableFoot").innerHTML =
+                `<tr class="dph-inline-row">${ppInlineRowHtml("add")}</tr>`;
+            ppInitQty("AddAddInputQty");
 
             resetTableAddAdd()
-            // document.getElementById("AddAddInputQty").value = '-1.00'
-            $('#formAddAdd').show();
-
+            ppInlineFokus("AddAddKodeBrg");
         }
 
 
@@ -2827,6 +2721,8 @@
         }
 
         function resetTableAddAdd() {
+            // Baris Tambah hanya ada selama dibuka (lihat buttonAddAdd()).
+            if (!document.getElementById("AddAddKodeBrg")) return
             document.getElementById("AddAddKodeBrg").value = ''
             document.getElementById("AddAddNamaBrg").value = ''
             // document.getElementById("AddAddLokasiAsal").value = ''

@@ -9,14 +9,16 @@
 @section ('css')
     <link
         rel="stylesheet"
-        href="{!! URL::asset('css/po-table-header.css') !!}?v={{ @filemtime(base_path('public/css/po-table-header.css')) ?: '1' }}"
+        href="{!! URL::asset('css/po-table-header.css') !!}?v={{ @filemtime(base_path('public/css/po-table-header.css')) ?: '1' }}
+    "
     />
 
     {{-- Modal pemilih Gudang/Barang disamakan persis dengan modal pemilih menu Kas -- lihat
      public/css/picker-kas.css, sama seperti so.blade.php/perintahopname.blade.php. --}}
     <link
         rel="stylesheet"
-        href="{!! URL::asset('css/picker-kas.css') !!}?v={{ @filemtime(base_path('public/css/picker-kas.css')) ?: '1' }}"
+        href="{!! URL::asset('css/picker-kas.css') !!}?v={{ @filemtime(base_path('public/css/picker-kas.css')) ?: '1' }}
+    "
     />
 
     {{-- Port 1:1 ke UI SO -- @extends newmasterTest (bukan lagi gudang.newmaster), po-toolbar
@@ -97,8 +99,8 @@
         }
 
         {{-- Badge kolom Status (IsOtorisasi1) di tabel KRS gabungan -- hijau untuk Sudah
-             Otorisasi, amber untuk Belum Otorisasi, warna sama dengan palet btn-success/
-             btn-warning di atas (sama seperti gudangpermintaansample.blade.php). --}}
+                     Otorisasi, amber untuk Belum Otorisasi, warna sama dengan palet btn-success/
+                     btn-warning di atas (sama seperti gudangpermintaansample.blade.php). --}}
         .status-badge {
             display: inline-block;
             padding: 4px 10px;
@@ -121,7 +123,7 @@
         }
 
         {{-- Tabel picker (bukan #tabel) yang dulu pakai thead bg-primary text-white -- diganti
-             abu-abu + teks gelap, sesuai UI baru yang sama di semua halaman. --}}
+                     abu-abu + teks gelap, sesuai UI baru yang sama di semua halaman. --}}
         #tabel_add_list_merk thead th,
         #tabel_add_list_barangall thead th {
             background: #f8f9fb !important;
@@ -140,14 +142,13 @@
         }
 
         {{-- "+"-button picker Gudang/Barang dikonversi jadi click-anywhere-on-row, sama
-             seperti konvensi so.blade.php/perintahopname.blade.php. --}}
+                     seperti konvensi so.blade.php/perintahopname.blade.php. --}}
         .pick-row {
             cursor: pointer;
         }
         .pick-row:hover {
             background-color: #f5f3ff !important;
         }
-
     </style>
 
     {{-- Search bar hardcoded modal Barang All dihapus -- sekarang pakai satu-satunya
@@ -507,7 +508,10 @@
                         </div>
 
                         <div id="rtBarTabel"></div>
-                        <table id="tabel" class="data-table po-aksi-hover po-list-tb">
+                        <table
+                            id="tabel"
+                            class="data-table po-aksi-hover po-list-tb"
+                        >
                             <thead style="white-space: nowrap"></thead>
                             <tbody id="tabel_data" class="text-left"></tbody>
                         </table>
@@ -660,49 +664,70 @@
                         style="padding: 0; margin: 0"
                     >
                         <div class="dph-table-outer">
-                        <div class="dph-table-wrap">
-                        <table
-                            id="addTable"
-                            class="dph-tb"
-                        >
-                            <thead class="text-center">
-                                <tr>
-                                    <th style="padding: 4px 12px" scope="col">
-                                        Kode Barang
-                                    </th>
-                                    <th style="padding: 4px 12px" scope="col">
-                                        Nama Barang
-                                    </th>
-                                    <th style="padding: 4px 12px" scope="col">
-                                        Sat
-                                    </th>
-                                    <th style="padding: 4px 12px" scope="col">
-                                        Qty Debet
-                                    </th>
-                                    <th style="padding: 4px 12px" scope="col">
-                                        Qty Kredit
-                                    </th>
-                                    <th style="padding: 4px 12px" scope="col">
-                                        Harga
-                                    </th>
-                                    <th style="padding: 4px 12px" scope="col">
-                                        Total
-                                    </th>
-                                    <th style="padding: 4px 12px" scope="col">
-                                        Actions
-                                    </th>
-                                </tr>
-                            </thead>
+                            <div class="dph-table-wrap">
+                                <table id="addTable" class="dph-tb">
+                                    <thead class="text-center">
+                                        <tr>
+                                            <th
+                                                style="padding: 4px 12px"
+                                                scope="col"
+                                            >
+                                                Kode Barang
+                                            </th>
+                                            <th
+                                                style="padding: 4px 12px"
+                                                scope="col"
+                                            >
+                                                Nama Barang
+                                            </th>
+                                            <th
+                                                style="padding: 4px 12px"
+                                                scope="col"
+                                            >
+                                                Sat
+                                            </th>
+                                            <th
+                                                style="padding: 4px 12px"
+                                                scope="col"
+                                            >
+                                                Qty Debet
+                                            </th>
+                                            <th
+                                                style="padding: 4px 12px"
+                                                scope="col"
+                                            >
+                                                Qty Kredit
+                                            </th>
+                                            <th
+                                                style="padding: 4px 12px"
+                                                scope="col"
+                                            >
+                                                Harga
+                                            </th>
+                                            <th
+                                                style="padding: 4px 12px"
+                                                scope="col"
+                                            >
+                                                Total
+                                            </th>
+                                            <th
+                                                style="padding: 4px 12px"
+                                                scope="col"
+                                            >
+                                                Actions
+                                            </th>
+                                        </tr>
+                                    </thead>
 
-                            <tbody id="addTableData" class="">
-                                <tr>
-                                    <td colspan="8" class="text-center">
-                                        Belum ada data
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                        </div>
+                                    <tbody id="addTableData" class="">
+                                        <tr>
+                                            <td colspan="8" class="text-center">
+                                                Belum ada data
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
 
@@ -712,25 +737,13 @@
                             type="button"
                             class="btn btn-chip-biru"
                             onclick="buttonAddItem()"
-                            class="btn btn-secondary"
-                            style="
-                                height: 30px;
-                                border-radius: 20px;
-                                font-size: 0.75rem;
-                                font-weight: 600;
-                                text-transform: uppercase;
-                            "
                         >
                             Tambah
                         </button>
                     </div>
 
                     <div id="formAddAdd" class="container-fluid showhideitem">
-                        <!-- <div class="line"></div> -->
-                        <!-- <div class="row"> -->
-
                         <div class="col-12">
-                            <hr />
                             <div class="row">
                                 <div class="col-md-12">
                                     <h4 id="labelAddItem">Add Item</h4>
@@ -746,9 +759,6 @@
                                                 <label>Kode Brg</label>
                                             </div>
                                         </div>
-                                        <!-- <div class="col-4 text-right">
-
-        </div> -->
                                         <div class="col-md-8">
                                             <div class="input-group form-group">
                                                 <input
@@ -773,9 +783,6 @@
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-
-                            <div class="row" style="margin-top: -10px">
                                 <div class="col-md-3">
                                     <div class="row">
                                         <div class="col-md-4">
@@ -783,9 +790,6 @@
                                                 <label>Nama Brg</label>
                                             </div>
                                         </div>
-                                        <!-- <div class="col-4 text-right">
-
-        </div> -->
                                         <div class="col-md-8">
                                             <div class="input-group form-group">
                                                 <input
@@ -801,6 +805,10 @@
                             </div>
 
                             <div class="row" style="margin-top: -10px">
+                                
+                            </div>
+
+                            <div class="row" style="margin-top: -10px">
                                 <div class="col-md-3">
                                     <div class="row">
                                         <div class="col-md-4">
@@ -808,9 +816,6 @@
                                                 <label>Qty Db</label>
                                             </div>
                                         </div>
-                                        <!-- <div class="col-4 text-right">
-
-          </div> -->
                                         <div class="col-md-8">
                                             <div class="row">
                                                 <div
@@ -834,7 +839,6 @@
                                                                 onchangeqntdb()
                                                             "
                                                         />
-                                                        <!-- <input id="AddAddQntDbSat" type="text" class="form-control" style="width: 5px"  disabled> -->
                                                     </div>
                                                 </div>
                                                 <div
@@ -844,7 +848,6 @@
                                                     <div
                                                         class="input-group form-group"
                                                     >
-                                                        <!-- <input id="AddAddQntDb" type="number" class="form-control text-right" > -->
                                                         <input
                                                             id="AddAddQntDbSat"
                                                             type="text"
@@ -866,9 +869,6 @@
                                                 <label>Qty Cr</label>
                                             </div>
                                         </div>
-                                        <!-- <div class="col-4 text-right">
-
-        </div> -->
                                         <div class="col-md-8">
                                             <div class="row">
                                                 <div
@@ -949,19 +949,12 @@
                         </div>
 
                         <div class="row mt-2" style="margin-top: 0">
-                            <div class="col-md-12 text-right mt-4">
+                            <div class="col-md-12 text-right mt-4" id="contentContainer">
                                 <button
                                     type="button"
-                                    class="btn btn-danger"
+                                    class="btn btn-danger btn-action-danger btn-pill-primary"
                                     onclick="buttonAddBatal()"
-                                    style="
-                                        height: 30px;
-                                        border-radius: 20px;
-                                        font-size: 0.75rem;
-                                        font-weight: 600;
-                                        text-transform: uppercase;
-                                    "
-                                >
+                                    >
                                     Batal
                                 </button>
 
@@ -969,14 +962,7 @@
                                     id="buttonSubmitAddItem"
                                     type="button"
                                     onclick="submitAddItem()"
-                                    class="btn btn-chip-biru"
-                                    style="
-                                        height: 30px;
-                                        border-radius: 20px;
-                                        font-size: 0.75rem;
-                                        font-weight: 600;
-                                        text-transform: uppercase;
-                                    "
+                                    class="btn btn-primary btn-action-primary btn-pill-primary"
                                 >
                                     Simpan
                                 </button>
@@ -985,14 +971,7 @@
                                     id="buttonSubmitEditItem"
                                     type="button"
                                     onclick="submitEditItem()"
-                                    class="btn btn-chip-biru"
-                                    style="
-                                        height: 30px;
-                                        border-radius: 20px;
-                                        font-size: 0.75rem;
-                                        font-weight: 600;
-                                        text-transform: uppercase;
-                                    "
+                                    class="btn btn-primary btn-action-primary btn-pill-primary"
                                 >
                                     Simpan
                                 </button>
@@ -1142,46 +1121,64 @@
                         style="padding: 0; margin: 0"
                     >
                         <div class="dph-table-outer">
-                        <div class="dph-table-wrap">
-                        <table
-                            id="detailTable"
-                            class="dph-tb"
-                        >
-                            <thead class="text-center">
-                                <tr>
-                                    <th style="padding: 4px 12px" scope="col">
-                                        Kode Barang
-                                    </th>
-                                    <th style="padding: 4px 12px" scope="col">
-                                        Nama Barang
-                                    </th>
-                                    <th style="padding: 4px 12px" scope="col">
-                                        Sat
-                                    </th>
-                                    <th style="padding: 4px 12px" scope="col">
-                                        Qty Debet
-                                    </th>
-                                    <th style="padding: 4px 12px" scope="col">
-                                        Qty Kredit
-                                    </th>
-                                    <th style="padding: 4px 12px" scope="col">
-                                        Harga
-                                    </th>
-                                    <th style="padding: 4px 12px" scope="col">
-                                        Total
-                                    </th>
-                                </tr>
-                            </thead>
+                            <div class="dph-table-wrap">
+                                <table id="detailTable" class="dph-tb">
+                                    <thead class="text-center">
+                                        <tr>
+                                            <th
+                                                style="padding: 4px 12px"
+                                                scope="col"
+                                            >
+                                                Kode Barang
+                                            </th>
+                                            <th
+                                                style="padding: 4px 12px"
+                                                scope="col"
+                                            >
+                                                Nama Barang
+                                            </th>
+                                            <th
+                                                style="padding: 4px 12px"
+                                                scope="col"
+                                            >
+                                                Sat
+                                            </th>
+                                            <th
+                                                style="padding: 4px 12px"
+                                                scope="col"
+                                            >
+                                                Qty Debet
+                                            </th>
+                                            <th
+                                                style="padding: 4px 12px"
+                                                scope="col"
+                                            >
+                                                Qty Kredit
+                                            </th>
+                                            <th
+                                                style="padding: 4px 12px"
+                                                scope="col"
+                                            >
+                                                Harga
+                                            </th>
+                                            <th
+                                                style="padding: 4px 12px"
+                                                scope="col"
+                                            >
+                                                Total
+                                            </th>
+                                        </tr>
+                                    </thead>
 
-                            <tbody id="detailTableData" class="">
-                                <tr>
-                                    <td colspan="7" class="text-center">
-                                        Belum ada data
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                        </div>
+                                    <tbody id="detailTableData" class="">
+                                        <tr>
+                                            <td colspan="7" class="text-center">
+                                                Belum ada data
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                     <div class="container-fluid">
@@ -1709,8 +1706,8 @@
             let type = col[3];
 
             {{-- Kolom Status (IsOtorisasi1) dirender sebagai badge hijau (Sudah Otorisasi)
-               atau amber (Belum Otorisasi), bukan ikon check/x bool biasa -- sama seperti
-               gudangpermintaansample.blade.php. --}}
+                       atau amber (Belum Otorisasi), bukan ikon check/x bool biasa -- sama seperti
+                       gudangpermintaansample.blade.php. --}}
 
             if (col[0] === "IsOtorisasi1") {
                 return Number(raw) === 1
@@ -1747,8 +1744,7 @@
         function ksTabelActionsCell(row) {
             let nobukti = ksPickCI(row, "Nobukti");
             let sudah = Number(ksPickCI(row, "IsOtorisasi1")) === 1;
-            let html =
-                '<td class="text-center"><div class="po-aksi-wrap">';
+            let html = '<td class="text-center"><div class="po-aksi-wrap">';
             html +=
                 '<button class="btn btn-warning btn-sm" type="button" onclick="buttonDetail(\'' +
                 nobukti +
@@ -1918,10 +1914,10 @@
             loadGudangOptions();
 
             {{-- Box "Search:" bawaan DataTables di modal Barang All dibuat ulang setiap
-                   pickerKasInit() memanggil .destroy(), jadi diikat via delegated event
-                   supaya tetap jalan walau elemennya diganti. --}}
+                           pickerKasInit() memanggil .destroy(), jadi diikat via delegated event
+                           supaya tetap jalan walau elemennya diganti. --}}
             {{-- keyup dipakai (bukan keypress) -- input bawaan DataTables type="search"
-                   tidak selalu memicu event keypress saat Enter ditekan di semua browser. --}}
+                           tidak selalu memicu event keypress saat Enter ditekan di semua browser. --}}
             $(document).on(
                 "keyup",
                 "#tabel_add_list_barangall_filter input",
@@ -3143,9 +3139,9 @@
         }
 
         {{-- Dulu diikat ke box search hardcoded (#input_search_barang_all) yang terpisah
-             dari box "Search:" bawaan DataTables di modal ini -- sekarang diikat langsung
-             ke box bawaan itu (#tabel_add_list_barangall_filter input), lihat binding
-             delegated di $(document).ready() di bawah. --}}
+                     dari box "Search:" bawaan DataTables di modal ini -- sekarang diikat langsung
+                     ke box bawaan itu (#tabel_add_list_barangall_filter input), lihat binding
+                     delegated di $(document).ready() di bawah. --}}
         function searchBarangAll(e) {
             let _token = $("#_token").val();
             if (e.which == 13) {
