@@ -35,6 +35,16 @@
 
   .pick-row { cursor: pointer; }
   .pick-row:hover { background-color: #f5f3ff !important; }
+
+  {{-- Label form Add/Edit Item disamakan dengan label header (No Bukti/Sales/Tanggal). Header ada di
+       dalam .modal-body, jadi labelnya dapat `.modal-body label` dari tableMaster2.css; form Add/Edit
+       tidak, sehingga jatuh ke label Canvas (700, #555) dan ukuran warisan dari .col-form-label. --}}
+  #addAddItem label {
+    font-size: 13px;
+    color: var(--sp-text-soft);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
 </style>
 @endsection
 @section('content')
@@ -205,11 +215,6 @@
         <table id="tabel_add" class="dph-tb">
           <thead class="text-center bg-primary text-white">
             <tr>
-              <th colspan="3">Deskripsi Barang</th>
-              <th colspan="2">Satuan</th>
-              <th colspan="1"></th>
-            </tr>
-            <tr>
               <th scope="col">Kode Barang</th>
               <th scope="col">Nama Barang</th>
               <th scope="col">Gudang</th>
@@ -238,18 +243,9 @@
         </div>
       </div>
 
-      <div class="row">
+      <div class="row" style="margin-top:1.5vh">
         <div class="col-md-12 text-right">
-          <button type="button" class="btn btn-chip-biru" style="
-            height: 30px;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            transition: background-color 0.3s, box-shadow 0.3s;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);"
-            onclick="buttonAddAddItem()">Tambah Item</button>
+          <button type="button" class="btn btn-chip-biru" onclick="buttonAddAddItem()">Tambah</button>
         </div>
       </div>
 
@@ -262,15 +258,13 @@
               <h4 id="h4AddEditItem" style="margin-left:-15px;">Edit Item</h4>
             </div>
           </div>
+          {{-- Field Add/Edit Item memakai lebar penuh: 3 per baris (dulu semuanya di col-md-6 kiri,
+               setengah kanan kosong). Label col-sm-5 / isian col-sm-7 di tiap sel supaya sejajar. --}}
           <div class="row">
-            <div class="col-md-6">
-              <div class="row mb-1 align-items-center">
-                <div class="col-md-3">
-                  <div class="form-group">
-                    <label>No. Serah konsinyasi</label>
-                  </div>
-                </div>
-                <div class="col-md-4">
+            <div class="col-md-4">
+              <div class="form-group row align-items-center mb-2">
+                <label class="col-sm-5 col-form-label" for="input_add_add_serahsample">No. Serah Konsinyasi</label>
+                <div class="col-sm-7">
                   <div class="input-group">
                     <input id="input_add_add_serahsample" type="text" class="form-control text-center" placeholder="No. Serah Konsinyasi" readonly>
                     <button type="button" id="buttonAddListSerahSample" onclick="buttonAddListSerahSample()" class="btn btn-chip-biru">
@@ -280,53 +274,47 @@
                   <input type="hidden" id="input_urut_ref">
                 </div>
               </div>
-              <div class="row mb-1 align-items-center">
-                <div class="col-md-3">
-                  <div class="form-group">
-                    <label>Gudang</label>
-                  </div>
-                </div>
-                <div class="col-md-4">
+            </div>
+            <div class="col-md-4">
+              <div class="form-group row align-items-center mb-2">
+                <label class="col-sm-5 col-form-label" for="input_add_add_gudang">Gudang</label>
+                <div class="col-sm-7">
                   <input id="input_add_add_gudang" type="text" class="form-control text-center" readonly>
                   <input type="hidden" id="input_add_add_namagudang">
                 </div>
               </div>
-              <div class="row mb-1 align-items-center">
-                <div class="col-md-3">
-                  <div class="form-group">
-                    <label>Kode Barang</label>
-                  </div>
-                </div>
-                <div class="col-md-4">
-                  <div class="input-group">
-                    <input id="input_add_add_kodebarang" type="text" class="form-control text-center" placeholder="Kode Barang" disabled>
-                    {{-- <button type="button" id="buttonAddListKodeBarang" onclick="buttonAddListKodeBarang()" class="btn btn-primary btn-sm rounded-end shadow-sm"><i class="bi bi-plus"></i></button> --}}
-                  </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-group row align-items-center mb-2">
+                <label class="col-sm-5 col-form-label" for="input_add_add_kodebarang">Kode Barang</label>
+                <div class="col-sm-7">
+                  <input id="input_add_add_kodebarang" type="text" class="form-control text-center" placeholder="Kode Barang" disabled>
                 </div>
               </div>
-              <div class="row mb-1 align-items-center">
-                <div class="col-md-3">
-                  <div class="form-group">
-                    <label>Nama Barang</label>
-                  </div>
-                </div>
-                <div class="col-md-8">
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-4">
+              <div class="form-group row align-items-center mb-2">
+                <label class="col-sm-5 col-form-label" for="input_add_add_keterangannama">Nama Barang</label>
+                <div class="col-sm-7">
                   <input id="input_add_add_keterangannama" type="text" class="form-control text-center" disabled>
                 </div>
               </div>
-              <div class="row mb-1 align-items-center">
-                <div class="col-md-3">
-                  <div class="form-group">
-                    <label>Quantity</label>
-                  </div>
-                </div>
-                <div class="col-md-3">
+            </div>
+            <div class="col-md-4">
+              <div class="form-group row align-items-center mb-2">
+                <label class="col-sm-5 col-form-label" for="input_add_add_qnt">Quantity</label>
+                <div class="col-sm-7">
                   <input id="input_add_add_qnt" type="text" inputmode="decimal" oninput="formatAngkaInput(event)" value="0,00" class="form-control text-right">
                 </div>
-                <div class="col-md-2">
-                  <label for="input_add_add_satuan">Satuan</label>
-                </div>
-                <div class="col-md-3">
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-group row align-items-center mb-2">
+                <label class="col-sm-5 col-form-label" for="input_add_add_satuan">Satuan</label>
+                <div class="col-sm-7">
                   <select id="input_add_add_satuan" class="form-control">
                     <option value="" disabled selected>Pilih Satuan</option>
                   </select>
@@ -334,36 +322,16 @@
               </div>
             </div>
           </div>
+
           <div class="row mt-2">
-            <div class="col-md-12 text-right">
-              <button type="button" class="btn btn-danger" style="
-                height: 30px;
-                padding: 4px 12px;
-                border-radius: 20px;
-                font-size: 0.75rem;
-                font-weight: 600;
-                text-transform: uppercase;
-                transition: background-color 0.3s, box-shadow 0.3s;
-                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);"
-                onclick="closeShowHideAdd()">Batal</button>
+            <div class="col-md-12 text-right" id="contentContainer">
+              <button type="button" class="btn btn-danger btn-action-danger btn-pill-primary" onclick="closeShowHideAdd()">Batal</button>
 
-              <button type="button" id="submitAddAdd" class="btn btn-chip-biru" style="
-                height: 30px;
-                padding: 4px 12px;
-                border-radius: 20px;
-                font-size: 0.75rem;
-                font-weight: 600;
-                text-transform: uppercase;
-                transition: background-color 0.3s, box-shadow 0.3s; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);" onclick="submitAddAdd()">Simpan</button>
+              <button type="button" id="submitAddAdd" class="btn btn-primary btn-action-primary btn-pill-primary" onclick="submitAddAdd()">Simpan</button>
 
-              <button type="button" id="submitAddEdit" class="btn btn-chip-biru btn-lg" style="
-                height: 30px;
-                padding: 4px 12px;
-                border-radius: 20px;
-                font-size: 0.75rem;
-                font-weight: 600;
-                text-transform: uppercase;
-                transition: background-color 0.3s, box-shadow 0.3s; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);" onclick="submitAddEdit()" style="display: none;">Simpan</button>
+              {{-- Dulu tombol ini punya dua atribut style, jadi display:none-nya diabaikan browser.
+                   buttonAddAddItem()/buttonAddEditItem() tetap yang menampilkan/menyembunyikannya. --}}
+              <button type="button" id="submitAddEdit" class="btn btn-primary btn-action-primary btn-pill-primary" onclick="submitAddEdit()" style="display: none;">Simpan</button>
             </div>
           </div>
         </div>

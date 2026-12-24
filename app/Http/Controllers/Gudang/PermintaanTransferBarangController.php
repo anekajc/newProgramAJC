@@ -394,9 +394,15 @@ class PermintaanTransferBarangController extends Controller
 
   public function listBarang (Request $req) {
 
+    // Teks pencarian dikirim sebagai parameter terikat, bukan disambung ke SQL (dulu bisa
+    // disusupi SQL lewat kotak Search). Dua nama placeholder karena driver sqlsrv tidak
+    // mengizinkan satu placeholder bernama dipakai dua kali. Perilaku LIKE tetap sama.
+    $search = '%' . $req->input('search', '') . '%';
+
     $listData = DB::connection('SML')->select(" SELECT A.KODEBRG, A.NAMABRG, A.SAT1 Sat_1, A.Sat2 Sat_2, A.Isi2 Isi, 0 IsSet, 0 IsInspeksi, nFix, 1 Nosat, 0 Urut
             from dbBarang A where A.KodeGrp = 'BJ' and ISaktif=1
-            and (A.KodeBrg like '%" . $req->input('search') . "%' or a.NamaBrg like '%" . $req->input('search') . "%') order by A.KodeBrg");
+            and (A.KodeBrg like :searchKode or a.NamaBrg like :searchNama) order by A.KodeBrg",
+            ['searchKode' => $search, 'searchNama' => $search]);
     return $listData;
   }
 

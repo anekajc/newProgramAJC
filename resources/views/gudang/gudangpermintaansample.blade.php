@@ -816,6 +816,18 @@
             </div>
         </div>
 
+        <div class="row">
+                <div class="col-md-12 text-right">
+                    <button
+                        type="button"
+                        class="btn btn-chip-biru"
+                        onclick="buttonAddAddItem()"
+                    >
+                        Tambah
+                    </button>
+                </div>
+            </div>
+
         <!-- ADD SUBGROUP -->
         <div class="container-fluid mt-4">
             <!-- <input type="hidden" name="noUrut" id="input_add_noUrut" value="" /> -->
@@ -875,17 +887,7 @@
                 </div>
                 </div>
             </div>
-            <div class="row">
-                <div class="col-md-12 text-right">
-                    <button
-                        type="button"
-                        class="btn btn-chip-biru"
-                        onclick="buttonAddAddItem()"
-                    >
-                        Tambah
-                    </button>
-                </div>
-            </div>
+            
         </div>
         {{-- Panel Tambah/Edit item terpisah (#addAddItem + #addEditItem lama yang tidak terpakai) dihapus:
              item ditambah lewat baris input di <tfoot> #tabel_add dan diedit langsung di barisnya

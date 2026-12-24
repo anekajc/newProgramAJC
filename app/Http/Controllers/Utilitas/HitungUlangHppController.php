@@ -110,7 +110,6 @@ class HitungUlangHppController extends Controller
         case 'bahan1':     $items = $svc->daftarBahan(1); break;
         case 'bahan2':     $items = $svc->daftarBahan(2); break;
         case 'bahan100':   $items = $svc->daftarBahan(100); break;
-        case 'stok':       $items = $svc->daftarStok(); break;
         case 'akhirstock': $items = $svc->daftarAkhirStock(); break;
         case 'akhirwip':   $items = $svc->daftarAkhirWip(); break;
         case 'fixbrg':     $items = $svc->daftarFixBrg(); break;
@@ -149,6 +148,7 @@ class HitungUlangHppController extends Controller
         'inisialisasi'   => fn () => $svc->inisialisasi(),
         'kemasan'        => fn () => $svc->kemasan(),
         'rpqnt0'         => fn () => $svc->rpqnt0(),
+        'stok'           => fn () => $svc->stokBulan(),   // SP seluruh bulan (Delphi baru)
         'akhirresetstock' => fn () => $svc->akhirResetStock(),
         'akhirresetwip'  => fn () => $svc->akhirResetWip(),
       ];
@@ -157,12 +157,11 @@ class HitungUlangHppController extends Controller
         return ['success' => true];
       }
 
-      // Langkah berbatch: opname/bahan/fix per item (dengan batas waktu); stok/akhirstock/akhirwip
+      // Langkah berbatch: opname/bahan/fix per item (dengan batas waktu); akhirstock/akhirwip
       // diproses sekaligus satu panggilan set-based untuk seluruh item request ini.
       $batch = [
         'opname'     => fn ($it) => $svc->opnameSatu((string) ($it['NoBukti'] ?? ''), (string) ($it['KodeBrg'] ?? ''), (int) ($it['Urut'] ?? 0)),
         'bahan'      => null,   // ditangani di loop (butuh kode berikutnya untuk prefetch)
-        'stok'       => fn ($kodes) => $svc->stokBanyak($kodes),
         'akhirstock' => fn ($kodes) => $svc->akhirStockBanyak($kodes),
         'akhirwip'   => fn ($kodes) => $svc->akhirWipBanyak($kodes),
         'fix'        => fn ($it) => $svc->fixKode((string) $it),
@@ -185,7 +184,7 @@ class HitungUlangHppController extends Controller
         }
       }
 
-      if (in_array($langkah, ['stok', 'akhirstock', 'akhirwip'], true)) {
+      if (in_array($langkah, ['akhirstock', 'akhirwip'], true)) {
         $kodes = array_map('strval', $items);
         $batch[$langkah]($kodes);
         return ['success' => true, 'diproses' => count($kodes), 'terakhir' => ['kode' => (string) end($kodes)]];
@@ -207,19 +206,22 @@ class HitungUlangHppController extends Controller
         $n++;
         $terakhir = is_array($it) ? (string) ($it['KodeBrg'] ?? '') : (string) $it;
         if ((microtime(true) - $mulai) >= self::BATCH_SECS) break;
+        // fix: tiap kode menjalankan SP stok seluruh bulan; satu kode per request (nginx produksi batas 60 detik)
+        if ($langkah === 'fix') break;
       }
     } catch (\Throwable $e) {
       // Lock sengaja tidak dilepas di sini; browser memanggil selesai.
       if (HitungUlangHppService::koneksiPutus($e)) {
         // Boleh diulang otomatis HANYA bila hasilnya dijamin identik dengan jalan tanpa putus:
-        //  - stok/akhirstock/akhirwip/akhirresetstock/akhirresetwip: timpa idempoten, seluruh panggilan diulang;
+        //  - akhirstock/akhirwip/akhirresetstock/akhirresetwip: timpa idempoten, seluruh panggilan diulang;
+        //  - stok (SP) TIDAK aman diulang: update RPQNT0 di SP tanpa filter periode, nilainya berbalik tiap panggilan;
         //  - bahan: barang yang gagal diulang dari awal bila belum ada tulisannya yang terkirim
         //    ($svc->ulangAman); barang sebelumnya ($n) sudah selesai dan tidak dikirim ulang;
         //  - bahan, gagal di siapkanKartu() (hanya SELECT, belum ada tulisan): aman, diulang dari awal;
-        //  - langkah lain (inisialisasi, kemasan, rpqnt0, opname, fix, ...): tidak aman.
+        //  - langkah lain (inisialisasi, kemasan, rpqnt0, stok, opname, fix, ...): tidak aman.
         $bolehUlang = false;
         $diproses = 0;
-        if (in_array($langkah, ['stok', 'akhirstock', 'akhirwip', 'akhirresetstock', 'akhirresetwip'], true)) {
+        if (in_array($langkah, ['akhirstock', 'akhirwip', 'akhirresetstock', 'akhirresetwip'], true)) {
           $bolehUlang = true;
         } elseif ($langkah === 'bahan') {
           if ($siapkanKartu) {

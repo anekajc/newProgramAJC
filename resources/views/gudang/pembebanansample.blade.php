@@ -222,156 +222,41 @@
       </div>
 
       <div class="showhidemodalbodyaddmain container-fluid" id="modalBodyAddMainItems">
+        {{-- Tombol Tambah di atas tabel, sama seperti gudang/permintaanpemakaian.blade.php. --}}
+        <div class="row">
+          <div class="col-md-12 text-right">
+            <button type="button" class="btn btn-chip-biru hideableModeDetail" onclick="buttonItemAdd()">Tambah</button>
+          </div>
+        </div>
+
         <div class="container-fluid mt-4">
           <div class="dph-table-outer">
             <div class="dph-table-wrap">
             <table id="tabelitem" class="dph-tb">
               <thead id="tabelitem_header">
                 <tr>
-                  <th  style="padding: 4px 12px;" scope="col" colspan="3"></th>
-                  <th  style="padding: 4px 12px;" scope="col" colspan="2">Satuan</th>
-                  <th  style="padding: 4px 12px;" scope="col"></th>
-                </tr>
-                <tr>
-                  <th style="padding: 4px 12px;" scope="col">Gudang</th>
-                  <th style="padding: 4px 12px;" scope="col">Kode Barang</th>
-                  <th style="padding: 4px 12px;" scope="col">Nama Barang</th>
-                  <th style="padding: 4px 12px;" scope="col">Qty</th>
-                  <th style="padding: 4px 12px;" scope="col">Sat</th>
-                  <th style="padding: 4px 12px;" scope="col">Actions</th>
+                  <th scope="col">Gudang</th>
+                  <th scope="col">Kode Barang</th>
+                  <th scope="col">Nama Barang</th>
+                  <th scope="col">Qty</th>
+                  <th scope="col">Sat</th>
+                  <th scope="col">Actions</th>
                 </tr>
               </thead>
               <tbody id="tabelitem_data" class="text-left lockableModeDetail" >
               </tbody>
+              <tfoot id="tabelitem_foot"></tfoot>
             </table>
             </div>
           </div>
         </div>
 
-        <div class="row ">
-          <div class="col-md-12 mt-2 text-right" id="contentContainer">
-            <button type="button" class="btn btn-primary btn-pill-primary btn-action-primary hideableModeDetail" onclick="buttonItemAdd()">Tambah Item</button>
-          </div>
-        </div>
+        {{-- Urut item yang diedit/dihapus, dibaca cekValidate(). Di luar tabel karena
+             buttonItemDelete() juga mengisinya (tanpa baris input yang terbuka). --}}
+        <input type="hidden" id="inputitem_urut" value="0">
 
-        <div id="formItem" class="container-fluid showhide">
-          <hr/>
-          <div class="row">
-            <div class="col-4">
-              <h4 id="formItem_labelAdd" style="margin-left:-35px;">Add Item</h4>
-              <h4 id="formItem_labelEdit" style="margin-left:-35px;">Edit Item</h4>
-            </div>
-          </div>
-
-          <div id='formBsGrid' class="row">
-            <div class="col-md-12">
-              <div class="row">
-
-                <!-- START OF ITEM Kode Barang, Nama Barang -->
-                <div class="col-md-4">
-                  <div class="row">
-                    <div class="col-md-12">
-
-                      <input type="text" class="form-control" id="inputitem_urut" hidden>
-
-                      <div class="row">
-                        <div class="col-4">
-                          <div class="form-group">
-                            <label>Kode Barang</label>
-                          </div>
-                        </div>
-                        <div class="col-md-8">
-                          <div class="input-group form-group">
-                            <input type="text" class="form-control" id="inputitem_kodebrg" disabled>
-                            <button onclick="buttonOpenPickBarang()" id="btnitem_kodebrg" class="btn btn-chip-biru btn-sm text-right lockableItemModeEdit">
-                              <i class="bi bi-search"></i>
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div class="row">
-                        <div class="col-4">
-                          <div class="form-group">
-                            <label>Nama Barang</label>
-                          </div>
-                        </div>
-                        <div class="col-md-8">
-                          <div class="input-group form-group">
-                            <input type="text" class="form-control" id="inputitem_namabrg" disabled>
-                            <input type="text" class="form-control" id="inputitem_urutserahsample" hidden>
-                          </div>
-                        </div>
-                      </div>
-
-                    </div>
-                  </div>
-                </div>
-                <!-- END OF ITEM Gudang, Kode Barang, Nama Barang -->
-
-
-                <!-- START OF ITEM Gudang, Quantity, Satuan -->
-                <div class="col-md-4">
-                  <div class="row">
-                    <div class="col-md-12">
-
-                      <div class="row">
-                        <div class="col-3">
-                          <div class="form-group">
-                            <label>Gudang</label>
-                          </div>
-                        </div>
-                        <div class="col-md-9">
-                          <div class="input-group form-group">
-                            <select class="form-control" id="inputitem_gudang" onchange="onChangeItemGudang()">
-                              <option value="">- Pilih Gudang -</option>
-                            </select>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div class="row">
-                        <div class="col-md-3">
-                          <div class="form-group">
-                            <label>Quantity</label>
-                          </div>
-                        </div>
-                        <div class="col-md-3">
-                          <div class="input-group form-group">
-                            <input type="text" inputmode="decimal" oninput="formatAngkaInput(event)" class="form-control text-right" id="inputitem_quantity" value="0,00">
-                          </div>
-                        </div>
-
-                        <div class="col-md-3">
-                          <div class="form-group">
-                            <label>Satuan</label>
-                          </div>
-                        </div>
-                        <div class="col-md-3">
-                          <div class="input-group form-group">
-                            <select id="inputitem_satuan" class="form-control form-select-lg mb-3 text-center" aria-label=".form-select-lg example" disabled>
-                            </select>
-                          </div>
-                        </div>
-                      </div>
-
-                    </div>
-                  </div>
-                </div>
-                <!-- END OF ITEM Quantity, Satuan, Keterangan -->
-
-              </div>
-            </div>
-          </div>
-
-          <div class="row mt-2">
-            <div class="col-md-12 text-right" id="contentContainer">
-              <button type="button" class="btn btn-danger btn-pill-primary btn-action-danger" onclick="closeFormItem()">Batal</button>
-              <button type="button" id="buttonSubmitItem" class="btn btn-primary btn-pill-primary btn-action-primary" onclick="submitItem()">Simpan</button>
-            </div>
-
-          </div>
-        </div>
+        {{-- Form Add/Edit Item (#formItem) diganti baris input di tabel #tabelitem: Tambah di
+             <tfoot id="tabelitem_foot">, Edit di baris itu sendiri. Lihat bbsInlineRowHtml(). --}}
       </div>
 </div>
 
@@ -379,7 +264,7 @@
      menggantikan popup generik doBrowseMaster khusus untuk field ini. Pola/markup
      sama seperti modalAddListSerahSample di gudangreturpenyerahansample.blade.php,
      data tetap dari endpoint lama (bbslistnoserahsample / listNoSerahSample()). --}}
-<div class="modal fade" id="modalNoSerahSample" role="dialog" aria-labelledby="labelNoSerahSample" aria-hidden="true">
+<div class="modal fade rt-picker-v2" id="modalNoSerahSample" role="dialog" aria-labelledby="labelNoSerahSample" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-centered" role="document" style="max-width:95%;">
     <div class="modal-content">
 
@@ -390,28 +275,21 @@
         </button>
       </div>
 
-      <div class="modal-body" style="margin-top:-30px;">
-        <div class="container-fluid px-3 mt-4">
-          <div class="row">
-            <div class="table-responsive" style="overflow-x:auto;">
-              <table id="tabel_list_noserahsample" class="table table-bordered table-striped" style="width:100%;">
-                <thead class="text-center bg-primary text-white">
-                  <tr>
-                    <th>No. Bukti</th>
-                    <th>Tanggal</th>
-                    <th>Kode Sales</th>
-                    <th>Nama Sales</th>
-                    <th>Kode Customer</th>
-                    <th>Nama Customer</th>
-                  </tr>
-                </thead>
-                <tbody id="tabel_data_list_noserahsample" class="text-left">
-                  <!-- Diisi lewat JS -->
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+      <div class="modal-body">
+        <table id="tabel_list_noserahsample" class="table table-bordered table-striped">
+          <thead>
+            <tr>
+              <th scope="col">No. Bukti</th>
+              <th scope="col">Tanggal</th>
+              <th scope="col">Kode Sales</th>
+              <th scope="col">Nama Sales</th>
+              <th scope="col">Kode Customer</th>
+              <th scope="col">Nama Customer</th>
+            </tr>
+          </thead>
+          <tbody id="tabel_data_list_noserahsample">
+          </tbody>
+        </table>
       </div>
 
     </div>
@@ -426,7 +304,7 @@
      listBarang() selalu menerima noserahsample kosong dan query SQL-nya
      "AND A.NOBUKTI = :noserahsample" tidak pernah match apa pun -- itu sebabnya form
      cari Kode Barang tidak pernah menampilkan data). --}}
-<div class="modal fade" id="modalPickBarang" role="dialog" aria-labelledby="labelPickBarang" aria-hidden="true">
+<div class="modal fade rt-picker-v2" id="modalPickBarang" role="dialog" aria-labelledby="labelPickBarang" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-centered" role="document" style="max-width:95%;">
     <div class="modal-content">
 
@@ -437,25 +315,18 @@
         </button>
       </div>
 
-      <div class="modal-body" style="margin-top:-30px;">
-        <div class="container-fluid px-3 mt-4">
-          <div class="row">
-            <div class="table-responsive" style="overflow-x:auto;">
-              <table id="tabel_pick_barang" class="table table-bordered table-striped" style="width:100%;">
-                <thead class="text-center bg-primary text-white">
-                  <tr>
-                    <th>Kode Barang</th>
-                    <th>Nama Barang</th>
-                    <th>Qty Sisa</th>
-                  </tr>
-                </thead>
-                <tbody id="tabel_data_pick_barang" class="text-left">
-                  <!-- Diisi lewat JS -->
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+      <div class="modal-body">
+        <table id="tabel_pick_barang" class="table table-bordered table-striped">
+          <thead>
+            <tr>
+              <th scope="col">Kode Barang</th>
+              <th scope="col">Nama Barang</th>
+              <th scope="col">Qty Sisa</th>
+            </tr>
+          </thead>
+          <tbody id="tabel_data_pick_barang">
+          </tbody>
+        </table>
       </div>
 
     </div>
@@ -472,13 +343,9 @@
 <script src="{!! URL::asset('js/picker-kas.js') !!}?v={{ @filemtime(base_path('public/js/picker-kas.js')) ?: '1' }}"></script>
 <script src="{!! URL::asset('js/ajc-func-core.js') !!}"></script>
 <script src="{!! URL::asset('js/ajc-browsemaster.js') !!}"></script>
-{{-- Modal pemilih No Serah Sample (#modalNoSerahSample) disamakan persis dengan modal
-     pemilih menu Kas, pola yang sama persis dengan gudangreturpenyerahansample.blade.php. --}}
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-  jQuery('#modalNoSerahSample, #modalPickBarang').addClass('picker-kas')
-})
-</script>
+{{-- Modal pemilih No Serah Sample (#modalNoSerahSample) dan Barang (#modalPickBarang) memakai skin
+     .rt-picker-v2 (public/css/report-table.css), sama seperti #formAddListItem di
+     gudang/permintaanpemakaian.blade.php - lihat bbsPickerOpsi(). --}}
 <script>
   const BASE_URL = "{{ url('/') }}";
 
@@ -1639,7 +1506,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function closeFormItem() {
-    $('.showhide').hide();
+    bbsInlineTutup();
     doUnlockHeader();
     doUnlockModeEdit();
     $("#buttonbrowse_noserahsample").prop("disabled", dataItem.length > 0);
@@ -1653,7 +1520,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (_nobukti == "") {
       let cHide = (gtipeform == g_tipeformDetail) ? 1 : 0;
-      rowTable += doSetEmptyTable(10 - cHide, "Belum ada barang");
+      rowTable += doSetEmptyTable(6 - cHide, "Belum ada barang");
     } else {
       let _token  = $("#_token").val();
       $.ajax({
@@ -1673,21 +1540,7 @@ document.addEventListener('DOMContentLoaded', function () {
             let dataHeader = res.header[0];
             dataItem = res.list;
 
-            dataItem.forEach((item, i) => {
-              rowTable += `<tr>
-                <td>${nullToEmpty(item.KODEGDG)}</td>
-                <td>${nullToEmpty(item.KODEBRG)}</td>
-                <td>${nullToEmpty(item.NAMABRG)}</td>
-                <td class="text-right">${item.Qnt ? formatCurrency(item.Qnt) : '0.00'}</td>
-                <td>${nullToEmpty(item.Sat)}</td>
-
-                ${gtipeform == g_tipeformDetail ? `` :
-                `<td class="text-center"><div class="action-buttons">
-                  <button class="btn-action-sm btn-action-success" type="button" onclick="buttonItemEdit(${i})"><i class="bi bi-pen"></i></button>
-                  <button class="btn-action-sm btn-action-danger" type="button" onclick="buttonItemDelete(${i})"><i class="bi bi-trash"></i></button>
-                </div></td>`}
-              </tr>`;
-            });
+            rowTable = bbsItemRowsHtml();
             
 
             $("#input_nobukti").val(dataHeader.NOBUKTI);
@@ -1714,20 +1567,16 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     $("#tabelitem_data").html(rowTable);
+    bbsInlineEditIndex = -1;
 
     let rowHeader = `
     <tr>
-      <th  style="padding: 4px 12px;" scope="col" colspan="3"></th>
-      <th  style="padding: 4px 12px;" scope="col" colspan="2">Satuan</th>
-      ${gtipeform == g_tipeformDetail ? `` : `<th  style="padding: 4px 12px;" scope="col"></th>`}
-    </tr>
-    <tr>
-      <th style="padding: 4px 12px;" scope="col">Gudang</th>
-      <th style="padding: 4px 12px;" scope="col">Kode Barang</th>
-      <th style="padding: 4px 12px;" scope="col">Nama Barang</th>
-      <th style="padding: 4px 12px;" scope="col">Qty</th>
-      <th style="padding: 4px 12px;" scope="col">Sat</th>
-      ${gtipeform == g_tipeformDetail ? `` : `<th style="padding: 4px 12px;" scope="col">Actions</th>`}
+      <th scope="col">Gudang</th>
+      <th scope="col">Kode Barang</th>
+      <th scope="col">Nama Barang</th>
+      <th scope="col">Qty</th>
+      <th scope="col">Sat</th>
+      ${gtipeform == g_tipeformDetail ? `` : `<th scope="col">Actions</th>`}
     </tr>
     `;
     $("#tabelitem_header").html(rowHeader);
@@ -1746,7 +1595,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!doCekPeriode("periode_bulan", "periode_tahun", "input_tanggal")) return;
 
     gtipeform = g_tipeformAdd;
-    $('.showhide').hide();
+    bbsInlineTutup();
 
     cleanFormHeader();
     refreshForm();
@@ -1769,7 +1618,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!doCekOtorisasi(_nb, "bbscekotorisasi")) return;
 
     gtipeform = g_tipeformEdit;
-    $('.showhide').hide();
+    bbsInlineTutup();
 
     refreshForm(_nb);
     doUnlockHeader();
@@ -1785,7 +1634,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function buttonDetail(_nb) {
     if (!doCekAkses("akses_iskoreksi")) return;
     gtipeform = g_tipeformDetail;
-    $('.showhide').hide();
+    bbsInlineTutup();
 
     refreshForm(_nb);
     doLockModeDetail();
@@ -1874,6 +1723,105 @@ alertify.prompt("Masukkan keterangan batal otorisasi nomor   " + nobukti, "",
     $("#input_namacustsupp").val("");
   }
 
+  /* Tabel item #tabelitem: Tambah lewat baris input di <tfoot id="tabelitem_foot">, Edit langsung
+   * di baris itu sendiri (pola Permintaan Pemakaian / Retur Penyerahan Sample). Input-nya memakai
+   * id lama (#inputitem_*), jadi cekValidate()/doSubmitItem(), picker Barang, cleanFormItem() dan
+   * showSatuanBarang() tetap bekerja. Hanya satu baris input pada satu waktu (bbsInlineTutup()). */
+  var bbsInlineEditIndex = -1;
+  // Opsi <select> Gudang, diisi loadGudangOptions() - baris input dibuat belakangan.
+  var bbsGudangOptions = '<option value="">- Pilih Gudang -</option>';
+
+  function bbsItemRowsHtml() {
+    let rowTable = "";
+    dataItem.forEach((item, i) => {
+      rowTable += `<tr>
+                <td>${nullToEmpty(item.KODEGDG)}</td>
+                <td>${nullToEmpty(item.KODEBRG)}</td>
+                <td>${nullToEmpty(item.NAMABRG)}</td>
+                <td class="text-right">${item.Qnt ? formatCurrency(item.Qnt) : '0.00'}</td>
+                <td>${nullToEmpty(item.Sat)}</td>
+
+                ${gtipeform == g_tipeformDetail ? `` :
+                `<td class="text-center"><div class="action-buttons">
+                  <button class="btn-action-sm btn-action-success" type="button" onclick="buttonItemEdit(${i})"><i class="bi bi-pen"></i></button>
+                  <button class="btn-action-sm btn-action-danger" type="button" onclick="buttonItemDelete(${i})"><i class="bi bi-trash"></i></button>
+                </div></td>`}
+              </tr>`;
+    });
+    return rowTable;
+  }
+
+  function bbsInlineRowHtml(mode) {
+    const edit = mode === g_tipeformitemEdit;
+    const kode = edit
+      ? `<input id="inputitem_kodebrg" type="text" class="form-control form-control-sm dph-inline-inp" aria-label="Kode Barang" disabled>`
+      : `<div class="input-group input-group-sm flex-nowrap">
+          <input id="inputitem_kodebrg" type="text" class="form-control dph-inline-inp" placeholder="Kode Barang" aria-label="Kode Barang" disabled>
+          <button type="button" id="btnitem_kodebrg" onclick="buttonOpenPickBarang()" class="btn btn-chip-biru lockableItemModeEdit" title="Cari Barang"><i class="bi bi-search"></i></button>
+        </div>`;
+    return `
+      <td><select id="inputitem_gudang" class="form-control form-control-sm dph-inline-inp" aria-label="Gudang" onchange="onChangeItemGudang()" onkeydown="bbsInlineKey(event, true)">${bbsGudangOptions}</select></td>
+      <td>${kode}</td>
+      <td><input id="inputitem_namabrg" type="text" class="form-control form-control-sm dph-inline-inp" aria-label="Nama Barang" disabled><input type="hidden" id="inputitem_urutserahsample"></td>
+      <td><input id="inputitem_quantity" type="text" inputmode="decimal" value="0,00" class="form-control form-control-sm dph-inline-inp dph-inline-num text-right" aria-label="Qty" oninput="formatAngkaInput(event)" onkeydown="bbsInlineKey(event)"></td>
+      <td><select id="inputitem_satuan" class="form-control form-control-sm dph-inline-inp" aria-label="Satuan" disabled onkeydown="bbsInlineKey(event)"></select></td>
+      <td class="text-center"><div class="action-buttons">
+        <button type="button" id="buttonSubmitItem" class="btn-action-sm btn-action-success" title="Simpan" onclick="submitItem()"><i class="bi bi-check2"></i></button>
+        <button type="button" class="btn-action-sm btn-action-danger" title="Batal" onclick="closeFormItem()"><i class="bi bi-x"></i></button>
+      </div></td>`;
+  }
+
+  function bbsInlineTutup() {
+    const foot = document.getElementById("tabelitem_foot");
+    if (foot) foot.innerHTML = "";
+    // Baris yang sedang diedit dikembalikan jadi baris biasa.
+    if (bbsInlineEditIndex >= 0) {
+      $("#tabelitem_data").html(bbsItemRowsHtml());
+      bbsInlineEditIndex = -1;
+    }
+  }
+
+  function bbsInlineFokus(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({ block: "nearest" });
+    el.focus();
+    if (el.select) el.select();
+  }
+
+  // Enter di Qty/Satuan = Simpan (mode dari gtipeformitem), Esc = Batal (di Gudang hanya Esc).
+  // stopPropagation supaya Esc tidak ikut memicu handler lain di halaman.
+  function bbsInlineKey(e, escOnly = false) {
+    if (e.key === "Enter" && !escOnly) {
+      e.preventDefault();
+      submitItem();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closeFormItem();
+    }
+  }
+
+  // Opsi DataTables picker No Serah Sample/Barang (di atas default pickerKasInit()): hanya tabel
+  // yang di-scroll, info + tombol halaman terkunci di bawahnya (.rt-picker-scroll /
+  // .rt-picker-bawah di report-table.css), sama seperti picker di permintaanpemakaian.
+  // autoWidth:false - tabel di-init saat modal masih tersembunyi; tanpa ini DataTables
+  // menulis lebar px hasil ukur 0 ke tiap kolom.
+  function bbsPickerOpsi() {
+    return {
+      dom: 'lfr<"rt-picker-scroll"t><"rt-picker-bawah"ip>',
+      autoWidth: false,
+    };
+  }
+
+  $(function () {
+    $("#modalNoSerahSample, #modalPickBarang").on("shown.bs.modal", function () {
+      const $t = $(this).find("table");
+      if ($.fn.DataTable.isDataTable($t)) $t.DataTable().columns.adjust();
+      $(this).find(".dataTables_filter input").trigger("focus");
+    });
+  });
+
   function buttonItemAdd() {
     if (!cekNotEmpty("input_noserahsample")) {
       return alertify.warning(messageRequired("No. Serah Sample"));
@@ -1884,9 +1832,11 @@ alertify.prompt("Masukkan keterangan batal otorisasi nomor   " + nobukti, "",
     }
 
     gtipeformitem = g_tipeformitemAdd;
-    $('.showhide').hide();
-    $('#formItem_labelAdd').show();
-    $('#formItem_labelEdit').hide();
+    bbsInlineTutup();
+
+    // Baris input Tambah di <tfoot> (tidak ikut tergambar ulang saat tbody direfresh).
+    document.getElementById("tabelitem_foot").innerHTML =
+      `<tr class="dph-inline-row">${bbsInlineRowHtml(g_tipeformitemAdd)}</tr>`;
 
     doLockHeader();
     cleanFormItem();
@@ -1894,24 +1844,31 @@ alertify.prompt("Masukkan keterangan batal otorisasi nomor   " + nobukti, "",
     dataBrowse['barang']  = "";
     dataBrowse['gudang']  = "";
 
-    $('#formItem').show();
-
     $("#btnitem_kodebrg").prop("disabled", false);
     $("#inputitem_satuan").prop("disabled", false);
 
-    document.getElementById("btnitem_kodebrg").scrollIntoView();
-}
+    bbsInlineFokus("btnitem_kodebrg");
+  }
+
   function buttonItemEdit(_urut) {
     gtipeformitem = g_tipeformitemEdit;
-    $('.showhide').hide();
-    $('#formItem_labelEdit').show();
-    $('#formItem_labelAdd').hide();
+    bbsInlineTutup();
+
+    // Cari <tr>-nya SETELAH bbsInlineTutup(): kalau ada baris edit lain yang terbuka,
+    // tbody baru saja digambar ulang.
+    const tr = document.querySelectorAll("#tabelitem_data > tr")[_urut];
+    let item = dataItem[_urut];
+    if (!tr || !item) return;
+
+    // Baris item itu sendiri berubah jadi input (Kode Barang terkunci, tanpa tombol cari).
+    tr.classList.add("dph-inline-row");
+    tr.innerHTML = bbsInlineRowHtml(g_tipeformitemEdit);
+    bbsInlineEditIndex = _urut;
 
     doLockHeader();
     doLockModeEdit();
     cleanFormItem();
 
-    let item = dataItem[_urut];
     $("#inputitem_urut").val(item.URUT);
     $("#inputitem_gudang").val(item.KODEGDG);
     dataBrowse['gudang'] = item.KODEGDG;
@@ -1923,9 +1880,7 @@ alertify.prompt("Masukkan keterangan batal otorisasi nomor   " + nobukti, "",
         item.brgIsi1, item.brgIsi2, item.brgIsi3);
     }
 
-    $('#formItem').show();
-
-    document.getElementById("inputitem_kodebrg").scrollIntoView();
+    bbsInlineFokus("inputitem_quantity");
   }
 
   function buttonItemDelete(_urut) {
@@ -2009,7 +1964,7 @@ function buttonOpenNoSerahSample () {
 
       $('#tabel_data_list_noserahsample').html(rowTable);
 
-      pickerKasInit('tabel_list_noserahsample');
+      pickerKasInit('tabel_list_noserahsample', bbsPickerOpsi());
 
       $('#modalNoSerahSample').modal('show');
     },
@@ -2124,7 +2079,7 @@ function buttonPickNoSerahSample (nb, kodeSls, namaSls, kodeCust, namaCust) {
 
         $('#tabel_data_pick_barang').html(rowTable);
 
-        pickerKasInit('tabel_pick_barang');
+        pickerKasInit('tabel_pick_barang', bbsPickerOpsi());
 
         $('#modalPickBarang').modal('show');
       },
@@ -2156,7 +2111,9 @@ function buttonPickNoSerahSample (nb, kodeSls, namaSls, kodeCust, namaCust) {
           options += `<option value="${item.KodeGdg}">${item.KodeGdg} - ${item.Nama ?? ''}</option>`;
         });
 
-        document.getElementById("inputitem_gudang").innerHTML = options;
+        bbsGudangOptions = options;
+        const gudangEl = document.getElementById("inputitem_gudang");
+        if (gudangEl) gudangEl.innerHTML = options;
       },
       error: function (err) {
         console.error("AJAX Error:", err);
@@ -2359,18 +2316,20 @@ function buttonPickNoSerahSample (nb, kodeSls, namaSls, kodeCust, namaCust) {
     refreshForm(_nobukti);
 
     gtipeform = g_tipeformEdit;
+    // Baris Tambah di <tfoot> tetap terbuka dan kosong untuk item berikutnya.
+    bbsInlineFokus("btnitem_kodebrg");
   }
 
   function successEdit(_nobukti) {
     loadAll();
-    $('.showhide').hide();
+    bbsInlineTutup();
     cleanFormItem();
     refreshForm(_nobukti);
   }
 
   function successDelete(_nobukti) {
     loadAll();
-    $('.showhide').hide();
+    bbsInlineTutup();
     refreshForm(_nobukti);
   }
 
